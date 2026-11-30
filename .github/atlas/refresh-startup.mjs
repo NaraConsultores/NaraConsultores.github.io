@@ -10,18 +10,29 @@ const root = resolve(process.argv[2] || 'demo-app-importaciones-cp')
 const processor = resolve(root, 'atlas-checkpoint')
 const sha256 = value => createHash('sha256').update(value).digest('hex')
 
-async function request(url, options = {}) {
-  return fetch(url, { ...options, redirect: 'error', signal: AbortSignal.timeout(55_000) })
+async function request(url, options = {}, timeout = 55_000) {
+  return fetch(url, { ...options, redirect: 'error', signal: AbortSignal.timeout(timeout) })
 }
 
 async function authorization() {
   const url = new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL)
   url.searchParams.set('audience', 'atlas-demo-shared-checkpoint')
-  const response = await request(url, { headers: { Authorization: 'Bearer ' + process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN } })
-  if (!response.ok) throw Error(`GitHub OIDC HTTP ${response.status}`)
-  const { value } = await response.json()
-  if (typeof value !== 'string' || !value) throw Error('GitHub OIDC returned no token')
-  return { Authorization: 'Bearer ' + value }
+  const headers = { Authorization: 'Bearer ' + process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN }
+  const retryable = new Set([429, 500, 502, 503, 504])
+  const backoff = [1_000, 3_000]
+  for (let attempt = 0; ; attempt++) {
+    const response = await request(url, { headers }, 15_000)
+    if (response.ok) {
+      const { value } = await response.json()
+      if (typeof value !== 'string' || !value) throw Error('GitHub OIDC returned no token')
+      return { Authorization: 'Bearer ' + value }
+    }
+    if (!retryable.has(response.status) || attempt >= backoff.length)
+      throw Error(`GitHub OIDC HTTP ${response.status}`)
+    await response.body?.cancel()
+    console.warn(`ATLAS: GitHub OIDC HTTP ${response.status}; reintento ${attempt + 1}/${backoff.length}.`)
+    await new Promise(resolve => setTimeout(resolve, backoff[attempt]))
+  }
 }
 
 async function main() {
