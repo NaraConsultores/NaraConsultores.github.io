@@ -1,5 +1,7 @@
 import { gunzipSync, gzipSync } from "node:zlib";
-import "react";
+import { Children, createElement, isValidElement, lazy, useEffect, useId, useState } from "react";
+import { createHash, randomUUID } from "node:crypto";
+import { createPortal } from "react-dom";
 //#region \0rolldown/runtime.js
 var __defProp = Object.defineProperty;
 var __exportAll = (all, no_symbols) => {
@@ -13,7 +15,7 @@ var __exportAll = (all, no_symbols) => {
 };
 //#endregion
 //#region src/adapters/publishedCatalogs.js
-var fields = [
+var fields$1 = [
 	"catalogs",
 	"supplierMasters",
 	"providerBuyers",
@@ -64,11 +66,11 @@ async function loadPublishedCatalogs(data, { fetchImpl = globalThis.fetch, baseU
 	validateCatalogApproval(approval);
 	const [catalogs, attributes] = await Promise.all([readVerifiedCatalog(`${baseUrl}${approval.file}`, approval.sha256, fetchImpl), agencyAttributes && approval.sha256 === legacyCatalogHash ? readVerifiedCatalog(`${baseUrl}catalogos/${agencyAttributesHash}.bin`, agencyAttributesHash, fetchImpl) : null]);
 	if (catalogs.schemaVersion !== "1" || catalogs.decisionId !== "DEC-216" || Object.keys(catalogs).some((key) => ![
-		...fields,
+		...fields$1,
 		"schemaVersion",
 		"decisionId"
 	].includes(key))) throw Error("El paquete contiene datos fuera del alcance de catálogos.");
-	if (!fields.every((key) => Object.hasOwn(catalogs, key))) throw Error("El paquete de catálogos no está completo.");
+	if (!fields$1.every((key) => Object.hasOwn(catalogs, key))) throw Error("El paquete de catálogos no está completo.");
 	if (JSON.stringify(catalogs.expedienteIdentityConfig.usedIds) !== JSON.stringify(data.expedienteIdentityConfig.usedIds)) throw Error("Los catálogos no pueden ampliar la muestra de expedientes.");
 	if (attributes) catalogs.articleMaster = {
 		...catalogs.articleMaster,
@@ -76,7 +78,7 @@ async function loadPublishedCatalogs(data, { fetchImpl = globalThis.fetch, baseU
 	};
 	return validateCatalogCounts({
 		...data,
-		...Object.fromEntries(fields.map((key) => [key, catalogs[key]]))
+		...Object.fromEntries(fields$1.map((key) => [key, catalogs[key]]))
 	}, approval);
 }
 //#endregion
@@ -2346,6 +2348,29 @@ function localDocumentaryQuantity(state, source, version, exp, invoice) {
 		adjustment += (application.status === "active" && (application.sourceId === source.id || sameOrderLine(application, source)) ? Number(application.quantity) : 0) - Number(baseline[application.id] || 0);
 	}
 	return Number(version.row.quantity) - Number(version.row.importSource?.appliedMicro || 0) / 1e6 - adjustment;
+}
+function projectOrderSourceBalances(state, sources, visibleExpedientes) {
+	return sources.map((source) => ({
+		...source,
+		versions: source.versions.map((version) => {
+			const remainingQuantity = localDocumentaryQuantity(state, source, version);
+			const invoiceQuantities = Object.fromEntries(visibleExpedientes.flatMap((exp) => (exp.compras?.invoices || []).map((invoice) => [invoiceBalanceKey(exp, invoice), localDocumentaryQuantity(state, source, version, exp, invoice)])));
+			const safeVersion = Object.fromEntries(Object.entries(version).filter(([key]) => ![
+				"baselineApplied",
+				"includedApplicationIds",
+				"readModel"
+			].includes(key)));
+			const appliedQuantity = orderApplications(state, source).filter((item) => item.status === "active").reduce((sum, item) => sum + Number(item.quantity), 0);
+			return {
+				...safeVersion,
+				readModel: {
+					remainingQuantity,
+					invoiceQuantities,
+					appliedQuantity
+				}
+			};
+		})
+	}));
 }
 var recordedAdditionalCatalog = Object.values({
 	presupuesto: [
@@ -36642,11 +36667,11 @@ var num = (value, decimals = 2) => Number(value).toLocaleString("en-US", {
 	maximumFractionDigits: decimals
 });
 var money$2 = (value, prefix = "$") => value == null ? "" : `${prefix}${num(value)}`;
-var key$7 = (value) => clean$22(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+var key$8 = (value) => clean$22(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 var sum$2 = (rows, column) => rows.reduce((total, row) => total + Number(row[column] || 0), 0);
 function formatoRow(charge) {
 	if (charge.reportRow != null) return Number(charge.reportRow);
-	const concept = key$7(charge.concept), udc = Number(charge.udc);
+	const concept = key$8(charge.concept), udc = Number(charge.udc);
 	if (charge.block === "external") return udc === 21 ? 13 : udc === 31 ? 14 : 15;
 	if (charge.block === "customs") {
 		if (charge.id === "dai" || /^(\(dai\)|dai\b)/.test(concept)) return 19;
@@ -38462,6 +38487,9 @@ function confirmedPaymentTerms(state, payment, values) {
 //#endregion
 //#region src/modules/administracion/supplierFilters.js
 var supplierFilterText = (value) => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+function matchesSupplierFilters(supplier, code, nameFilter, codeFilter) {
+	return supplierFilterText(supplier).includes(supplierFilterText(nameFilter)) && supplierFilterText(code).includes(supplierFilterText(codeFilter));
+}
 //#endregion
 //#region src/modules/administracion/paymentProfileIdentity.js
 function paymentProfileIdentity(state, account) {
@@ -38536,7 +38564,7 @@ var GETPAY_STATUSES = Object.keys({
 	pagado_parcial: "Pagado parcial",
 	pagado: "Pagado"
 });
-var key$6 = (value) => String(value ?? "").trim().toLocaleUpperCase("es-NI");
+var key$7 = (value) => String(value ?? "").trim().toLocaleUpperCase("es-NI");
 var present$1 = (value) => value !== void 0 && value !== null && String(value).trim() !== "";
 function bookedPaymentRate(state, currency, at) {
 	const baseCurrency = currencyCode(currency);
@@ -38598,7 +38626,7 @@ function paymentInvoiceSources(state) {
 		const documentDate = invoice.date || invoice.documentDate || "";
 		const date = documentDate || invoice.versions?.[0]?.at?.slice(0, 10) || "";
 		const dateKind = documentDate ? "Fecha del documento" : "Fecha de registro";
-		const same = records.find((record) => record.id === invoice.id && key$6(record.company) === key$6(company) && key$6(record.supplier) === key$6(supplier) && key$6(record.currency) === key$6(currency));
+		const same = records.find((record) => record.id === invoice.id && key$7(record.company) === key$7(company) && key$7(record.supplier) === key$7(supplier) && key$7(record.currency) === key$7(currency));
 		if (same) {
 			same.expedienteIds = [...new Set([...same.expedienteIds || [], exp.id])];
 			same.documentId ||= invoice.documentId;
@@ -38608,7 +38636,7 @@ function paymentInvoiceSources(state) {
 			}
 			continue;
 		}
-		const sameDocument = invoice.documentId && records.find((record) => record.documentId === invoice.documentId && key$6(record.company) === key$6(company) && key$6(record.supplier) === key$6(supplier) && key$6(record.currency) === key$6(currency) && key$6(record.number || record.id) === key$6(invoice.number || invoice.id));
+		const sameDocument = invoice.documentId && records.find((record) => record.documentId === invoice.documentId && key$7(record.company) === key$7(company) && key$7(record.supplier) === key$7(supplier) && key$7(record.currency) === key$7(currency) && key$7(record.number || record.id) === key$7(invoice.number || invoice.id));
 		if (sameDocument) {
 			sameDocument.expedienteIds = [...new Set([...sameDocument.expedienteIds || [], exp.id])];
 			if (documentDate || !sameDocument.date) {
@@ -39488,17 +39516,17 @@ function calculateStatementProjection(state, statement, { projection = statement
 }
 //#endregion
 //#region src/modules/pagos/revolvingPolicy.js
-var key$5 = (value) => String(value ?? "").trim().normalize("NFC").toUpperCase();
+var key$6 = (value) => String(value ?? "").trim().normalize("NFC").toUpperCase();
 var currencyKey = (value) => ({
 	"C$": "NIO",
 	"US$": "USD"
-})[key$5(value)] || key$5(value);
+})[key$6(value)] || key$6(value);
 function revolvingScopeKey(state, scope) {
 	if (supplierCurrencyAccount(state, scope)) return paymentAccountKey(state, scope);
 	const master = getSupplierMaster(state, scope.supplier, scope.company);
 	return JSON.stringify([
-		key$5(scope.company),
-		key$5(scope.supplierMasterId || master?.id || scope.supplier),
+		key$6(scope.company),
+		key$6(scope.supplierMasterId || master?.id || scope.supplier),
 		currencyKey(scope.currency)
 	]);
 }
@@ -39546,7 +39574,7 @@ function revolvingAccountSummary(state, config, asOf = localDateKey(/* @__PURE__
 	};
 }
 var revolvingChief = (role, kind) => role === (kind === "service" ? "JefeImportaciones" : "JefeCompras");
-var normalizedInvoiceNumber = key$5;
+var normalizedInvoiceNumber = key$6;
 function replenishmentConflict(state, statement) {
 	const scope = revolvingScopeKey(state, statement);
 	const requests = (state.payments || []).filter((item) => item.kind === "revolving_replenishment" && revolvingScopeKey(state, item) === scope);
@@ -39576,6 +39604,21 @@ function warehouseStageProgress(exp) {
 	};
 }
 var costeoWarehouseProblem = (exp) => warehouseStageProgress(exp).completed ? "" : "Almacén debe quedar finalizado al 100 % para cerrar el costeo.";
+var warehouseCostRule = (exp) => exp?.costeo?.followup?.ruleId || exp?.warehouse?.mirror || "";
+var cleanKey = (value) => String(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+var safeValue = (value) => Array.isArray(value) ? value.map(safeValue).filter(Boolean).join(" · ") : ["string", "number"].includes(typeof value) ? String(value).replace(/https?:\/\/[^\s<>"']+/gi, "[Referencia externa omitida]").replace(/(?:file:\/\/|[A-Za-z]:[\\/]|\\\\)[^\s<>"']+/g, "[Ruta privada omitida]") : null;
+function warehouseExtraFields(exp) {
+	const warehouse = exp?.warehouse || {}, raw = warehouse.source?.rawFields || {};
+	const received = (name) => safeValue(Object.entries(raw).find(([key]) => cleanKey(key) === cleanKey(name))?.[1]);
+	return {
+		oiLookup: exp?.importaciones?.oiNumber || null,
+		costRuleHistory: safeValue(warehouse.costRuleHistory) || received("Historial Reglas de Costeo"),
+		relatedCostRuleHistory: safeValue(warehouse.relatedCostRuleHistory) || received("Historial Reglas de Costeo 2"),
+		etaCpd: safeValue(warehouse.etaCpd) || received("ETA CPD"),
+		applicationState: safeValue(warehouse.applicationState) || received("Estado actual"),
+		applicationDate: exp?.costeo?.followup?.application?.appliedAt || safeValue(warehouse.applicationDate) || received("Fecha de aplicación")
+	};
+}
 //#endregion
 //#region src/modules/compras/lineAttributes.js
 var clean$19 = (value) => String(value ?? "").trim();
@@ -39910,7 +39953,7 @@ var confirmedCompanies = {
 	Velosa: "11",
 	Kipesa: "12"
 };
-var key$4 = (a, b) => JSON.stringify([a, b]);
+var key$5 = (a, b) => JSON.stringify([a, b]);
 var nodeKey = (node) => node.shortArticle ? `short:${node.shortArticle}` : `code:${node.jdeArticle}`;
 var addIndex = (map, id, value) => {
 	if (!map.has(id)) map.set(id, []);
@@ -39961,13 +40004,13 @@ function indexFor(catalog) {
 			row,
 			rowNumber: i + 2
 		};
-		if (type === "VN") addIndex(index.vn, key$4(clean$17(row.supplierCode), clean$17(row.reference)), entry);
+		if (type === "VN") addIndex(index.vn, key$5(clean$17(row.supplierCode), clean$17(row.reference)), entry);
 		else {
 			addIndex(index.from, clean$17(row.jdeArticle), entry);
 			if (type === "S") addIndex(index.substitutions, clean$17(row.reference), entry);
 			if (type === "GN") {
 				addIndex(index.membership, clean$17(row.reference), entry);
-				addIndex(index.groups, key$4(clean$17(row.shortArticle), clean$17(row.jdeArticle)), entry);
+				addIndex(index.groups, key$5(clean$17(row.shortArticle), clean$17(row.jdeArticle)), entry);
 			}
 		}
 	});
@@ -40011,7 +40054,7 @@ function resolveArticleReference(reference, context = {}, orderRows = null) {
 	if (!catalog?.jdeSource || !catalog?.crossReferences?.records?.length) return result("catalog-unavailable");
 	if (!supplier) return result("supplier-missing");
 	if (!company) return result("company-missing");
-	const index = indexFor(catalog), anchors = index.vn.get(key$4(supplier, code)) || [];
+	const index = indexFor(catalog), anchors = index.vn.get(key$5(supplier, code)) || [];
 	const asOf = referenceDate(context.referenceDate) || context.referenceToday || localDateKey(/* @__PURE__ */ new Date());
 	const remember = (entry) => evidence.set(entry.rowNumber, {
 		row: entry.rowNumber,
@@ -40156,7 +40199,7 @@ function resolveArticleReference(reference, context = {}, orderRows = null) {
 		const handled = /* @__PURE__ */ new Set();
 		for (const membership of groups) {
 			if (!allowed(membership)) continue;
-			const leader = base(membership), groupKey = key$4(clean$17(membership.row.shortArticle), clean$17(membership.row.jdeArticle));
+			const leader = base(membership), groupKey = key$5(clean$17(membership.row.shortArticle), clean$17(membership.row.jdeArticle));
 			if (!leader || !inCompany(leader) || handled.has(groupKey)) continue;
 			handled.add(groupKey);
 			for (const member of index.groups.get(groupKey) || []) if (allowed(member)) {
@@ -41735,6 +41778,22 @@ function operationalStage(state, exp) {
 	if ((exp.compras?.openingType === "aviso" || exp.compras?.invoices?.some((invoice) => invoice.agencyCaptured) || exp.stage === "Apertura") && !comprasDeliveredForTariffs(state, exp)) return exp.compras?.invoices?.length || exp.compras?.openingType !== "aviso" && exp.compras?.orders?.length ? "Compras" : "Apertura";
 	return exp.stage;
 }
+function projectEarlyOpenings(state) {
+	let changed = false;
+	const expedientes = state.expedientes.map((exp) => {
+		const stage = operationalStage(state, exp);
+		if (stage === exp.stage) return exp;
+		changed = true;
+		return {
+			...exp,
+			stage
+		};
+	});
+	return changed ? {
+		...state,
+		expedientes
+	} : state;
+}
 //#endregion
 //#region src/modules/contabilidad/accountingFiles.js
 var currentVersion = (owner) => owner?.versions?.find((version) => version.version === owner.currentVersion);
@@ -41893,6 +41952,10 @@ function validateSupplierCompany(state, supplier, company) {
 }
 //#endregion
 //#region src/modules/administracion/supplierDirectory.js
+var supplierTypeLabels = {
+	merchandise: "Mercancía",
+	service: "Servicios"
+};
 var identity = (label) => String(label ?? "").trim().normalize("NFC").toLocaleLowerCase("es");
 function supplierDirectory(state) {
 	const base = openingCatalogRows(state, "suppliers");
@@ -41923,6 +41986,97 @@ function supplierDirectory(state) {
 			enabled: record.active !== false
 		}))
 	];
+}
+function openSupplierCatalogRecord(api, catalog, item) {
+	if (!canConfigureCatalog(api.state, catalog)) return;
+	const type = catalog === "serviceSuppliers" ? "de servicios" : "de mercancía";
+	const pending = item?.source?.kind === "AIRTABLE_SNAPSHOT";
+	return api.openDialog({
+		title: `${item ? "Editar" : "Agregar"} proveedor ${type}`,
+		fields: [
+			{
+				name: "label",
+				label: "Proveedor",
+				required: true,
+				value: item?.label ?? ""
+			},
+			{
+				name: "name",
+				label: "Descripción (opcional)",
+				value: item?.name ?? ""
+			},
+			...catalog === "serviceSuppliers" ? [
+				{
+					name: "carrier",
+					label: "Habilitado para Transporte",
+					type: "select",
+					value: item?.es_transportista ? "true" : "false",
+					options: [{
+						value: "false",
+						label: "No"
+					}, {
+						value: "true",
+						label: "Sí"
+					}]
+				},
+				{
+					name: "email",
+					label: "Correo de tarifas",
+					type: "email",
+					value: item?.email || ""
+				},
+				{
+					name: "cc",
+					label: "Correo en copia",
+					value: item?.cc || ""
+				},
+				{
+					name: "contact",
+					label: "Contacto",
+					value: item?.contact || ""
+				}
+			] : [],
+			{
+				name: "active",
+				label: "Estado",
+				type: "select",
+				value: pending && item.active == null ? "" : item?.active === false ? "false" : "true",
+				options: [
+					...pending ? [{
+						value: "",
+						label: "Por confirmar"
+					}] : [],
+					{
+						value: "true",
+						label: "Activo"
+					},
+					{
+						value: "false",
+						label: "Inactivo"
+					}
+				]
+			}
+		],
+		submitLabel: "Guardar",
+		onSubmit: async (values) => {
+			if (await api.command("ADMIN_SAVE_CATALOG", {
+				catalog,
+				item: {
+					...item,
+					...catalog === "serviceSuppliers" ? {
+						es_transportista: values.carrier === "true",
+						email: values.email,
+						cc: values.cc,
+						contact: values.contact
+					} : {},
+					label: values.label,
+					name: values.name,
+					active: pending && values.active === "" ? null : values.active === "true"
+				}
+			}) === false) return false;
+			api.notify("Proveedor guardado.");
+		}
+	});
 }
 //#endregion
 //#region src/modules/administracion/nationalizationCatalog.js
@@ -42326,7 +42480,7 @@ function reportRowFor(charge) {
 }
 //#endregion
 //#region src/modules/administracion/userCatalog.js
-var key$3 = (value) => String(value || "").trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+var key$4 = (value) => String(value || "").trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 function userCatalog(state) {
 	const records = /* @__PURE__ */ new Map();
 	const add = (item, role) => {
@@ -42337,8 +42491,8 @@ function userCatalog(state) {
 			"no disponible",
 			"no asignado",
 			"sin asignar"
-		].includes(key$3(label))) return;
-		const id = key$3(label), previous = records.get(id);
+		].includes(key$4(label))) return;
+		const id = key$4(label), previous = records.get(id);
 		records.set(id, {
 			id: `USR-${id.replace(/[^a-z0-9]+/g, "-")}`,
 			label,
@@ -42358,14 +42512,14 @@ function userCatalog(state) {
 		add({ label: exp.buyer }, "Compras");
 		add({ label: exp.importer }, "Importaciones");
 	}
-	for (const item of state.catalogs?.users || []) records.set(key$3(item.label), {
-		...records.get(key$3(item.label)),
+	for (const item of state.catalogs?.users || []) records.set(key$4(item.label), {
+		...records.get(key$4(item.label)),
 		...item
 	});
 	const used = new Set([...records.values()].filter((item) => item.email).map((item) => item.email.toLowerCase()));
 	return [...records.values()].map((item) => {
 		if (item.email) return item;
-		const parts = key$3(item.label).split(/\s+/).filter(Boolean), local = (parts.length >= 3 ? parts[0][0] + parts[1][0] + parts[2] : parts[0]?.[0] + (parts[1] || parts[0] || "usuario")).replace(/[^a-z0-9]/g, "") || "usuario";
+		const parts = key$4(item.label).split(/\s+/).filter(Boolean), local = (parts.length >= 3 ? parts[0][0] + parts[1][0] + parts[2] : parts[0]?.[0] + (parts[1] || parts[0] || "usuario")).replace(/[^a-z0-9]/g, "") || "usuario";
 		let suffix = 1, email = `${local}@casapellas.com`;
 		while (used.has(email)) {
 			suffix++;
@@ -42380,7 +42534,7 @@ function userCatalog(state) {
 		};
 	});
 }
-var findCatalogUser = (state, label) => userCatalog(state).find((item) => key$3(item.label) === key$3(label) && item.active !== false);
+var findCatalogUser = (state, label) => userCatalog(state).find((item) => key$4(item.label) === key$4(label) && item.active !== false);
 //#endregion
 //#region src/modules/importaciones/agencyContacts.js
 function agencyContacts(state, exp, label = exp.importaciones?.agency?.name) {
@@ -106105,7 +106259,7 @@ var rate = (value, label, optional = false) => {
 	if (n != null && n > 100) throw new Error(`${label} debe estar entre 0 y 100.`);
 	return n;
 };
-var key$2 = (row) => `${text$3(row.oi)}:${text$3(row.normalizedArticle || row.article)}:${text$3(row.line)}`;
+var key$3 = (row) => `${text$3(row.oi)}:${text$3(row.normalizedArticle || row.article)}:${text$3(row.line)}`;
 var kinds = [
 	"oi",
 	"sia",
@@ -106198,8 +106352,8 @@ function sourceRows(kind, input, oi, shipment, allowJdeArticle = false) {
 			out.fob = number$1(row.fob, "FOB");
 			out.cif = number$1(row.cif, "CIF", true);
 		}
-		if (seen.has(key$2(out))) throw new Error(`La línea ${article} / ${line} está duplicada. No se cargó la versión.`);
-		seen.add(key$2(out));
+		if (seen.has(key$3(out))) throw new Error(`La línea ${article} / ${line} está duplicada. No se cargó la versión.`);
+		seen.add(key$3(out));
 		return out;
 	});
 }
@@ -109697,6 +109851,266 @@ function canReadDocument(state, doc) {
 	if (["Costeo", "Contabilidad"].includes(role) && !relevantDocument(state, role, doc)) return false;
 	return state.payments.filter((pay) => canReadPayment(state, pay)).some((pay) => pay.documentId === doc.id || pay.invoiceReferences?.some((item) => item.documentId === doc.id) || role === "Pagos" && pay.proformaReferences?.some((item) => item.documentId === doc.id) || pay.applications?.some((app) => state.obligations.some((ob) => ob.id === app.obligationId && ob.documentId === doc.id)) || pay.getpay?.documentId === doc.id || pay.disbursements?.some((item) => item.documentId === doc.id) || pay.supportRequests?.some((request) => request.response?.documentId === doc.id));
 }
+function visibleSession(state) {
+	state = projectEarlyOpenings(state);
+	if (isAdmin(state)) return state;
+	if (isWarehouseRole(state)) {
+		const pick = (record, fields) => Object.fromEntries(Object.entries(record || {}).filter(([key]) => fields.has(key)));
+		const lineFields = new Set([
+			"id",
+			"rowId",
+			"invoiceId",
+			"invoiceNumber",
+			"article",
+			"description",
+			"originalDescription",
+			"orderType",
+			"order",
+			"orderLine",
+			"jdeArticle",
+			"unit",
+			"quantity",
+			"received",
+			"quantityReceived",
+			"receivedQuantity",
+			"programmed",
+			"worked",
+			"date",
+			"destination",
+			"priority",
+			"comment",
+			"reviewed",
+			"sourcePending",
+			"sourceChanged",
+			"sourceConflict"
+		]);
+		const warehouseFields = new Set([
+			...WAREHOUSE_COLUMNS.map((column) => column.key),
+			"destination",
+			"articleConsistency",
+			"quantitySource",
+			"calculationAuthority",
+			"calculationEdited",
+			"workBeforeSourceChange",
+			"sourceConflict",
+			"sourceCandidateTotal",
+			"sourceConfirmation",
+			"rule_id",
+			"decision_id",
+			"test_id",
+			"authority"
+		]);
+		const line = (row) => pick(row, lineFields);
+		const warehouseEvent = (event) => normalize$2(event.area) === "almacen" || event.action?.startsWith("WAREHOUSE_");
+		const expedientes = state.expedientes.filter((exp) => canReadExpediente(state, exp)).map((exp) => {
+			const imp = exp.importaciones || {}, shipment = imp.shipment || {}, followup = exp.costeo?.followup;
+			return {
+				id: exp.id,
+				company: exp.company,
+				supplier: exp.supplier,
+				transportType: exp.transportType,
+				stage: exp.stage,
+				followupDates: getFollowupDates(exp),
+				warehouse: {
+					...pick(exp.warehouse, warehouseFields),
+					...warehouseExtraFields(exp),
+					mirror: warehouseCostRule(exp),
+					...exp.warehouse.source?.kind === "AIRTABLE_SNAPSHOT" ? { source: {
+						kind: exp.warehouse.source.kind,
+						asOf: exp.warehouse.source.asOf
+					} } : {},
+					articleRows: exp.warehouse.articleRows?.map(line)
+				},
+				compras: {
+					selectedInvoiceId: exp.compras?.selectedInvoiceId,
+					invoices: (exp.compras?.invoices || []).map((invoice) => ({
+						id: invoice.id,
+						number: invoice.number,
+						status: invoice.status,
+						sourceOnly: invoice.sourceOnly,
+						active: invoice.active,
+						voided: invoice.voided,
+						oiNumber: invoice.oiNumber,
+						currentVersion: invoice.currentVersion,
+						lines: (invoice.lines || []).map(line),
+						versions: invoice.versions?.map((version) => ({ version: version.version }))
+					}))
+				},
+				importaciones: {
+					oiNumber: imp.oiNumber,
+					shipment: {
+						mode: shipment.mode,
+						bl: shipment.bl,
+						packages: shipment.packages,
+						bulks: shipment.bulks,
+						shipmentSize: shipment.shipmentSize
+					},
+					nationalization: {
+						type: imp.nationalization?.type,
+						location: imp.nationalization?.location,
+						declaration: imp.nationalization?.declaration
+					},
+					release: {
+						date: imp.release?.date,
+						status: imp.release?.status
+					}
+				},
+				costeo: followup ? { followup: {
+					currentVersion: followup.currentVersion,
+					costedAt: followup.costedAt,
+					versions: followup.versions?.map((version) => ({
+						version: version.version,
+						costedAt: version.costedAt
+					}))
+				} } : {},
+				history: (exp.history || []).filter(warehouseEvent)
+			};
+		});
+		const ids = new Set(expedientes.map((exp) => exp.id)), suppliers = new Set(expedientes.map((exp) => normalize$2(exp.supplier))), pairs = new Set(expedientes.map((exp) => `${normalize$2(exp.supplier)}:${normalize$2(exp.company)}`));
+		const supplierMasters = (state.supplierMasters || []).filter((master) => pairs.has(`${normalize$2(master.label)}:${normalize$2(master.company)}`) || master.source?.kind === "AIRTABLE_SNAPSHOT" && !normalize$2(master.company) && suppliers.has(normalize$2(master.label))).map((master) => ({
+			id: master.id,
+			label: master.label,
+			company: master.company,
+			active: master.active,
+			version: master.version,
+			linesPerHour: master.linesPerHour,
+			category: master.category,
+			line: master.line,
+			...master.source?.kind === "AIRTABLE_SNAPSHOT" ? { source: { kind: master.source.kind } } : {}
+		}));
+		const destination = warehouseDestinationForRole(roleOf(state));
+		const notifications = state.notifications.filter((item) => item.expedienteId && ids.has(item.expedienteId) && (normalize$2(item.area) === "almacen" || item.recipients?.some((recipient) => normalize$2(recipient) === normalize$2(roleOf(state)) || destination === "CPD" && normalize$2(recipient) === "cpd" || normalize$2(recipient) === "almacen")));
+		const ui = pick(state.ui, new Set([
+			"role",
+			"designVersion",
+			"dataProfile",
+			"dataAsOf",
+			"scenarioDate",
+			"selectedExpedienteId",
+			"warehouseExpedienteId",
+			"sidebarCollapsed"
+		]));
+		ui.selectedExpedienteId = ids.has(ui.selectedExpedienteId) ? ui.selectedExpedienteId : null;
+		ui.warehouseExpedienteId = ids.has(ui.warehouseExpedienteId) ? ui.warehouseExpedienteId : null;
+		return {
+			ui,
+			expedientes,
+			supplierMasters,
+			privateData: state.privateData ? {
+				enabled: state.privateData.enabled === true,
+				source: {
+					kind: state.privateData.source?.kind || null,
+					asOf: state.privateData.source?.asOf || null
+				}
+			} : null,
+			warehouseViews: state.warehouseViews,
+			catalogs: {
+				warehouseStates: state.catalogs?.warehouseStates || [],
+				warehousePriorities: state.catalogs?.warehousePriorities || []
+			},
+			notifications,
+			history: state.history.filter((item) => ids.has(item.expedienteId) && warehouseEvent(item)),
+			payments: [],
+			documents: [],
+			obligations: [],
+			reservations: [],
+			paymentStatements: [],
+			paymentSupplierConfig: [],
+			comprasOrderRelations: [],
+			comprasOrderSources: [],
+			comprasOrderApplications: [],
+			costingGroups: [],
+			mirrorRules: [],
+			visibleObligationBalances: {}
+		};
+	}
+	const expedientes = state.expedientes.filter((exp) => canReadExpediente(state, exp)).map((exp) => roleOf(state) === "Compras" || state.ui?.designVersion === "v18" ? exp : {
+		...exp,
+		compras: {
+			...exp.compras,
+			listVisible: true
+		}
+	});
+	const ids = new Set(expedientes.map((exp) => exp.id));
+	const payments = state.payments.filter((pay) => canReadPayment(state, pay));
+	const paymentIds = new Set(payments.map((pay) => pay.id));
+	const obligations = state.obligations.filter((ob) => !isWarehouseRole(state) && (roleOf(state) === "Pagos" || ob.expedienteIds?.some((id) => ids.has(id)) || payments.some((pay) => pay.applications.some((app) => app.obligationId === ob.id))));
+	const visibleObligationBalances = Object.fromEntries(obligations.map((ob) => [ob.id, getObligationBalances(state, ob.id)]));
+	const paymentRole = roleOf(state) === "Pagos";
+	const revolvingPendingOrders = paymentRole ? Object.fromEntries((state.paymentStatements || []).filter((statement) => revolvingAccount(state, statement)).map((statement) => [statement.id, {
+		period: statement.period,
+		...pendingPurchaseOrders(state, statement, statement.period)
+	}])) : void 0;
+	const relevantScopes = [...obligations, ...expedientes.flatMap((exp) => [
+		{
+			company: exp.company,
+			supplier: exp.supplier,
+			currency: exp.compras?.currency
+		},
+		...(exp.compras?.invoices || []).map((invoice) => ({
+			company: invoice.company || exp.company,
+			supplier: invoice.supplier || exp.supplier,
+			currency: invoice.currency || exp.compras?.currency
+		})),
+		...(exp.importaciones?.services || []).filter((service) => !service.noAdditionalPayment)
+	])];
+	const revolvingAccountSummaries = {};
+	if (!paymentRole) for (const scope of relevantScopes) {
+		const id = revolvingScopeKey(state, scope);
+		if (Object.hasOwn(revolvingAccountSummaries, id)) continue;
+		const account = revolvingPaymentProfile(state, scope);
+		if (account) revolvingAccountSummaries[id] = revolvingAccountSummary(state, account);
+	}
+	return {
+		...state,
+		expedientes,
+		payments,
+		obligations,
+		visibleObligationBalances,
+		transportRequests: (state.transportRequests || []).filter((request) => canSeeRequest(state, request)),
+		...paymentRole ? { revolvingPendingOrders } : {
+			revolvingAccountSummaries,
+			revolvingApplications: [],
+			revolvingCreditNotes: []
+		},
+		articleMaster: state.articleMaster ? {
+			...state.articleMaster,
+			items: (state.articleMaster.items || []).filter((item) => expedientes.some((exp) => exp.company === item.company && exp.supplier === item.supplier))
+		} : void 0,
+		privateEvidence: state.privateEvidence ? {
+			...state.privateEvidence,
+			observedTransactions: Object.fromEntries(Object.entries(state.privateEvidence.observedTransactions || {}).map(([key, rows]) => [key, roleOf(state) === "Pagos" ? rows : /payment|pay|control/i.test(key) ? [] : rows.filter((row) => row.expedienteIds?.some((id) => ids.has(id)))])),
+			tariffHistory: [],
+			sharedServices: (state.privateEvidence.sharedServices || []).filter((row) => row.expedienteIds?.some((id) => ids.has(id)))
+		} : void 0,
+		accountingDeliveryCurrentById: Object.fromEntries(expedientes.map((exp) => [exp.id, accountingDeliveryCurrent(state, exp)])),
+		paymentStatements: roleOf(state) === "Pagos" ? state.paymentStatements || [] : [],
+		paymentSupplierConfig: roleOf(state) === "Pagos" || isPurchaseChief(state) ? state.paymentSupplierConfig || [] : [],
+		comprasOrderSources: projectOrderSourceBalances(state, (state.comprasOrderSources || []).filter((source) => expedientes.some((exp) => exp.company === source.company && exp.supplier === source.supplier) && canReadDocument(state, state.documents.find((doc) => doc.id === source.versions?.at(-1)?.documentId))).map((source) => ({
+			...source,
+			versions: source.versions.filter((version) => canReadDocument(state, state.documents.find((doc) => doc.id === version.documentId)))
+		})), expedientes),
+		comprasOrderApplications: (state.comprasOrderApplications || []).filter((application) => ids.has(application.expedienteId)),
+		comprasOrderRelations: (state.comprasOrderRelations || []).filter((relation) => expedientes.some((exp) => exp.company === relation.company && exp.supplier === relation.supplier)),
+		costingGroups: state.costingGroups?.filter((group) => group.expedienteIds.every((id) => ids.has(id))),
+		mirrorRules: state.mirrorRules?.map((rule) => !rule.expedienteId || ids.has(rule.expedienteId) ? rule : {
+			...rule,
+			expedienteId: null,
+			oiNumber: null,
+			reservedBy: null,
+			applicationEvidenceId: null,
+			stkEvidenceId: null
+		}),
+		documents: state.documents.filter((doc) => canReadDocument(state, doc) && (roleOf(state) !== "Contabilidad" || state.ui?.designVersion !== "v18" || canOpenAccountingFile(state, doc))),
+		notifications: state.notifications.filter((item) => (normalize$2(item.area) === normalize$2(roleOf(state)) || item.simulated && item.recipients?.some((recipient) => normalize$2(recipient) === normalize$2(roleOf(state)) || roleOf(state) === "AlmacenCPD" && normalize$2(recipient) === "cpd" || isWarehouseRole(state) && normalize$2(recipient) === "almacen")) && (!item.expedienteId || ids.has(item.expedienteId)) && (!item.paymentId || paymentIds.has(item.paymentId))),
+		history: state.history.filter((item) => ids.has(item.expedienteId) || paymentIds.has(item.paymentId)),
+		ui: {
+			...state.ui,
+			nextComprasPaymentId: !state.payments.some((item) => item.id === "PAG-1020") ? "PAG-1020" : `PAG-${Math.max(1020, ...state.payments.map((item) => Number(item.id.replace("PAG-", "")) || 0)) + 1}`,
+			openingDrafts: (state.ui.openingDrafts || []).filter((item) => item.actor === (state.ui.actor || profileOf(state)?.name))
+		}
+	};
+}
 function assertRoleCommand(state, action) {
 	const effectiveRole = action.role || roleOf(state);
 	if (action.type !== "COMPRA_SELECT_INVOICE" && action.type !== "EXPEDIENTE_SOFT_DELETE") {
@@ -110414,7 +110828,7 @@ function invalidateChangedTariffGroups(state, action) {
 //#endregion
 //#region src/modules/transportista/requestDetails.js
 var clean$8 = (value) => String(value ?? "").trim();
-var key$1 = (value) => clean$8(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+var key$2 = (value) => clean$8(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 var requirements = [
 	"Flete internacional",
 	"Recolección",
@@ -110476,11 +110890,11 @@ function transportChoices(state) {
 	};
 }
 function merchandiseSuppliers(state, company) {
-	return supplierDirectory(state).filter((row) => row.type === "merchandise" && row.enabled).map((row) => row.record).filter((row) => !company || (row.associatedCompanies?.length ? row.associatedCompanies.some((label) => key$1(label) === key$1(company)) : !row.company || key$1(row.company) === key$1(company)));
+	return supplierDirectory(state).filter((row) => row.type === "merchandise" && row.enabled).map((row) => row.record).filter((row) => !company || (row.associatedCompanies?.length ? row.associatedCompanies.some((label) => key$2(label) === key$2(company)) : !row.company || key$2(row.company) === key$2(company)));
 }
 function countries(state) {
 	const rows = choiceRows(state, "origins");
-	return rows.some((row) => key$1(row.label) === "nicaragua") ? rows : [...rows, { label: "Nicaragua" }];
+	return rows.some((row) => key$2(row.label) === "nicaragua") ? rows : [...rows, { label: "Nicaragua" }];
 }
 function importerOptions(state, supplier, company) {
 	if (!supplier) return {
@@ -110488,8 +110902,8 @@ function importerOptions(state, supplier, company) {
 		suggested: ""
 	};
 	const master = getSupplierMaster(state, supplier.label, company) || supplier;
-	const catalog = new Map(choiceRows(state, "importers").map((row) => [key$1(row.label), row.label]));
-	const linked = [...new Set([master.importer, ...master.authorizedImporters || []].map((label) => catalog.get(key$1(label))).filter(Boolean))];
+	const catalog = new Map(choiceRows(state, "importers").map((row) => [key$2(row.label), row.label]));
+	const linked = [...new Set([master.importer, ...master.authorizedImporters || []].map((label) => catalog.get(key$2(label))).filter(Boolean))];
 	return {
 		choices: linked.length ? linked : [...catalog.values()],
 		suggested: linked.length === 1 ? linked[0] : ""
@@ -110498,7 +110912,7 @@ function importerOptions(state, supplier, company) {
 function terminals(state, mode, country) {
 	if (mode === "Terrestre") return [];
 	const rows = mode === "Aéreo" ? [...choiceRows(state, "airports"), ...choiceRows(state, "ports").filter((row) => /aer|air/i.test(clean$8(row.type || row.mode || row.label)))] : choiceRows(state, "ports").filter((row) => !/aer|air/i.test(clean$8(row.type || row.mode || row.label)));
-	return [...new Map(rows.filter((row) => !(row.country || row.origin) || !country || key$1(row.country || row.origin) === key$1(country)).map((row) => [row.label, row])).values()];
+	return [...new Map(rows.filter((row) => !(row.country || row.origin) || !country || key$2(row.country || row.origin) === key$2(country)).map((row) => [row.label, row])).values()];
 }
 var emptyPack = () => ({
 	kind: "Pallet",
@@ -110699,7 +111113,7 @@ function offerTotals(offer) {
 }
 function matchingLogistics(exp, details, individual, carrier) {
 	if (!details) return exp;
-	if (key$1(exp.transportType || exp.importaciones?.shipment?.mode) && details.mode && key$1(exp.transportType || exp.importaciones?.shipment?.mode) !== key$1(details.mode)) return exp;
+	if (key$2(exp.transportType || exp.importaciones?.shipment?.mode) && details.mode && key$2(exp.transportType || exp.importaciones?.shipment?.mode) !== key$2(details.mode)) return exp;
 	const previous = exp.importaciones || {};
 	const shipment = { ...previous.shipment };
 	const proposed = {
@@ -114007,7 +114421,7 @@ function normalizeMirrorAvailabilityRows(rows) {
 //#region src/modules/costeo/costTargets.js
 var clean$2 = (value) => String(value ?? "").trim();
 var normalize = (value) => clean$2(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-var key = (values) => values.map(normalize).join("|");
+var key$1 = (values) => values.map(normalize).join("|");
 function resolveCostTarget(state, exp) {
 	const shipment = exp?.importaciones?.shipment;
 	const fields = [
@@ -114016,10 +114430,10 @@ function resolveCostTarget(state, exp) {
 		exp?.transportType || shipment?.mode
 	];
 	if (fields.some((value) => !normalize(value))) return null;
-	const sought = key(fields);
+	const sought = key$1(fields);
 	const matches = (state.observedTargets?.costs || []).filter((item) => {
 		const row = item.observed || item;
-		return key([
+		return key$1([
 			row["Nombre proveedor"],
 			row["País"],
 			row["Tipo transporte"]
@@ -118141,7 +118555,7 @@ function base64(bytes) {
 	for (let start = 0; start < bytes.length; start += 32768) result += String.fromCharCode(...bytes.subarray(start, start + 32768));
 	return btoa(result);
 }
-async function encode(value, storeAttachment) {
+async function encodeStoredValue(value, storeAttachment) {
 	if (value instanceof Blob) {
 		if (storeAttachment) return storeAttachment(value);
 		return {
@@ -118154,12 +118568,12 @@ async function encode(value, storeAttachment) {
 			} : {}
 		};
 	}
-	if (Array.isArray(value)) return Promise.all(value.map((item) => encode(item, storeAttachment)));
-	if (value && typeof value === "object") return Object.fromEntries(await Promise.all(Object.entries(value).map(async ([key, item]) => [key, await encode(item, storeAttachment)])));
+	if (Array.isArray(value)) return Promise.all(value.map((item) => encodeStoredValue(item, storeAttachment)));
+	if (value && typeof value === "object") return Object.fromEntries(await Promise.all(Object.entries(value).map(async ([key, item]) => [key, await encodeStoredValue(item, storeAttachment)])));
 	return value;
 }
-function decode(value) {
-	if (Array.isArray(value)) return value.map(decode);
+function decodeStoredValue(value) {
+	if (Array.isArray(value)) return value.map(decodeStoredValue);
 	if (!value || typeof value !== "object" || value instanceof Blob) return value;
 	if (value[marker$1] === true) {
 		const bytes = Uint8Array.from(atob(value.data), (character) => character.charCodeAt(0));
@@ -118168,7 +118582,7 @@ function decode(value) {
 			lastModified: value.lastModified
 		});
 	}
-	return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, decode(item)]));
+	return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, decodeStoredValue(item)]));
 }
 async function prepareEntry(action, ui, storeAttachment, after) {
 	const context = Object.fromEntries(uiFields.filter((key) => Object.hasOwn(ui, key)).map((key) => [key, ui[key]]));
@@ -118217,7 +118631,7 @@ async function prepareEntry(action, ui, storeAttachment, after) {
 	};
 	const entry = {
 		version: 1,
-		action: await encode(currentAction, storeAttachment),
+		action: await encodeStoredValue(currentAction, storeAttachment),
 		context
 	};
 	if (action.type === "IMPORT18_COMPARE" && action.payload.reviewContext && after) {
@@ -118240,7 +118654,7 @@ function applyJournalEntries(state, entries) {
 				...entry.context
 			}
 		};
-		const action = decode(entry.action);
+		const action = decodeStoredValue(entry.action);
 		if (action.type === "IMPORT18_COMPARE" && entry.tariffComparison) action[REPLAY_TARIFF_COMPARISON] = entry.tariffComparison;
 		if (shipmentTariffCommand(action.type)) {
 			if (!action.tariffShipmentPolicy) action[LEGACY_INDIVIDUAL_TARIFF] = true;
@@ -118282,7 +118696,7 @@ function restoreJournalUI(initial, state, { pendingReplay = false } = {}) {
 }
 //#endregion
 //#region src/adapters/web/startupRead.js
-var webCheckpointContract = "693e8b2362c076036e788696d9dfb809d4d844ac7062fbbb7698e0bc24c08745";
+var webCheckpointContract = "a828e9f899a15a4df082cfdebc12c5354e98d38dacb657bd2fe7498fd09326c1";
 var startupRequest;
 function stateReadPath(simple, contract, after) {
 	const params = new URLSearchParams();
@@ -118296,6 +118710,310 @@ function takeSharedWebRead(url, fetchImpl) {
 	const { response } = startupRequest;
 	startupRequest = void 0;
 	return response;
+}
+//#endregion
+//#region src/adapters/web/sharedQueryProjection.js
+var fields = (value, keys) => Object.fromEntries(keys.filter((key) => value?.[key] !== void 0).map((key) => [key, value[key]]));
+function openingDraftMetadata(draft) {
+	return {
+		...fields(draft, [
+			"id",
+			"openingType",
+			"captureMethod",
+			"reference",
+			"at",
+			"actor"
+		]),
+		fields: {
+			...fields(draft.fields, [
+				"Proveedor",
+				"Compañía",
+				"Comprador",
+				"Importador",
+				"Tipo de transporte",
+				"Tipo de carga",
+				"Tamaño de embarque"
+			]),
+			_v18_opening_initial: fields(draft.fields?._v18_opening_initial, [
+				"supplier",
+				"company",
+				"buyer",
+				"importer",
+				"transportType",
+				"cargoType",
+				"shipmentSize",
+				"Tipo de carga",
+				"Tamaño de embarque"
+			])
+		}
+	};
+}
+function expedienteListItem(exp) {
+	const purchases = exp.compras;
+	const imports = exp.importaciones;
+	return {
+		...fields(exp, [
+			"id",
+			"recordId",
+			"supplier",
+			"company",
+			"buyer",
+			"importer",
+			"transportType",
+			"stage",
+			"opened",
+			"openedAt",
+			"openedBy",
+			"createdAt",
+			"updatedAt",
+			"modifiedAt",
+			"openingReference",
+			"demoListVisible",
+			"lifecycle",
+			"timeGoalData",
+			"bl",
+			"awb",
+			"shipmentDocument"
+		]),
+		followupDates: getFollowupDates(exp),
+		...exp.supplierMaster && { supplierMaster: fields(exp.supplierMaster, ["status"]) },
+		compras: {
+			...fields(purchases, [
+				"openingType",
+				"openingDate",
+				"listVisible",
+				"currency"
+			]),
+			invoices: (purchases?.invoices || []).map((invoice) => ({
+				...fields(invoice, [
+					"id",
+					"number",
+					"documentId",
+					"currency",
+					"company",
+					"supplier"
+				]),
+				lines: [...new Map((invoice.lines || []).map((line) => [JSON.stringify([line.orderType, line.order]), fields(line, ["order", "orderType"])])).values()]
+			})),
+			orders: (purchases?.orders || []).map((order) => fields(order, [
+				"number",
+				"order",
+				"reference",
+				"orderType"
+			])),
+			deliveries: purchases?.deliveries?.length ? [null] : []
+		},
+		importaciones: {
+			...fields(imports, ["importer", "oiNumber"]),
+			returned: Boolean(imports?.returned),
+			delivery: Boolean(imports?.delivery),
+			shipment: fields(imports?.shipment, [
+				"mode",
+				"documentId",
+				"number",
+				"reference",
+				"bl",
+				"awb",
+				"origin",
+				"originCountry",
+				"departurePort",
+				"packages",
+				"cargoType",
+				"shipmentSize",
+				"cbm",
+				"containerId"
+			]),
+			transport: fields(imports?.transport, ["provider"]),
+			nationalization: fields(imports?.nationalization, [
+				"type",
+				"location",
+				"declaration",
+				"random"
+			])
+		},
+		costeo: {
+			entryReady: Boolean(exp.costeo?.entryReady),
+			receivedPackage: Boolean(exp.costeo?.receivedPackage),
+			versions: exp.costeo?.versions?.length ? [null] : []
+		},
+		accounting: {
+			status: exp.accounting?.status,
+			observations: exp.accounting?.observations?.length ? [null] : []
+		},
+		...exp.warehouse && { warehouse: fields(exp.warehouse, [
+			"destination",
+			"arrival",
+			"status"
+		]) }
+	};
+}
+function documentMetadata(document, attachmentReference) {
+	return {
+		...fields(document, [
+			"id",
+			"type",
+			"title",
+			"expedienteIds",
+			"paymentId",
+			"retiredAt",
+			"visibility"
+		]),
+		versions: (document.versions || []).map((version) => {
+			const stored = version.blob && attachmentReference(version.blob);
+			return {
+				...fields(version, [
+					"version",
+					"fileName",
+					"mimeType",
+					"createdAt",
+					"actor"
+				]),
+				...stored && { stored: {
+					...stored,
+					size: version.blob.size
+				} }
+			};
+		})
+	};
+}
+function appendById(index, key, value) {
+	const records = index.get(key) || [];
+	records.push(value);
+	index.set(key, records);
+}
+var historyFields = [
+	"id",
+	"at",
+	"fecha",
+	"actor",
+	"usuario",
+	"action",
+	"title",
+	"titulo",
+	"change",
+	"descripcion",
+	"result",
+	"reference",
+	"documento",
+	"documentId",
+	"expedienteId",
+	"type",
+	"tipo",
+	"area"
+];
+function buildSharedQueries(state, attachmentReference) {
+	state = projectEarlyOpenings(state);
+	const byDocument = /* @__PURE__ */ new Map(), byEvent = /* @__PURE__ */ new Map();
+	const openingDrafts = (state.ui?.openingDrafts || []).filter((draft) => !draft.completedExpedienteId);
+	const nextEvent = [...state.processedActions || [], ...(state.history || []).map((event) => event.id)].reduce((maximum, id) => Math.max(maximum, Number(/^EV-(\d+)(?::|$)/.exec(id || "")?.[1]) || 0), 0) + 1;
+	const board = {
+		projectionVersion: 3,
+		ui: {
+			...fields(state.ui, [
+				"role",
+				"actor",
+				"designVersion",
+				"dataProfile",
+				"dataAsOf",
+				"scenarioDate",
+				"realBuyerActor",
+				"realImporterActor"
+			]),
+			openingDrafts: openingDrafts.map(openingDraftMetadata)
+		},
+		expedientes: state.expedientes.map(expedienteListItem),
+		catalogs: fields(state.catalogs, [
+			"buyers",
+			"importers",
+			"companies",
+			"warehouseDestinations",
+			"warehouseStates",
+			"warehousePriorities"
+		]),
+		supplierMasters: (state.supplierMasters || []).map((master) => ({
+			...fields(master, [
+				"id",
+				"label",
+				"jdeCode",
+				"shortCode",
+				"company",
+				"active",
+				"buyer",
+				"buyers",
+				"linesPerHour",
+				"category",
+				"line"
+			]),
+			source: fields(master.source, ["kind"])
+		})),
+		comprasAssignments: state.comprasAssignments || [],
+		timeGoals: { rows: state.timeGoals?.rows || [] },
+		hasOpeningDrafts: openingDrafts.length > 0,
+		generalRequiresCostingRefresh: (state.costingGroups || []).some((group) => group.fromImportaciones || group.shipmentMembershipPending),
+		nextEvent,
+		costingGroups: (state.costingGroups || []).map((group) => fields(group, [
+			"id",
+			"shipmentDocument",
+			"expedienteIds"
+		]))
+	};
+	for (const document of state.documents || []) {
+		const metadata = documentMetadata(document, attachmentReference);
+		for (const id of document.expedienteIds || []) appendById(byDocument, id, metadata);
+	}
+	for (const event of state.history || []) if (event.expedienteId) appendById(byEvent, event.expedienteId, fields(event, historyFields));
+	return [{
+		resource: "expedientes",
+		key: "",
+		data: board
+	}, ...state.expedientes.flatMap((exp, index) => {
+		const expediente = board.expedientes[index];
+		const documents = byDocument.get(exp.id) || [];
+		return [
+			{
+				resource: "resumen",
+				key: exp.id,
+				data: { expediente }
+			},
+			{
+				resource: "documentos",
+				key: exp.id,
+				data: {
+					expediente,
+					documents,
+					catalogs: fields(state.catalogs, ["documentTypes"])
+				}
+			},
+			{
+				resource: "historial",
+				key: exp.id,
+				data: {
+					expediente,
+					documents,
+					catalogs: fields(state.catalogs, ["documentTypes"]),
+					events: [...(exp.history || []).map((event) => fields(event, historyFields)), ...byEvent.get(exp.id) || []]
+				}
+			}
+		];
+	})];
+}
+function sharedQueryChanges(before, after, attachmentReference) {
+	const pages = buildSharedQueries(after, attachmentReference);
+	const keyOf = (page) => JSON.stringify([page.resource, page.key]);
+	const previous = new Map(buildSharedQueries(before, attachmentReference).map((page) => [keyOf(page), page]));
+	return {
+		pages,
+		updates: [...pages.filter((page) => {
+			const key = keyOf(page);
+			const prior = previous.get(key);
+			previous.delete(key);
+			return page.resource === "expedientes" || JSON.stringify(prior?.data) !== JSON.stringify(page.data);
+		}), ...Array.from(previous.values(), ({ resource, key }) => ({
+			resource,
+			key,
+			data: null
+		}))]
+	};
 }
 //#endregion
 //#region src/adapters/web/webDemo.js
@@ -118429,7 +119147,7 @@ function attachmentPaths(value, paths) {
 	if (value[fileMarker]) paths.add(value[fileMarker]);
 	else for (const item of Object.values(value)) attachmentPaths(item, paths);
 }
-async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storage = globalThis.localStorage, fetchImpl = globalThis.fetch, notify = () => {}, onStatus = () => {}, onRetryAvailable = () => {}, checkpointContract = "" }) {
+async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storage = globalThis.localStorage, fetchImpl = globalThis.fetch, notify = () => {}, onStatus = () => {}, onRetryAvailable = () => {}, checkpointContract = "", publishScreenQueries = false }) {
 	const locks = globalThis.navigator?.locks;
 	const token = shared ? "shared" : locks ? await locks.request(storageKey, () => workspaceToken(storage)) : workspaceToken(storage);
 	let activeEndpoint = endpoint;
@@ -118617,7 +119335,7 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 			syncing = false;
 		}
 	}
-	async function write(action, ui, before, after, key, files, rememberFile, onProgress, expectedRevision) {
+	async function write(action, ui, before, after, key, files, rememberFile, references, onProgress, expectedRevision) {
 		const entry = await prepareEntry(action, ui, rememberFile, after);
 		for (const [completed, { file, path }] of files.entries()) {
 			onProgress?.({
@@ -118637,24 +119355,50 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 			}));
 		}
 		onProgress?.({ label: "Esperando confirmación del guardado…" });
-		const body = JSON.stringify({
+		const commit = {
 			revision: expectedRevision,
 			key,
 			entry,
 			...webPersistenceChanges(before, after)
-		});
-		return (await (await retryTransient(() => request("commit", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body
-		}))).json()).revision;
+		};
+		async function send(path, value) {
+			const body = JSON.stringify(value);
+			return retryTransient(async () => (await request(path, {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body
+			})).json());
+		}
+		let confirmed;
+		if (shared && publishScreenQueries) {
+			const projection = sharedQueryChanges(before, after, (file) => references.get(file) || fileReferences.get(file));
+			try {
+				confirmed = await send("commit-screen-queries", {
+					...commit,
+					pages: projection.updates,
+					replace: false
+				});
+			} catch (error) {
+				if (error.status !== 412) throw error;
+				confirmed = await send("commit-screen-queries", {
+					...commit,
+					pages: projection.pages,
+					replace: true
+				});
+			}
+			if (confirmed?.queryRevision !== confirmed?.revision || confirmed?.revision !== expectedRevision + 1) throw Error("Supabase no devolvió la revisión consultable del guardado.");
+		} else confirmed = await send("commit", commit);
+		for (const { file } of files) fileReferences.set(file, references.get(file));
+		return confirmed.revision;
 	}
-	function enqueue(action, ui, { before, after, onProgress, waitForSave = false, operationId, saveToken }, rebase) {
+	function enqueue(action, ui, { before, after, onProgress, waitForSave = false, operationId, saveToken, actionKey }, rebase) {
 		assertWritable();
-		const key = crypto.randomUUID();
+		const key = actionKey || crypto.randomUUID();
 		const confirmed = Boolean(rebase || waitForSave || saveToken);
 		const files = [], references = /* @__PURE__ */ new WeakMap();
 		const rememberFile = (file) => {
+			const staged = actionKey && fileReferences.get(file);
+			if (staged?.[fileMarker]?.startsWith(key + "/")) return staged;
 			if (references.has(file)) return references.get(file);
 			const path = key + "/" + files.length;
 			const reference = {
@@ -118686,7 +119430,7 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 			expectedRevision ??= revision;
 			expectedCount ??= actionCount;
 			for (let attempt = 0;; attempt++) try {
-				const savedRevision = await write(save.action, ui, save.before, save.after, key, files, rememberFile, onProgress, expectedRevision);
+				const savedRevision = await write(save.action, ui, save.before, save.after, key, files, rememberFile, references, onProgress, expectedRevision);
 				return {
 					state: save.after,
 					revision: savedRevision,
@@ -118858,6 +119602,27 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 		syncFromServer,
 		saveOpening: shared ? enqueue : void 0,
 		lookupSharedReview: shared ? lookupSharedReview : void 0,
+		get revision() {
+			return revision;
+		},
+		readSince: (fromRevision) => readNewEntries(fromRevision, fromRevision),
+		stageAttachment: (key, index, expectedRevision, blob) => retryTransient(() => request("upload?" + new URLSearchParams({
+			path: key + "/" + index,
+			revision: expectedRevision
+		}), {
+			method: "POST",
+			headers: { "Content-Type": "application/octet-stream" },
+			body: blob
+		})),
+		openStagedAttachment: (key, index, { size, name, type, lastModified }) => {
+			const path = key + "/" + index;
+			return openDeferredAttachment({
+				[fileMarker]: path,
+				name,
+				type,
+				lastModified
+			}, { [path]: size });
+		},
 		hasRecoveredSave: (operationId) => recoveredSaves.has(operationId),
 		takeRecoveredSave,
 		hasForegroundAttempt: (saveToken, operationId) => Boolean(saveToken && foregroundAttempts.get(saveToken)?.has(operationId)),
@@ -119545,7 +120310,7 @@ async function preparePrivateSession(dataset, options = {}) {
 	if (dataset.articleMaster) state.articleMaster = preparePrivateArticleMaster(dataset.articleMaster);
 	if (dataset.translationFormats) state.translationFormats = validateTranslationFormats(publicMetadata(dataset.translationFormats));
 	if (dataset.paymentExamples?.length) {
-		const [{ installPaymentExamples }, { generateFile }] = await Promise.all([import("./chunk-paymentExamples-oBdm-DaZ.mjs"), Promise.resolve().then(() => files_exports)]);
+		const [{ installPaymentExamples }, { generateFile }] = await Promise.all([import("./chunk-paymentExamples-BIghHWkH.mjs"), Promise.resolve().then(() => files_exports)]);
 		await installPaymentExamples(state, dataset.paymentExamples, generateFile);
 	}
 	return initializeTimeGoals(initializeExpedienteTimestamps(state));
@@ -120240,7 +121005,7 @@ async function installPublishedPaymentData(state, fetchImpl = globalThis.fetch) 
 	const { accounts, examples } = await response.json();
 	if (!Array.isArray(accounts) || !Array.isArray(examples)) throw Error("Los datos publicados de Pagos no son válidos.");
 	if (examples.length) {
-		const [{ installPaymentExamples }, { generateFile }] = await Promise.all([import("./chunk-paymentExamples-oBdm-DaZ.mjs"), Promise.resolve().then(() => files_exports)]);
+		const [{ installPaymentExamples }, { generateFile }] = await Promise.all([import("./chunk-paymentExamples-BIghHWkH.mjs"), Promise.resolve().then(() => files_exports)]);
 		await installPaymentExamples(state, examples, generateFile);
 	}
 	return {
@@ -120289,12 +121054,1037 @@ async function prepareStartupSession({ mode = "auto", localEnabled = false, fetc
 	return prepareFictitiousSession(options);
 }
 //#endregion
+//#region src/modules/compras/v18Data.js
+var V18_COMPRAS_SLUGS = [
+	"documento-apertura",
+	"metodo-captura",
+	"captura-manual",
+	"captura-excel",
+	"captura-ocr",
+	"agregar-factura-metodo",
+	"agregar-factura-manual",
+	"agregar-factura-excel",
+	"agregar-factura-ocr",
+	"detalle-articulos-compras",
+	"datos-traduccion-articulos",
+	"detalle-linea-factura",
+	"importar-detalle-factura-metodo",
+	"actualizar-detalle-factura-manual",
+	"importar-detalle-factura-excel",
+	"actualizar-detalle-factura-ocr",
+	"cargar-ordenes-jde-desde-detalle",
+	"envio-traduccion-importaciones",
+	"historial-expediente"
+];
+new Intl.NumberFormat("en-US", {
+	minimumFractionDigits: 2,
+	maximumFractionDigits: 4
+});
+//#endregion
+//#region src/components/searchableOptions.js
+var searchText = (value) => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es").trim();
+var labelText = (children) => Children.toArray(children).map((child) => isValidElement(child) ? labelText(child.props.children) : String(child)).join("");
+function selectOptions(children, disabled = false) {
+	return Children.toArray(children).flatMap((child) => {
+		if (!isValidElement(child)) return [];
+		if (child.type === "option") {
+			const label = labelText(child.props.children);
+			return [{
+				value: String(child.props.value ?? label),
+				label,
+				disabled: disabled || Boolean(child.props.disabled),
+				hidden: Boolean(child.props.hidden)
+			}];
+		}
+		return selectOptions(child.props.children, disabled || Boolean(child.props.disabled));
+	});
+}
+var filterSelectOptions = (options, query) => {
+	const terms = searchText(query).split(/\s+/).filter(Boolean);
+	return options.filter((option) => !option.hidden && terms.every((term) => searchText(`${option.label} ${option.value}`).includes(term)));
+};
+//#endregion
+//#region src/components/SearchableSelect.js
+function SearchableSelect({ children, id, className = "", style, disabled, readOnly, multiple, value, defaultValue, onChange, onInvalid, onFocus, onBlur, onKeyDown, optionIndicator, ...props }) {
+	const generated = useId(), inputId = id || `select-${generated}`, listId = `${inputId}-options`;
+	const [native, setNative] = useState(null), [input, setInput] = useState(null), [popup, setPopup] = useState(null);
+	const [open, setOpen] = useState(false), [query, setQuery] = useState(""), [active, setActive] = useState(-1), [position, setPosition] = useState({});
+	const [localValue, setLocalValue] = useState(defaultValue ?? (multiple ? [] : void 0));
+	const options = selectOptions(children), current = value ?? localValue;
+	const selected = multiple ? Array.isArray(current) ? current.map(String) : [] : [String(current ?? options.find((option) => !option.disabled)?.value ?? "")];
+	const label = options.filter((option) => selected.includes(option.value)).map((option) => option.label).join(", ");
+	const filtered = filterSelectOptions(options, query), enabled = filtered.filter((option) => !option.disabled), locked = disabled || readOnly;
+	const close = () => {
+		setOpen(false);
+		setQuery("");
+		setActive(-1);
+	};
+	function show() {
+		if (!locked) {
+			setOpen(true);
+			setQuery("");
+			setActive(-1);
+		}
+	}
+	function choose(option) {
+		if (locked || !option || option.disabled) return;
+		input?.setCustomValidity("");
+		const control = document.getElementById(`${inputId}-native`);
+		if (multiple) {
+			const chosen = new Set([...control.selectedOptions].map((item) => item.value));
+			if (chosen.has(option.value)) chosen.delete(option.value);
+			else chosen.add(option.value);
+			for (const item of control.options) item.selected = chosen.has(item.value);
+			setLocalValue([...chosen]);
+		} else {
+			control.value = option.value;
+			setLocalValue(option.value);
+			close();
+		}
+		control.dispatchEvent(new Event("change", { bubbles: true }));
+	}
+	function key(event) {
+		onKeyDown?.(event);
+		if (event.defaultPrevented || locked) return;
+		if (event.key === "Escape" && open) {
+			event.preventDefault();
+			event.stopPropagation();
+			close();
+		} else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+			event.preventDefault();
+			if (!open) show();
+			setActive((index) => enabled.length ? index < 0 ? event.key === "ArrowDown" ? 0 : enabled.length - 1 : (index + (event.key === "ArrowDown" ? 1 : -1) + enabled.length) % enabled.length : -1);
+		} else if (event.key === "Home" && open) {
+			event.preventDefault();
+			setActive(enabled.length ? 0 : -1);
+		} else if (event.key === "End" && open) {
+			event.preventDefault();
+			setActive(enabled.length - 1);
+		} else if (event.key === "Enter" && open) {
+			event.preventDefault();
+			if (active >= 0) choose(enabled[active]);
+			else if (enabled.length === 1) choose(enabled[0]);
+		} else if (event.key === "Tab") close();
+	}
+	useEffect(() => {
+		if (!open || locked) return;
+		function locate() {
+			const box = input?.getBoundingClientRect();
+			if (!box) return;
+			const below = window.innerHeight - box.bottom - 8, above = box.top - 8, upward = below < 160 && above > below;
+			const maxHeight = Math.min(300, Math.max(80, upward ? above : below));
+			setPosition({
+				position: "fixed",
+				left: Math.max(8, Math.min(box.left, window.innerWidth - Math.max(box.width, 220) - 8)),
+				width: Math.min(Math.max(box.width, 220), window.innerWidth - 16),
+				maxHeight,
+				...upward ? { bottom: window.innerHeight - box.top + 4 } : { top: box.bottom + 4 }
+			});
+		}
+		function outside(event) {
+			if (!input?.parentElement.contains(event.target) && !popup?.contains(event.target)) close();
+		}
+		locate();
+		document.addEventListener("pointerdown", outside);
+		window.addEventListener("resize", locate);
+		window.addEventListener("scroll", locate, true);
+		return () => {
+			document.removeEventListener("pointerdown", outside);
+			window.removeEventListener("resize", locate);
+			window.removeEventListener("scroll", locate, true);
+		};
+	}, [
+		open,
+		locked,
+		input,
+		popup
+	]);
+	useEffect(() => {
+		if (open && active >= 0) popup?.querySelector("[data-active=\"true\"]")?.scrollIntoView({ block: "nearest" });
+	}, [
+		open,
+		active,
+		popup
+	]);
+	const choice = active >= 0 ? enabled[active] : null, expanded = open && !locked;
+	return createElement("span", {
+		className: "ss-combobox",
+		style: {
+			width: style?.width || "100%",
+			...style
+		}
+	}, createElement("select", {
+		...props,
+		ref: setNative,
+		id: `${inputId}-native`,
+		className: `${className} ss-native`,
+		disabled: locked,
+		multiple,
+		value,
+		defaultValue: value === void 0 ? defaultValue : void 0,
+		tabIndex: -1,
+		"aria-hidden": true,
+		onChange: (event) => {
+			setLocalValue(multiple ? [...event.target.selectedOptions].map((item) => item.value) : event.target.value);
+			onChange?.(event);
+		},
+		onInvalid: (event) => {
+			onInvalid?.(event);
+			event.preventDefault();
+			input?.focus();
+			input?.setCustomValidity(native.validationMessage);
+			input?.reportValidity();
+		}
+	}, children), createElement("input", {
+		ref: setInput,
+		id: inputId,
+		className: `${className || "field"} ss-input`,
+		style: {
+			...style,
+			width: "100%"
+		},
+		role: "combobox",
+		type: "text",
+		autoComplete: "off",
+		disabled: locked,
+		"aria-label": props["aria-label"],
+		"aria-labelledby": props["aria-labelledby"],
+		"aria-describedby": props["aria-describedby"],
+		"aria-description": props["aria-description"],
+		"aria-required": props.required || props["aria-required"],
+		"aria-invalid": props["aria-invalid"],
+		"aria-autocomplete": "list",
+		"aria-expanded": expanded,
+		"aria-controls": expanded ? listId : void 0,
+		"aria-activedescendant": expanded && choice ? `${listId}-${options.indexOf(choice)}` : void 0,
+		title: props.title,
+		placeholder: expanded ? "Escribe para filtrar…" : props.placeholder || label || "Seleccionar…",
+		value: expanded ? query : label,
+		onFocus: (event) => {
+			show();
+			onFocus?.(event);
+		},
+		onClick: () => {
+			if (!expanded) show();
+		},
+		onBlur: (event) => {
+			close();
+			onBlur?.(event);
+		},
+		onKeyDownCapture: key,
+		onChange: (event) => {
+			input.setCustomValidity("");
+			setQuery(event.target.value);
+			setActive(-1);
+			if (!open) setOpen(true);
+		}
+	}), createElement("button", {
+		type: "button",
+		className: "ss-toggle",
+		tabIndex: -1,
+		disabled: locked,
+		"aria-label": `Mostrar opciones${props["aria-label"] ? ` de ${props["aria-label"]}` : ""}`,
+		onMouseDown: (event) => event.preventDefault(),
+		onClick: () => {
+			if (expanded) close();
+			else {
+				input?.focus();
+				show();
+			}
+		}
+	}, "⌄"), expanded && typeof document !== "undefined" && createPortal(createElement("div", {
+		ref: setPopup,
+		id: listId,
+		role: "listbox",
+		"aria-label": props["aria-label"] || "Opciones",
+		"aria-multiselectable": multiple || void 0,
+		className: "ss-options",
+		style: position,
+		onMouseDown: (event) => event.preventDefault()
+	}, ...filtered.map((option) => createElement("div", {
+		key: `${options.indexOf(option)}:${option.value}`,
+		id: `${listId}-${options.indexOf(option)}`,
+		role: "option",
+		"aria-selected": selected.includes(option.value),
+		"aria-disabled": option.disabled || void 0,
+		"data-active": choice === option,
+		className: "ss-option",
+		onMouseMove: () => setActive(enabled.indexOf(option)),
+		onClick: (event) => {
+			event.preventDefault();
+			choose(option);
+		}
+	}, optionIndicator?.(option.value), multiple ? `${selected.includes(option.value) ? "☑" : "☐"} ${option.label}` : option.label)), !filtered.length && createElement("div", {
+		role: "status",
+		className: "ss-empty"
+	}, "Sin coincidencias")), input?.closest("dialog[open]") || document.body));
+}
+lazy(() => import("./chunk-SupplierCatalog-CBBBz9p5.mjs"));
+[...new Set([...[
+	"consulta-articulos",
+	"apertura-aviso",
+	"captura-manual",
+	"captura-excel",
+	"captura-ocr",
+	"ocr-revisar-celda",
+	"ocr-detalle-confirmado",
+	"expediente-solo-op",
+	"agregar-factura",
+	"resumen-compras",
+	"solicitar-seguimiento-pago",
+	"seguimiento-pago-creado",
+	"preparar-comparacion",
+	"comparacion-con-pendiente",
+	"completar-traduccion",
+	"diferencias-informativas",
+	"registrar-revision",
+	"cargar-exportacion-jde",
+	"comparacion-actualizada",
+	"historial-versiones-jde",
+	"traduccion-generada",
+	"confirmar-entrega",
+	"entrega-registrada",
+	"devolucion-recibida-compras"
+], ...V18_COMPRAS_SLUGS])];
+//#endregion
+//#region src/modules/costeo/costFiles.js
+var names = {
+	21: ["FLETE INTERNACIONAL"],
+	31: ["SEGURO MERCADERIA"],
+	32: ["SEGURO MERCADERIA CIRCULAR TEC"],
+	35: ["OTROS GASTOS"],
+	79: ["ALMACEN DE ADUANA"],
+	80: ["SERVICIO POR SEGURIDAD ADUANER", "SERVICIO POR SEGURIDAD ADUANERA"],
+	81: ["SERVICIO POR TRANSMISION ELECT", "SERVICIO POR TRANSMISION ELECTRONICA"],
+	99: ["OTROS COSTOS EN ORIGEN"],
+	280: ["CUENTA DE REGISTRO M GRAVABLE"],
+	282: ["OTROS GASTOS EN DESTINO"],
+	283: ["OTROS SERVICIOS AGENCIA"],
+	300: ["ALMACEN FISCAL ADUANA"],
+	311: ["DEMORAS Y ESTADIA"],
+	540: ["FLETE NACIONAL TERRESTRE"],
+	541: ["TRANSP FRONT A ALM FIS O BOD", "TRANSP. FRONT A ALM.FIS O BOD."]
+};
+var key = (value) => normalizeImportHeader(value).replace(/[^A-Z0-9 ]/g, "").replace(/\s+/g, " ").trim();
+var components = new Map(Object.entries(names).flatMap(([udc, labels]) => labels.map((label) => [key(label), {
+	id: udc,
+	udc: Number(udc)
+}])));
+components.set("DAI", {
+	id: "dai",
+	udc: null
+});
+components.set("ISC", {
+	id: "isc",
+	udc: null
+});
+components.set("OTROS ISC", {
+	id: "otros-isc",
+	udc: null
+});
+//#endregion
+//#region src/modules/importaciones/generalEditing.js
+var headerKeys = new Set([
+	"supplier",
+	"company",
+	"buyer",
+	"importer",
+	"transportType"
+]);
+OPENING_FIELDS.filter(([key]) => headerKeys.has(key));
+var captureSlugs = [
+	"registrar-servicio-compartido",
+	"servicios-captura-manual",
+	"servicios-revision-ocr"
+];
+var selectorSlugs = ["seleccionar-expedientes-servicio", "servicios-ocr-seleccionar-expedientes"];
+[...captureSlugs, ...selectorSlugs];
+[...OPENING_SHIPMENT_FIELDS.map((field) => field.label)];
+//#endregion
+//#region src/state/controller.js
+/** This controller is called only by events/effects; React render reads its own reducer/state. */
+var independentOfArticleMaster = new Set([
+	"COMPRA_SAVE_DRAFT",
+	"COMPRA_CREATE_EXPEDIENTE",
+	"COMPRA_ADD_INVOICE",
+	"COMPRA_UPDATE_INVOICE",
+	"COMPRA_SELECT_INVOICE",
+	"EXPEDIENTE_UPDATE_DATES",
+	"IMPORT_SAVE_GENERAL",
+	"PAY_CREATE",
+	"PAY_SET_DUE_DATE",
+	"PAY_REFRESH_DUE_ALERTS",
+	"IMPORT_ADD_SHIPMENT_MEMBER",
+	"IMPORT_EDIT_SHIPMENT_NUMBERS",
+	"IMPORT_REPLACE_SHIPMENT_SUPPORT",
+	"IMPORT_RETIRE_SHIPMENT_SUPPORT",
+	"IMPORT18_COMPARE",
+	"IMPORT18_LOAD_SOURCE",
+	"IMPORT18_CONFIRM_REVIEW",
+	"IMPORT18_SET_TARIFF_MODE",
+	"ADMIN_SAVE_DOCUMENT_TYPE",
+	"ACCOUNT_CLOSE_FOLDER",
+	"ACCOUNT_RETURN_FOLDER",
+	"ACCOUNT_RETURN",
+	"ACCOUNT_RESPOND",
+	"ACCOUNT_ACCEPT_CORRECTION",
+	"ACCOUNT_REJECT_CORRECTION",
+	"PAY_APPLY_REVOLVING_CREDIT",
+	"PAY_CREATE_REVOLVING_REPLENISHMENT",
+	"PAY_RECORD_DISBURSEMENT",
+	"PAY_CANCEL_REMAINDER",
+	"PAY_IMPORT_STATEMENT",
+	"PAY_SAVE_STATEMENT_PROJECTION",
+	"PAY_SAVE_SUPPLIER_PAYMENT_CONFIG",
+	"COMPRA_RECORD_PAYMENT_DIFFERENCE",
+	"PAY_RECORD_REVOLVING_CREDIT_NOTE",
+	"PAY_LINK_REVOLVING_CREDIT_NOTE",
+	"PAY_SAVE_RECORDED_ACCOUNT",
+	"PAY_UPDATE_RECORDED_PROJECTION",
+	"PAY_USE_SUPPLIER_PAYMENT_CONFIG",
+	"ADMIN_SAVE_SUPPLIER_PAYMENT_CONDITION",
+	"PAY_CREATE_STATEMENT_REQUEST"
+]);
+var canRunWithoutPublishedMaster = (type, payload) => type.startsWith("TRANSPORT_") || independentOfArticleMaster.has(type) || type === "COMPRA_SEND_EXPEDIENTE_TRANSLATION" && Array.isArray(payload?.sharedMatches) && payload.sharedMatches.length > 0;
+var openingConflict = (message) => Object.assign(Error(message), { status: 409 });
+var journalMetadata = new Set([
+	"ui",
+	"history",
+	"processedActions",
+	"updatedAt",
+	"updatedBy",
+	"selectedInvoiceId"
+]);
+function concurrentEdit(before, intended, current) {
+	if (Object.is(before, intended) || Object.is(before, current) || Object.is(intended, current)) return false;
+	if (Array.isArray(before) && Array.isArray(intended) && Array.isArray(current)) {
+		if (before.length <= intended.length && before.length <= current.length && before.every((item, index) => item === intended[index] || item === current[index])) return false;
+		const byId = (items) => new Map(items.map((item) => [item?.id, item]));
+		const prior = byId(before), wanted = byId(intended), latest = byId(current);
+		if ([
+			prior,
+			wanted,
+			latest
+		].every((index, position) => !index.has(void 0) && index.size === [
+			before,
+			intended,
+			current
+		][position].length)) return [...new Set([...prior.keys(), ...wanted.keys()])].some((id) => concurrentEdit(prior.get(id), wanted.get(id), latest.get(id)));
+		if (before.length === intended.length && before.length === current.length) return before.some((item, index) => concurrentEdit(item, intended[index], current[index]));
+		return true;
+	}
+	if ([
+		before,
+		intended,
+		current
+	].every((value) => value && Object.getPrototypeOf(value) === Object.prototype)) return [...new Set([...Object.keys(before), ...Object.keys(intended)])].some((key) => !journalMetadata.has(key) && concurrentEdit(before[key], intended[key], current[key]));
+	return true;
+}
+function checkOpeningConflict(before, latest, { type, payload }) {
+	if (payload.draftId) {
+		const draft = (value) => value.ui?.openingDrafts?.find((item) => item.id === payload.draftId);
+		if (draft(before) !== draft(latest)) throw openingConflict("Otra pestaña modificó este borrador. Tu captura sigue en pantalla. Puedes descargar el detalle antes de revisar la versión guardada.");
+	}
+	if (type !== "COMPRA_CREATE_EXPEDIENTE" || payload.openingType !== "factura") return;
+	const numbers = new Set([payload.reference, ...(payload.invoices || []).map((item) => item.number)].map((value) => String(value || "").trim().toUpperCase()));
+	numbers.delete("");
+	const existing = new Set(before.expedientes.flatMap((exp) => (exp.compras?.invoices || []).map((invoice) => invoice.id)));
+	if (latest.expedientes.some((exp) => exp.company === payload.company && exp.supplier === payload.supplier && exp.compras?.invoices?.some((invoice) => !existing.has(invoice.id) && numbers.has(String(invoice.number).trim().toUpperCase())))) throw openingConflict("Otra pestaña ya registró una factura de esta captura. Tu detalle sigue en pantalla. Revisa el expediente registrado.");
+}
+var normalizeAdminText = (value) => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es");
+var ADMIN_ROUTES = [
+	"catalogos-apertura-transporte",
+	"catalogos-transporte-nacionalizacion",
+	"catalogos-agencias-contactos",
+	"catalogos-perfiles-de-pago",
+	"catalogo-arancelario",
+	"tipo-cambio-costeo",
+	"reasignar-comprador",
+	"compradores-proveedor",
+	"reasignacion-confirmada"
+];
+var isAdminRoute = (slug) => ADMIN_ROUTES.includes(slug);
+//#endregion
+//#region src/state/scopedSession.js
+var pick = (value, keys) => Object.fromEntries(keys.filter((key) => Object.hasOwn(value || {}, key)).map((key) => [key, value[key]]));
+var areas = {
+	expedientes: ["timeGoals"],
+	compras: [
+		"timeGoals",
+		"translationFormats",
+		"comprasOrderRelations",
+		"comprasOrderSources",
+		"comprasOrderApplications",
+		"advanceLinks"
+	],
+	importaciones: [
+		"timeGoals",
+		"tariffCatalog",
+		"translationFormats",
+		"costeoConfig",
+		"costeoDistributions"
+	],
+	almacen: [
+		"timeGoals",
+		"warehouseViews",
+		"mirrorRules"
+	],
+	costeo: [
+		"timeGoals",
+		"tariffCatalog",
+		"costeoConfig",
+		"costeoDistributions",
+		"mirrorRules",
+		"mirrorCatalogInitialized"
+	],
+	pagos: [
+		"paymentStatements",
+		"paymentSupplierConfig",
+		"recordedPaymentAccounts",
+		"revolvingApplications",
+		"revolvingCreditNotes",
+		"advanceLinks",
+		"comprasOrderSources",
+		"comprasOrderApplications",
+		"comprasOrderRelations"
+	],
+	contabilidad: [
+		"costeoConfig",
+		"mirrorRules",
+		"accountingDeliveryCurrentById"
+	],
+	administracion: [
+		"timeGoals",
+		"tariffCatalog",
+		"costeoConfig",
+		"mirrorRules",
+		"translationFormats",
+		"paymentSupplierConfig"
+	],
+	transportista: ["transportRequests", "warehouseViews"]
+};
+var commonKeys = [
+	"ui",
+	"catalogs",
+	"supplierMasters",
+	"providerBuyers",
+	"documentCatalog",
+	"documentRequirements",
+	"logisticAliases",
+	"publishedSample",
+	"privateData",
+	"costingGroups",
+	"operationalNotifications",
+	"revolvingAccountSummaries",
+	"visibleObligationBalances"
+];
+var financeKeys = [
+	"payments",
+	"obligations",
+	"reservations"
+];
+var caseDetails = [
+	"compras",
+	"importaciones",
+	"costeo",
+	"accounting",
+	"warehouse",
+	"history",
+	"documents"
+];
+var selectedCaseKeys = {
+	compras: ["compras"],
+	importaciones: ["importaciones", "compras"],
+	almacen: ["warehouse", "compras"],
+	costeo: [
+		"costeo",
+		"importaciones",
+		"compras"
+	],
+	pagos: ["compras", "importaciones"],
+	contabilidad: [
+		"accounting",
+		"costeo",
+		"importaciones",
+		"compras"
+	]
+};
+var validId = /^[a-z0-9-]{1,64}$/i;
+function operationalRoute(route) {
+	const { slug, area, expedienteId, paymentId } = route || {};
+	if (typeof slug !== "string" || !validId.test(slug) || expedienteId && !validId.test(expedienteId) || paymentId && !validId.test(paymentId)) return null;
+	const family = slug.startsWith("expedientes") ? "expedientes" : slug === "transportista" ? "transportista" : isAdminRoute(slug) ? "administracion" : slug.startsWith("costeo") || slug === "reglas-espejo" ? "costeo" : slug === "bandeja-contabilidad" ? "contabilidad" : area;
+	if (!Object.hasOwn(areas, family)) return null;
+	return {
+		slug,
+		area: family,
+		expedienteId: expedienteId || null,
+		paymentId: paymentId || null
+	};
+}
+function expeditionSummary(exp, area) {
+	const { compras, importaciones, costeo, accounting, warehouse } = exp;
+	return {
+		...Object.fromEntries(Object.entries(exp).filter(([key]) => !caseDetails.includes(key) && key !== "sourceSnapshot")),
+		followupDates: getFollowupDates(exp),
+		compras: {
+			...pick(compras, [
+				"openingType",
+				"openingDate",
+				"listVisible",
+				"currency",
+				"openingDocumentId",
+				"documentCount",
+				"mercaderia",
+				"charges"
+			]),
+			orders: (compras?.orders || []).map((row) => pick(row, [
+				"number",
+				"orderType",
+				"documentId",
+				"reference"
+			])),
+			invoices: (compras?.invoices || []).map((invoice) => ({
+				...pick(invoice, [
+					"id",
+					"number",
+					"documentId",
+					"date",
+					"currency",
+					"company",
+					"supplier",
+					"charges",
+					"total",
+					"totalMoney"
+				]),
+				lines: [...new Map((invoice.lines || []).map((line) => [JSON.stringify([line.orderType, line.order]), pick(line, ["order", "orderType"])])).values()]
+			})),
+			deliveries: (compras?.deliveries || []).map((row) => pick(row, [
+				"id",
+				"at",
+				"documentId",
+				"expedienteTranslationVersion"
+			]))
+		},
+		importaciones: {
+			...pick(importaciones, [
+				"oiNumber",
+				"importer",
+				"shipment",
+				"returned",
+				"release",
+				"awaitingComprasTranslation"
+			]),
+			...importaciones?.delivery && { delivery: pick(importaciones.delivery, [
+				"at",
+				"version",
+				"id"
+			]) }
+		},
+		costeo: {
+			...pick(costeo, [
+				"entryReady",
+				"receivedPackage",
+				"reference"
+			]),
+			followup: pick(costeo?.followup, ["status", "currentVersion"])
+		},
+		accounting: pick(accounting, [
+			"status",
+			"reviewedAt",
+			"receivedAt"
+		]),
+		...warehouse && { warehouse: area === "almacen" ? warehouse : pick(warehouse, [
+			"id",
+			"destination",
+			"arrival",
+			"status",
+			"advance",
+			"advanceCpd"
+		]) },
+		documents: exp.documents || [],
+		history: []
+	};
+}
+function projectOperationalSession(state, route) {
+	const { area, expedienteId, paymentId } = route;
+	const historyScreen = /historial/.test(route.slug);
+	const recordsScreen = historyScreen || /^carpeta-documental$/.test(route.slug);
+	const related = new Set([expedienteId].filter(Boolean));
+	const selectedPayment = state.payments?.find((payment) => payment.id === paymentId);
+	for (const id of selectedPayment?.expedienteIds || []) related.add(id);
+	for (const group of state.costingGroups || []) if (group.expedienteIds.some((id) => related.has(id))) for (const id of group.expedienteIds) related.add(id);
+	const moduleKeys = areas[area] || [];
+	const fullCaseFields = recordsScreen ? [] : selectedCaseKeys[area] || [];
+	const areaList = !expedienteId && !paymentId;
+	const detailedQueueKey = areaList && {
+		compras: "compras",
+		importaciones: "importaciones",
+		almacen: "warehouse",
+		costeo: "costeo",
+		contabilidad: "accounting"
+	}[area];
+	const stateForScreen = {
+		...pick(state, [...commonKeys, ...moduleKeys]),
+		expedientes: state.expedientes.map((exp) => ({
+			...expeditionSummary(exp, area),
+			...related.has(exp.id) ? pick(exp, [...fullCaseFields, ...historyScreen ? ["history"] : []]) : detailedQueueKey ? pick(exp, [detailedQueueKey]) : {}
+		})),
+		documents: (state.documents || []).filter((doc) => ["expedientes", "administracion"].includes(area) ? false : areaList || doc.expedienteIds?.some((id) => related.has(id)) || Boolean(paymentId && doc.paymentId === paymentId)),
+		history: area === "expedientes" ? [] : (state.history || []).filter((event) => areaList && !event.expedienteId || related.has(event.expedienteId) || Boolean(paymentId && event.paymentId === paymentId)),
+		notifications: (state.notifications || []).filter((item) => !item.expedienteId || related.has(item.expedienteId) || areaList && area !== "expedientes"),
+		processedActions: []
+	};
+	for (const key of financeKeys) stateForScreen[key] = area === "expedientes" ? [] : (state[key] || []).filter((row) => area === "pagos" || row.expedienteIds?.some((id) => related.has(id)));
+	if (state.privateEvidence && [
+		"compras",
+		"importaciones",
+		"costeo",
+		"pagos"
+	].includes(area)) {
+		const evidence = state.privateEvidence;
+		const inScope = (row) => row.expedienteIds?.some((id) => related.has(id)) || related.has(row.expedienteId);
+		stateForScreen.privateEvidence = {
+			...pick(evidence, ["source", "enabled"]),
+			tariffHistory: (evidence.tariffHistory || []).filter(inScope),
+			sharedServices: (evidence.sharedServices || []).filter(inScope),
+			observedTransactions: Object.fromEntries(Object.entries(evidence.observedTransactions || {}).map(([key, rows]) => [key, rows.filter((row) => area === "pagos" || inScope(row))]))
+		};
+	}
+	if (state.articleMaster && area === "administracion" && /maestro|catalogo-articulos/.test(route.slug)) stateForScreen.articleMaster = state.articleMaster;
+	return stateForScreen;
+}
+//#endregion
+//#region scripts/atlas-supabase/web/operationalService.mjs
+var fail = (status, message) => Object.assign(Error(message), { status });
+var conflict = () => fail(409, "Otra persona modificó los mismos datos. Tu captura sigue abierta para revisar el cambio.");
+var actionKey = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+var actionName = /^(?:COMPRA_|IMPORT(?:18)?_|WAREHOUSE_|COST(?:18)?_|PAY_|ACCOUNT_|ADMIN_|TRANSPORT_|EXPEDIENTE_|OPS_|TIME_GOAL_)[A-Z0-9_]{1,80}$/;
+var sharedFileLimit = 40 * 1024 * 1024;
+var slot = (index) => Number.isInteger(index) && index >= 0 && index < 100;
+var inputKeys = [
+	"activeOpeningDraftId",
+	"avisoAccepted",
+	"captureMethod",
+	"comprasLineIndex",
+	"openingType",
+	"reference",
+	"warehouseExpedienteId"
+];
+function sessionContext(state, input, route) {
+	const profile = ROLE_PROFILES.find((item) => item.id === input?.role) || ["AlmacenCPD", "AlmacenAcahualinca"].includes(input?.role) && {
+		id: input.role,
+		name: "Usuario Almacén"
+	};
+	if (!profile) throw fail(400, "Selecciona un rol válido.");
+	const catalog = profile.id === "Compras" ? state.catalogs?.buyers : profile.id === "Importaciones" ? state.catalogs?.importers : null;
+	const actor = state.ui?.dataProfile === "REAL_LOCAL" && catalog?.some((row) => row.active !== false && row.label === input.actor) ? input.actor : profile.name;
+	const viewContext = Object.fromEntries(inputKeys.filter((key) => Object.hasOwn(input, key)).map((key) => [key, input[key]]));
+	return {
+		...state.ui,
+		...viewContext,
+		actor,
+		role: profile.id,
+		selectedExpedienteId: route.expedienteId,
+		paymentId: route.paymentId
+	};
+}
+function useStagedFiles(value, key, journal) {
+	if (!value || typeof value !== "object") return value;
+	if (Object.hasOwn(value, "__atlasCommandFile")) {
+		const index = value.__atlasCommandFile;
+		if (!slot(index) || !Number.isSafeInteger(value.size) || value.size <= 0 || value.size > sharedFileLimit) throw fail(400, "Referencia de archivo inválida.");
+		return journal.openStagedAttachment(key, index, value);
+	}
+	if (Array.isArray(value)) return value.map((item) => useStagedFiles(item, key, journal));
+	return Object.fromEntries(Object.entries(value).map(([name, item]) => [name, useStagedFiles(item, key, journal)]));
+}
+var fingerprint = (value) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
+var eventSerial = (id) => Number(/^EV-(\d+)(?::|$)/.exec(id || "")?.[1]) || 0;
+function createOperationalService({ openJournal, restore, loadFullMaster, loadArticleFields, receipt, now = () => /* @__PURE__ */ new Date() }) {
+	let loaded, masterLoading;
+	let tail = Promise.resolve();
+	let writing = 0;
+	const versions = /* @__PURE__ */ new Map();
+	const handles = /* @__PURE__ */ new Map(), fileIds = /* @__PURE__ */ new WeakMap();
+	const getMaster = () => masterLoading ||= Promise.resolve().then(loadFullMaster).catch((error) => {
+		masterLoading = void 0;
+		throw error;
+	});
+	function remember(revision, state) {
+		versions.set(revision, state);
+		while (versions.size > 16) versions.delete(versions.keys().next().value);
+	}
+	function trackFile(file) {
+		let id = fileIds.get(file);
+		if (!handles.has(id)) {
+			id = randomUUID();
+			fileIds.set(file, id);
+			handles.set(id, file);
+			if (handles.size > 4e3) handles.delete(handles.keys().next().value);
+		}
+		return {
+			__atlasScreenFile: id,
+			size: file.size,
+			type: file.type,
+			...file instanceof File && {
+				name: file.name,
+				lastModified: file.lastModified
+			}
+		};
+	}
+	function load() {
+		loaded ||= (async () => {
+			const journal = await openJournal();
+			const state = await restore(journal);
+			remember(journal.revision, state);
+			return {
+				journal,
+				state,
+				revision: journal.revision
+			};
+		})().catch((error) => {
+			loaded = void 0;
+			throw error;
+		});
+		return loaded;
+	}
+	function use(task) {
+		const result = tail.then(async () => {
+			const store = await load();
+			await store.journal.syncFromServer(async (entries) => {
+				store.state = await restorePublishedJournal(store.state, entries, {
+					loadArticleFields,
+					loadFullMaster: getMaster
+				});
+				return true;
+			});
+			store.revision = store.journal.revision;
+			remember(store.revision, store.state);
+			return task(store);
+		});
+		tail = result.catch(() => {});
+		return result;
+	}
+	function routeOf(input) {
+		const route = operationalRoute(input?.route);
+		if (!route) throw fail(400, "No se pudo identificar la pantalla de ATLAS.");
+		return route;
+	}
+	async function screen(store, route, ui, { includeArticleMaster = false, afterSave = false } = {}) {
+		const context = sessionContext(store.state, ui, route);
+		if (afterSave) context.selectedExpedienteId = store.state.ui.selectedExpedienteId || context.selectedExpedienteId;
+		const scoped = projectOperationalSession(visibleSession({
+			...store.state,
+			ui: context
+		}), route);
+		if (includeArticleMaster && [
+			"compras",
+			"importaciones",
+			"administracion"
+		].includes(route.area)) scoped.articleMaster = store.state.articleMaster || await getMaster();
+		return {
+			revision: store.revision,
+			scope: route,
+			state: await encodeStoredValue(scoped, trackFile)
+		};
+	}
+	const read = (input) => {
+		const route = routeOf(input);
+		const options = { includeArticleMaster: input.articleMaster === true };
+		if (!writing) return use((store) => screen(store, route, input.ui, options));
+		return load().then(async (store) => {
+			const base = {
+				state: store.state,
+				revision: store.revision
+			};
+			const latest = await store.journal.readSince(base.revision);
+			const state = latest.entries.length ? await restorePublishedJournal(base.state, latest.entries, {
+				loadArticleFields,
+				loadFullMaster: getMaster
+			}) : base.state;
+			remember(latest.revision, state);
+			return screen({
+				state,
+				revision: latest.revision
+			}, route, input.ui, options);
+		});
+	};
+	const command = (input) => {
+		const route = routeOf(input);
+		if (!actionKey.test(input.key || "") || !Number.isSafeInteger(input.revision) || input.revision < 0 || !actionName.test(input.type || "") || !input.payload || typeof input.payload !== "object" || Array.isArray(input.payload)) throw fail(400, "La solicitud de guardado no es válida.");
+		writing++;
+		return use(async (store) => {
+			const ui = sessionContext(store.state, input.ui, route);
+			const hash = fingerprint([
+				input.type,
+				input.payload,
+				ui.role,
+				ui.actor
+			]);
+			const previous = await receipt(input.key);
+			if (previous) {
+				if (previous.fingerprint !== hash || previous.revision > store.journal.revision) throw conflict();
+				return {
+					...await screen(store, route, input.ui, { afterSave: true }),
+					savedRevision: previous.revision
+				};
+			}
+			const original = versions.get(input.revision);
+			if (!original) throw fail(409, "Hay una versión más reciente. Tu captura sigue abierta para revisar los datos antes de guardar.");
+			const payload = decodeStoredValue(useStagedFiles(input.payload, input.key, store.journal));
+			const withMaster = async (state) => state.articleMaster || canRunWithoutPublishedMaster(input.type, payload) ? state : {
+				...state,
+				articleMaster: await getMaster()
+			};
+			let serial = [...store.state.processedActions || [], ...(store.state.history || []).map((event) => event.id)].reduce((max, id) => Math.max(max, eventSerial(id)), 0);
+			const action = {
+				id: "EV-" + ++serial,
+				type: input.type,
+				payload,
+				at: now().toISOString(),
+				actor: ui.actor,
+				role: ui.role,
+				requestFingerprint: hash
+			};
+			const base = await withMaster({
+				...original,
+				ui: {
+					...original.ui,
+					...ui,
+					openingDrafts: original.ui.openingDrafts
+				}
+			});
+			let intended;
+			try {
+				intended = sessionReducer(base, action);
+			} catch (error) {
+				throw fail(422, error.message);
+			}
+			const reconcile = async (current, candidate) => {
+				checkOpeningConflict(base, current, candidate);
+				if (!candidate.type.startsWith("COMPRA_CREATE_EXPEDIENTE") && concurrentEdit(base, intended, current)) throw conflict();
+				const before = {
+					...await withMaster(current),
+					ui: {
+						...ui,
+						openingDrafts: current.ui.openingDrafts
+					}
+				};
+				try {
+					return {
+						action: candidate,
+						before,
+						after: sessionReducer(before, candidate)
+					};
+				} catch (error) {
+					throw fail(422, error.message);
+				}
+			};
+			const current = input.revision === store.journal.revision ? {
+				action,
+				before: base,
+				after: intended
+			} : await reconcile(store.state, action);
+			if (current.before === current.after) return {
+				...await screen(store, route, input.ui),
+				unchanged: true
+			};
+			const rebase = async (entries) => {
+				const latest = await restorePublishedJournal(store.state, entries, {
+					loadArticleFields,
+					loadFullMaster: getMaster
+				});
+				for (const entry of entries) serial = Math.max(serial, eventSerial(entry.action.id));
+				return reconcile(latest, {
+					...action,
+					id: "EV-" + ++serial
+				});
+			};
+			store.state = await store.journal.enqueue(current.action, current.before.ui, {
+				before: current.before,
+				after: current.after,
+				waitForSave: true,
+				actionKey: input.key,
+				operationId: input.key,
+				saveToken: input
+			}, rebase);
+			const savedRevision = store.journal.revision;
+			store.revision = savedRevision;
+			remember(savedRevision, store.state);
+			return {
+				...await screen(store, route, input.ui, { afterSave: true }),
+				savedRevision
+			};
+		}).finally(() => {
+			writing--;
+		});
+	};
+	return {
+		ready: () => use((store) => ({ revision: store.journal.revision })),
+		read,
+		command,
+		stage: async (key, index, blob) => {
+			if (!actionKey.test(key || "") || !slot(index) || !blob.size || blob.size > sharedFileLimit) throw fail(413, "El archivo supera el tamaño permitido o no tiene una referencia válida.");
+			const store = await load();
+			for (let attempt = 0;; attempt++) {
+				const { revision } = await store.journal.readSince(store.revision);
+				try {
+					await store.journal.stageAttachment(key, index, revision, blob);
+					break;
+				} catch (error) {
+					if (error.status !== 409 || attempt >= 1) throw error;
+				}
+			}
+			return { staged: true };
+		},
+		file: async (id) => {
+			if (!actionKey.test(id || "") || !handles.has(id)) throw fail(404, "Vuelve a consultar la pantalla para abrir el archivo.");
+			return materializeFile(handles.get(id));
+		},
+		cotejo: (id) => use((store) => store.journal.lookupSharedReview(id))
+	};
+}
+//#endregion
 //#region scripts/atlas-supabase/web/buildCheckpoint.mjs
 var checkpointAssetBase = "/demo-app-importaciones-cp/";
 var checkpointProcessorContract = webCheckpointContract;
-async function buildStartupCheckpoint(state, readPublishedAsset) {
+function createPublishedOperationalService(endpoint, readPublishedAsset) {
+	const loadFullMaster = async () => preparePrivateArticleMaster((await readPublishedDataset({ fetchImpl: readPublishedAsset })).articleMaster);
+	return createOperationalService({
+		openJournal: () => openWebDemo({
+			endpoint,
+			shared: true,
+			checkpointContract: webCheckpointContract
+		}),
+		async restore(journal) {
+			const initial = await prepareStartupSession({
+				designVersion: "v18",
+				deferArticleMaster: true,
+				fetchImpl: readPublishedAsset
+			});
+			const prior = journal.checkpoint;
+			return restorePublishedJournal(prior ? decodeStartupCheckpoint(initial, JSON.parse(gunzipSync(Buffer.from(prior.payload, "base64"))), journal.openCheckpointAttachment) : initial, journal.actions, {
+				loadArticleFields: preparePublishedReplayMaster,
+				loadFullMaster
+			});
+		},
+		loadArticleFields: preparePublishedReplayMaster,
+		loadFullMaster,
+		async receipt(key) {
+			const response = await fetch(endpoint + "/command-receipt?" + new URLSearchParams({ key }), {
+				headers: { "X-ATLAS-Workspace": "shared" },
+				signal: AbortSignal.timeout(15e3),
+				cache: "no-store"
+			});
+			if (!response.ok) throw Error("No se pudo comprobar el guardado en Supabase.");
+			return response.json();
+		}
+	});
+}
+async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false } = {}) {
 	const prior = state.checkpoint;
-	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "693e8b2362c076036e788696d9dfb809d4d844ac7062fbbb7698e0bc24c08745" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
+	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "a828e9f899a15a4df082cfdebc12c5354e98d38dacb657bd2fe7498fd09326c1" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
 		designVersion: "v18",
 		deferArticleMaster: true,
@@ -120309,15 +122099,17 @@ async function buildStartupCheckpoint(state, readPublishedAsset) {
 		}
 	})]);
 	if (!initial.publishedSample?.deferredArticleMaster) throw Error("Se requiere la misma muestra autorizada de la compilación web.");
-	const payload = gzipSync(encodeStartupCheckpoint(initial, await restorePublishedJournal(prior ? decodeStartupCheckpoint(initial, JSON.parse(gunzipSync(Buffer.from(prior.payload, "base64"))), journal.openCheckpointAttachment) : initial, journal.actions, {
+	const restored = await restorePublishedJournal(prior ? decodeStartupCheckpoint(initial, JSON.parse(gunzipSync(Buffer.from(prior.payload, "base64"))), journal.openCheckpointAttachment) : initial, journal.actions, {
 		loadArticleFields: preparePublishedReplayMaster,
 		loadFullMaster: async () => preparePrivateArticleMaster((await readPublishedDataset({ fetchImpl: readPublishedAsset })).articleMaster)
-	}), checkpointAttachmentReference)).toString("base64");
+	});
+	const payload = gzipSync(encodeStartupCheckpoint(initial, restored, checkpointAttachmentReference)).toString("base64");
 	return {
 		contract: webCheckpointContract,
 		revision: state.revision,
-		payload
+		payload,
+		...includeQueries && { queries: buildSharedQueries(restored, checkpointAttachmentReference) }
 	};
 }
 //#endregion
-export { buildStartupCheckpoint, checkpointAssetBase, checkpointProcessorContract, fromCents as n, paymentRecord as r, addFinanceDocument as t };
+export { supplierTypeLabels as a, buildStartupCheckpoint, addFinanceDocument as c, checkpointAssetBase, checkpointProcessorContract, createPublishedOperationalService, canConfigureCatalog as d, supplierDirectory as i, fromCents as l, SearchableSelect as n, matchesSupplierFilters as o, openSupplierCatalogRecord as r, supplierPaymentCondition as s, normalizeAdminText as t, paymentRecord as u };
