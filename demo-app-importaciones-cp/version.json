@@ -1,6 +1,6 @@
 {
+  "version": "0.16.184-demo",
+  "publication_change": "CHG-20261130-ATLAS-AVISOS-Y-DEVOLUCION-COMPATIBLES-01",
   "application": "ATLAS",
-  "version": "0.16.183-demo",
-  "data": "AUTHORIZED_AIRTABLE_SAMPLE_18_PLUS_2_PURCHASE_CASES",
-  "publication_change": "CHG-20261130-ATLAS-ARRANQUE-IMPORTACIONES-01"
+  "data": "AUTHORIZED_AIRTABLE_SAMPLE_18_PLUS_2_PURCHASE_CASES"
 }

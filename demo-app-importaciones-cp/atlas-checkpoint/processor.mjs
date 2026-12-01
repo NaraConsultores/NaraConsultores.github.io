@@ -41540,14 +41540,8 @@ function normalizeTranslationObservations(exp, observations = {}) {
 }
 //#endregion
 //#region src/modules/compras/expedienteReview.js
-function expedienteReviewManifest(state, exp) {
-	if (exp) exp = {
-		...exp,
-		...exp.compras?.reviewIdentityContext,
-		id: exp.id
-	};
-	const data = exp?.compras || {}, source = data.jde?.versions?.at(-1);
-	const invoices = (data.invoices || []).map((invoice) => ({
+function invoiceReviewManifest(data) {
+	return (data.invoices || []).map((invoice) => ({
 		invoiceId: invoice.id,
 		number: invoice.number,
 		version: invoice.versions?.at(-1)?.version || 1,
@@ -41575,6 +41569,15 @@ function expedienteReviewManifest(state, exp) {
 			"observations"
 		].map((key) => [key, line[key] ?? ""])))
 	}));
+}
+function expedienteReviewManifest(state, exp) {
+	if (exp) exp = {
+		...exp,
+		...exp.compras?.reviewIdentityContext,
+		id: exp.id
+	};
+	const data = exp?.compras || {}, source = data.jde?.versions?.at(-1);
+	const invoices = invoiceReviewManifest(data);
 	const sharedSource = source?.kind === "supabase-shared";
 	const references = sharedSource ? null : referenceManifest(state, exp, data.invoices, source?.rows, orderRelationsFor(state, exp));
 	const masterItems = sharedSource ? [] : articleMasterReviewItems(state, exp, source?.rows);
@@ -45146,13 +45149,9 @@ function editableShipmentSupport(state, exp, document) {
 function emailList(value) {
 	return [...new Set((Array.isArray(value) ? value : text$5(value).split(/[;,]/)).map(text$5).filter(Boolean))];
 }
-function buildAgencyEmail(exp, data = exp.importaciones, state) {
-	const shipment = data.shipment || {}, nationalization = data.nationalization || {}, value = (input) => text$5(input) || "Por confirmar";
-	const group = state && operationalShipment(state, exp);
-	const invoices = (group ? operationalMembers(state, group) : [exp]).flatMap((member) => member.compras?.invoices || []).map((invoice) => invoice.number || invoice.id).join(" · ");
-	const subject = `${group ? `N.º embarque ${group.shipmentDocument}` : `ID Interno ${exp.id}`} - ${value(exp.supplier)} - Compañía ${value(exp.company)} - ${value(exp.transportType || shipment.mode)} - Nacionalización en ${value(nationalization.type)}`;
-	const insurance = agencyInsuranceEmailLine(data.agency);
-	const body = [
+function legacyAgencyEmail(exp, data, group, invoices, insurance, value) {
+	const shipment = data.shipment || {}, nationalization = data.nationalization || {};
+	const legacyBody = [
 		`Expediente: ${exp.id}`,
 		`Proveedor: ${value(exp.supplier)}`,
 		`Compañía: ${value(exp.company)}`,
@@ -45171,6 +45170,35 @@ function buildAgencyEmail(exp, data = exp.importaciones, state) {
 		"",
 		"Favor confirmar la recepción de los documentos."
 	].join("\n");
+	return group ? legacyBody.replace(`Expediente: ${exp.id}`, `N.º embarque: ${group.shipmentDocument}`) : legacyBody;
+}
+function buildAgencyEmail(exp, data = exp.importaciones, state, { structured = false } = {}) {
+	const shipment = data.shipment || {}, nationalization = data.nationalization || {}, value = (input) => text$5(input) || "Por confirmar";
+	const group = state && operationalShipment(state, exp), members = group ? operationalMembers(state, group) : [exp];
+	const invoices = members.flatMap((member) => member.compras?.invoices || []).map((invoice) => invoice.number || invoice.id).join(" · ");
+	const subject = `${group ? `N.º embarque ${group.shipmentDocument}` : `${structured ? "ID del expediente" : "ID Interno"} ${exp.id}`} - ${value(exp.supplier)} - Compañía ${value(exp.company)} - ${value(exp.transportType || shipment.mode)} - Nacionalización en ${value(nationalization.type)}`;
+	const insurance = agencyInsuranceEmailLine(data.agency);
+	const numbersOi = members.map((member) => member.id === exp.id ? data.oiNumber : member.importaciones?.oiNumber).map(text$5).filter(Boolean);
+	const detail = [
+		["ID del expediente", members.map((member) => member.id).join(" · ")],
+		...numbersOi.length ? [["OI", numbersOi.join(" · ")]] : [],
+		["Procedencia", shipment.originCountry],
+		["No. Factura(s)", invoices],
+		["No. Documento de embarque", shipment.bl || shipment.reference || "Pendiente"],
+		["No. Contenedor (Si aplica)", shipment.containerId],
+		["Nacionalizado en", nationalization.type],
+		["Lugar nacionalización", nationalization.location],
+		["ETA", exp.followupDates?.eta || shipment.arrivalDate || shipment.eta],
+		["Notas especiales", data.agency.instruction]
+	];
+	const body = structured ? [
+		"Estimados,",
+		"Adjuntamos documentación correspondiente al siguiente embarque:",
+		...detail.map(([label, detailValue]) => `• ${label}: ${text$5(detailValue)}`.trimEnd()),
+		...insurance ? [insurance] : [],
+		"Favor proceder con la gestión correspondiente.",
+		"Equipo Importaciones Repuestos"
+	].join("\n") : legacyAgencyEmail(exp, data, group, invoices, insurance, value);
 	const contacts = state?.ui?.designVersion === "v18" ? agencyContacts(state, exp, data.agency.name) : {
 		email: data.agency.contact,
 		cc: data.agency.cc,
@@ -45178,7 +45206,7 @@ function buildAgencyEmail(exp, data = exp.importaciones, state) {
 	};
 	return {
 		subject,
-		body: group ? body.replace(`Expediente: ${exp.id}`, `N.º embarque: ${group.shipmentDocument}`) : body,
+		body,
 		recipients: emailList(contacts.email),
 		cc: [...new Set([...emailList(contacts.cc), ...emailList(contacts.importerEmail)])]
 	};
@@ -118696,7 +118724,7 @@ function restoreJournalUI(initial, state, { pendingReplay = false } = {}) {
 }
 //#endregion
 //#region src/adapters/web/startupRead.js
-var webCheckpointContract = "5af702d1811d01da567213476ff3c61413aa9b52cc9ce398570066fdefbcfc78";
+var webCheckpointContract = "99a7268f6ff11d9ceaef5c6a66d296fca6d0715cfb722bc3097bc10024e4cfe6";
 var startupRequest;
 function stateReadPath(simple, contract, after) {
 	const params = new URLSearchParams();
@@ -122084,7 +122112,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 }
 async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false } = {}) {
 	const prior = state.checkpoint;
-	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "5af702d1811d01da567213476ff3c61413aa9b52cc9ce398570066fdefbcfc78" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
+	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "99a7268f6ff11d9ceaef5c6a66d296fca6d0715cfb722bc3097bc10024e4cfe6" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
 		designVersion: "v18",
 		deferArticleMaster: true,
