@@ -1,5 +1,6 @@
 import { gunzipSync, gzipSync } from "node:zlib";
 import { Children, createElement, isValidElement, lazy, useEffect, useId, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { createHash, randomUUID } from "node:crypto";
 import { createPortal } from "react-dom";
 //#region \0rolldown/runtime.js
@@ -115307,7 +115308,8 @@ function coverageFingerprint(h1) {
 }
 function reportCoverage(h1, documentReview = null) {
 	const charges = (h1.charges || []).filter((row) => row.costable !== false && row.costTreatment !== "calculation_base");
-	const confirmed = h1.version && typeof h1.version === "object" && !h1.draft ? h1.coverageReview?.confirmed === true || documentReview?.confirmed === true && documentReview.version === h1.version.version : h1.coverageReview?.fingerprint === coverageFingerprint(h1);
+	const draft = h1.draft && typeof h1.draft === "object" ? h1.draft : h1;
+	const confirmed = h1.version && typeof h1.version === "object" && !h1.draft ? h1.coverageReview?.confirmed === true || documentReview?.confirmed === true && documentReview.version === h1.version.version : h1.coverageReview?.fingerprint === coverageFingerprint(draft);
 	const rows = REPORT_ROWS.map((row) => {
 		const sources = charges.filter((charge) => reportRowFor(charge) === row.row);
 		return {
@@ -115540,6 +115542,10 @@ function sourceObligation(state, id) {
 }
 function classifiedCharge(state, row) {
 	const classification = resolveCostConcept(state, row), taxRow = reportRowFor(row);
+	if (row.purchaseSource && taxRow !== classification?.reportRow) return {
+		...row,
+		classificationPending: false
+	};
 	return {
 		...row,
 		reportRow: classification?.reportRow || taxRow || null,
@@ -116478,8 +116484,17 @@ function syncCosteoImportPackage(previous, next, action) {
 	refreshDraftSources(state, legacyVat, legacyDai);
 	return state;
 }
-function financialSummary(draft, rate) {
-	const charges = draft.charges.map((row) => {
+var SERVICE_LOCATION_POLICY = "DEC-20261201-ATLAS-SERVICIOS-MONEDA-FLETE-01";
+var REPLAY_CAPTURED_SERVICE_LOCATION = Symbol("replayCapturedServiceLocation");
+function financialSummary(draft, rate, state, replayCapturedServiceLocation = false) {
+	const catalog = new Map((replayCapturedServiceLocation ? [] : costConceptCatalog(state)).map((item) => [item.id, item]));
+	const charges = draft.charges.map((source) => {
+		const location = source.serviceSource ? catalog.get(source.costConceptId) : null;
+		const row = location?.reportRow && location.block && location.version > (source.costConceptSnapshot?.version ?? 0) ? {
+			...source,
+			block: location.block,
+			reportRow: location.reportRow
+		} : source;
 		const { usd, nio } = convertCostCurrency(row.costable === false ? 0 : row.amount, row.currency, rate, row.sourceExchangeRate);
 		return {
 			...row,
@@ -116629,7 +116644,7 @@ function getH1(state, reference) {
 		totalCostUSD: null,
 		totalCostNIO: null,
 		factor: null
-	} : financialSummary(data, rate) : data;
+	} : financialSummary(data, rate, state) : data;
 	const status = group ? groupStatus(state, group) : legacyResult ? "previous_result" : followup.status;
 	const insuranceCircular = followup.draft ? hasCircularInsurance(state, group?.expedienteIds || [exp.id]) : Boolean(summary?.insuranceCircular);
 	return {
@@ -117498,7 +117513,8 @@ function reduceCosteoFollowup(source, action) {
 				at,
 				actor
 			});
-			const summary = financialSummary(draft, rate), nextVersion = Math.max(0, ...owner.versions.map((row) => row.version)) + 1;
+			const replayCapturedServiceLocation = action[REPLAY_CAPTURED_SERVICE_LOCATION] === true;
+			const summary = financialSummary(draft, rate, state, replayCapturedServiceLocation), nextVersion = Math.max(0, ...owner.versions.map((row) => row.version)) + 1;
 			const accountingReturn = !group && exp.accounting?.folderReturns?.at(-1);
 			const closed = {
 				...summary,
@@ -117538,7 +117554,7 @@ function reduceCosteoFollowup(source, action) {
 						fob: 0,
 						iva: 0,
 						charges: []
-					}, rate)];
+					}, rate, state, replayCapturedServiceLocation)];
 				}));
 				const originIva = ids.map((expedienteId) => ({
 					expedienteId,
@@ -119651,6 +119667,10 @@ async function prepareEntry(action, ui, storeAttachment, after, before) {
 		...currentAction,
 		costeoSourcePolicy: COSTEO_SOURCE_POLICY
 	};
+	if (action.type === "COST18_CALCULATE") currentAction = {
+		...currentAction,
+		serviceLocationPolicy: SERVICE_LOCATION_POLICY
+	};
 	if (action.type === "IMPORT_SAVE_SERVICE") currentAction = {
 		...currentAction,
 		insuranceServicePolicy: 1,
@@ -119739,6 +119759,7 @@ function applyJournalEntries(state, entries) {
 		if (usesVatPolicy(action.type) && action.costeoVatPolicy !== "DEC-328") action[REPLAY_PREVIOUS_VAT] = true;
 		if (usesDaiPolicy(action) && action.costeoBulletinDaiPolicy !== "DEC-391") action[REPLAY_PREVIOUS_DAI] = true;
 		if (usesCosteoSourcePolicy(action.type) && action.costeoSourcePolicy !== "DEC-330") action[REPLAY_LEGACY_COSTEO_SOURCES] = true;
+		if (action.type === "COST18_CALCULATE" && action.serviceLocationPolicy !== "DEC-20261201-ATLAS-SERVICIOS-MONEDA-FLETE-01") action[REPLAY_CAPTURED_SERVICE_LOCATION] = true;
 		if (action.type === "IMPORT_SAVE_SERVICE" && !action.insuranceServicePolicy) action[REPLAY_LEGACY_INSURANCE_SERVICE] = true;
 		if (action.type === "IMPORT_SAVE_SERVICE" && !action.serviceInvoiceScopePolicy) action[REPLAY_LEGACY_SERVICE_INVOICE] = true;
 		if (action.type.startsWith("TRANSPORT_") && !action.transportRolePolicy) action[REPLAY_LEGACY_TRANSPORT_ROLE] = true;
@@ -119766,7 +119787,7 @@ function restoreJournalUI(initial, state, { pendingReplay = false } = {}) {
 }
 //#endregion
 //#region src/adapters/web/startupRead.js
-var webCheckpointContract = "da851163eae64fd4be3d20ee184c639d25d71c26e06bfb8caf9ab5224dc1bc91";
+var webCheckpointContract = "b78b713b2bd16dad4bcd73aba4701afb73ba324cc827d7393f5cc30c19019274";
 var webReaderContract = "operativas-2";
 var startupRequest;
 function stateReadPath(simple, contract, after, reader = "") {
@@ -122852,9 +122873,13 @@ function caseContext(state, exp, listings, cases, documents, group, purchase) {
 		costingGroups: group ? [group] : [],
 		costeoConfig: state.costeoConfig,
 		timeGoals: { rows: state.timeGoals?.rows || [] },
-		...exp.stage === "Costeo" || group && exp.costeo?.entryReady ? {
+		...exp.stage === "Costeo" || exp.costeo?.entryReady ? {
+			catalogs: {
+				...purchase.catalogs,
+				...fields(state.catalogs, ["costConcepts"])
+			},
 			mirrorRules: (state.mirrorRules || []).filter((rule) => ids.has(rule.expedienteId) || rule.groupId && rule.groupId === group?.id),
-			costeoDistributions: (state.costeoDistributions || []).filter((item) => item.expedienteIds?.some((id) => ids.has(id)) || group && group.id === item.groupId)
+			costeoDistributions: (state.costeoDistributions || []).filter((item) => item.rows?.some((row) => ids.has(row.expedienteId)) || item.expedienteIds?.some((id) => ids.has(id)) || group && group.id === item.groupId)
 		} : {}
 	};
 }
@@ -123829,57 +123854,42 @@ function publicMetadata(value) {
 }
 var preparePrivateArticleMaster = (catalog) => validateArticleMaster(publicMetadata(catalog), { owned: true });
 //#endregion
-//#region src/state/publishedJournal.js
-var catalogIndependentActions = new Set([
-	"COMPRA_SAVE_DRAFT",
-	"COMPRA_CREATE_EXPEDIENTE",
-	"COMPRA_ADD_INVOICE",
-	"COMPRA_UPDATE_INVOICE",
-	"COMPRA_CORRECT_CURRENCY",
-	"COMPRA_SELECT_INVOICE",
-	"EXPEDIENTE_UPDATE_DATES",
-	"EXPEDIENTE_SOFT_DELETE",
-	"IMPORT_EDIT_SHIPMENT_NUMBERS",
-	"IMPORT_EDIT_FOLLOWUP_ROWS",
-	"IMPORT18_COMPARE",
-	"IMPORT18_LOAD_SOURCE",
-	"IMPORT18_CONFIRM_REVIEW",
-	"IMPORT18_SET_TARIFF_MODE",
-	"COMPRA_RECORD_PAYMENT_DIFFERENCE",
-	"ADMIN_SAVE_SUPPLIER_PAYMENT_CONDITION"
-]);
-var operationalDocumentActions = new Set([
-	"ADMIN_COST18_CONFIG",
-	"ADMIN_COST18_CORRECT_RATE",
-	"EXPEDIENTE_ATTACH_COMPLEMENT",
-	"IMPORT_RETURN_COMPRAS",
-	"WAREHOUSE_UPDATE_ROWS",
-	"WAREHOUSE_CONFIRM_SOURCE"
-]);
-function usesOnlyOperationalData(type) {
-	return /^(COST(?:18)?|PAY|ACCOUNT)_/.test(type) || operationalDocumentActions.has(type);
-}
-var knownImportActions = new Set([
-	"IMPORT_ATTACH_DOCUMENT",
-	"IMPORT_NOTIFY_AGENCY",
-	"IMPORT_SAVE_AGENCY",
+//#region src/state/articleMasterCommands.js
+var articleMasterCommands = new Set([
+	"ADMIN_LOAD_ARTICLE_MASTER",
+	"COMPRA_LOAD_JDE",
+	"COMPRA_REUSE_ORDER_SOURCE",
+	"COMPRA_SAVE_LINE_ATTRIBUTE",
+	"COMPRA_COMPARE",
+	"COMPRA_COMPARE_EXPEDIENTE",
+	"COMPRA_GENERATE_TRANSLATION",
+	"COMPRA_GENERATE_EXPEDIENTE_TRANSLATION",
+	"COMPRA_DELIVER",
+	"COMPRA_DELIVER_EXPEDIENTE",
+	"COMPRA_SEND_EXPEDIENTE_TRANSLATION",
+	"COMPRA_RESOLVE_RETURN",
+	"COMPRA_RESOLVE_IMPORT_RETURN",
+	"IMPORT_REACCEPT_COMPRAS",
 	"IMPORT_SAVE_AGENCY_TRANSLATION",
-	"IMPORT_SAVE_GENERAL",
-	"IMPORT_SAVE_SERVICE",
-	"IMPORT_SET_INSURANCE",
-	"IMPORT_UPDATE_SERVICE",
-	"IMPORT_CANCEL_SERVICE_PAYMENT",
-	"IMPORT_REQUEST_SERVICE_PAYMENT",
+	"IMPORT_SAVE_SHIPMENT_TRANSLATIONS",
+	"IMPORT_LOAD_SOURCE",
+	"IMPORT_LOAD_SOURCES",
+	"IMPORT_COMPARE_SOURCES",
+	"IMPORT_CONFIRM_TARIFFS",
 	"IMPORT18_SET_TARIFF_OPTIONS",
-	"IMPORT_CONFIRM_RELEASE",
-	"IMPORT18_CONFIRM_REVIEW",
-	"IMPORT_DELIVER_COSTEO"
+	"IMPORT18_ADJUST_CHECK",
+	"IMPORT18_REVIEW_PREFERENCE"
 ]);
+function canRunWithoutPublishedMaster(type, payload) {
+	if (!articleMasterCommands.has(type)) return true;
+	if (type === "IMPORT_SAVE_AGENCY_TRANSLATION" || type === "IMPORT_SAVE_SHIPMENT_TRANSLATIONS") return payload?.mode === "manual";
+	return type === "COMPRA_SEND_EXPEDIENTE_TRANSLATION" && Array.isArray(payload?.sharedMatches) && payload.sharedMatches.length > 0;
+}
+//#endregion
+//#region src/state/publishedJournal.js
 function canReplayWithArticleFields(state, { type, payload }) {
-	if (usesOnlyOperationalData(type) || catalogIndependentActions.has(type)) return true;
-	if (type === "IMPORT_SAVE_SHIPMENT_TRANSLATIONS") return payload?.mode === "manual";
-	if (type === "COMPRA_SEND_EXPEDIENTE_TRANSLATION") return Boolean(payload?.sharedMatches?.length);
-	if (!knownImportActions.has(type)) return false;
+	if (canRunWithoutPublishedMaster(type, payload)) return true;
+	if (!["IMPORT_SAVE_AGENCY_TRANSLATION", "IMPORT18_SET_TARIFF_OPTIONS"].includes(type)) return false;
 	const source = state.expedientes.find((item) => item.id === resolveExpedienteId(state, payload?.expedienteId))?.compras?.jde?.versions?.at(-1);
 	return !source || source.kind === "supabase-shared";
 }
@@ -124469,7 +124479,7 @@ async function preparePrivateSession(dataset, options = {}) {
 	if (dataset.articleMaster) state.articleMaster = preparePrivateArticleMaster(dataset.articleMaster);
 	if (dataset.translationFormats) state.translationFormats = validateTranslationFormats(publicMetadata(dataset.translationFormats));
 	if (dataset.paymentExamples?.length) {
-		const [{ installPaymentExamples }, { generateFile }] = await Promise.all([import("./chunk-paymentExamples-heIqf5di.mjs"), Promise.resolve().then(() => files_exports)]);
+		const [{ installPaymentExamples }, { generateFile }] = await Promise.all([import("./chunk-paymentExamples-m6lAP_S1.mjs"), Promise.resolve().then(() => files_exports)]);
 		await installPaymentExamples(state, dataset.paymentExamples, generateFile);
 	}
 	return initializeTimeGoals(initializeExpedienteTimestamps(state));
@@ -125164,7 +125174,7 @@ async function installPublishedPaymentData(state, fetchImpl = globalThis.fetch) 
 	const { accounts, examples } = await response.json();
 	if (!Array.isArray(accounts) || !Array.isArray(examples)) throw Error("Los datos publicados de Pagos no son válidos.");
 	if (examples.length) {
-		const [{ installPaymentExamples }, { generateFile }] = await Promise.all([import("./chunk-paymentExamples-heIqf5di.mjs"), Promise.resolve().then(() => files_exports)]);
+		const [{ installPaymentExamples }, { generateFile }] = await Promise.all([import("./chunk-paymentExamples-m6lAP_S1.mjs"), Promise.resolve().then(() => files_exports)]);
 		await installPaymentExamples(state, examples, generateFile);
 	}
 	return {
@@ -125478,7 +125488,7 @@ function SearchableSelect({ children, id, className = "", style, disabled, readO
 		className: "ss-empty"
 	}, "Sin coincidencias")), input?.closest("dialog[open]") || document.body));
 }
-lazy(() => import("./chunk-SupplierCatalog-CVsHk0YE.mjs"));
+lazy(() => import("./chunk-SupplierCatalog-gtnteEIP.mjs"));
 [...new Set([...[
 	"consulta-articulos",
 	"apertura-aviso",
@@ -125604,6 +125614,41 @@ components.set("OTROS ISC", {
 	udc: null
 });
 //#endregion
+//#region src/components/Pagination.js
+function Pagination({ label, page, pages, onPage, summary, disabled = false, children }) {
+	return createElement("nav", {
+		className: "table-pagination",
+		"aria-label": label
+	}, summary != null && createElement("span", {
+		className: "table-pagination-summary",
+		role: "status"
+	}, summary), children, createElement("div", { className: "table-pagination-controls" }, createElement("button", {
+		type: "button",
+		"aria-label": "Página anterior",
+		title: "Página anterior",
+		disabled: disabled || page <= 1,
+		onClick: () => onPage(page - 1)
+	}, createElement(ChevronLeft, {
+		size: 16,
+		"aria-hidden": true
+	})), createElement("span", {
+		className: "table-pagination-page",
+		role: "status"
+	}, createElement("span", { className: "table-pagination-full" }, "Página " + page + " de " + pages), createElement("span", {
+		className: "table-pagination-short",
+		"aria-hidden": true
+	}, page + " / " + pages)), createElement("button", {
+		type: "button",
+		"aria-label": "Página siguiente",
+		title: "Página siguiente",
+		disabled: disabled || page >= pages,
+		onClick: () => onPage(page + 1)
+	}, createElement(ChevronRight, {
+		size: 16,
+		"aria-hidden": true
+	}))));
+}
+//#endregion
 //#region src/modules/importaciones/generalEditing.js
 var headerKeys = new Set([
 	"supplier",
@@ -125618,30 +125663,6 @@ OPENING_FIELDS.filter(([key]) => headerKeys.has(key));
 [...OPENING_SHIPMENT_FIELDS.map((field) => field.label)];
 //#endregion
 //#region src/state/controller.js
-/** This controller is called only by events/effects; React render reads its own reducer/state. */
-var independentOfArticleMaster = new Set([
-	"COMPRA_SAVE_DRAFT",
-	"COMPRA_CREATE_EXPEDIENTE",
-	"COMPRA_ADD_INVOICE",
-	"COMPRA_UPDATE_INVOICE",
-	"COMPRA_CORRECT_CURRENCY",
-	"COMPRA_SELECT_INVOICE",
-	"EXPEDIENTE_UPDATE_DATES",
-	"IMPORT_SAVE_GENERAL",
-	"IMPORT_ADD_SHIPMENT_MEMBER",
-	"IMPORT_EDIT_SHIPMENT_NUMBERS",
-	"IMPORT_REPLACE_SHIPMENT_SUPPORT",
-	"IMPORT_RETIRE_SHIPMENT_SUPPORT",
-	"IMPORT18_COMPARE",
-	"IMPORT18_LOAD_SOURCE",
-	"IMPORT18_CONFIRM_REVIEW",
-	"IMPORT18_SET_TARIFF_MODE",
-	"IMPORT_DELIVER_COSTEO",
-	"ADMIN_SAVE_DOCUMENT_TYPE",
-	"COMPRA_RECORD_PAYMENT_DIFFERENCE",
-	"ADMIN_SAVE_SUPPLIER_PAYMENT_CONDITION"
-]);
-var canRunWithoutPublishedMaster = (type, payload) => type.startsWith("TRANSPORT_") || usesOnlyOperationalData(type) || independentOfArticleMaster.has(type) || type === "COMPRA_SEND_EXPEDIENTE_TRANSLATION" && Array.isArray(payload?.sharedMatches) && payload.sharedMatches.length > 0;
 var openingConflict = (message) => Object.assign(Error(message), { status: 409 });
 var journalMetadata = new Set([
 	"ui",
@@ -126291,7 +126312,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 }
 async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false } = {}) {
 	const prior = state.checkpoint;
-	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "da851163eae64fd4be3d20ee184c639d25d71c26e06bfb8caf9ab5224dc1bc91" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
+	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "b78b713b2bd16dad4bcd73aba4701afb73ba324cc827d7393f5cc30c19019274" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
 		designVersion: "v18",
 		deferArticleMaster: true,
@@ -126319,4 +126340,4 @@ async function buildStartupCheckpoint(state, readPublishedAsset, { includeQuerie
 	};
 }
 //#endregion
-export { roleOf as a, buildStartupCheckpoint, supplierTypeLabels as c, checkpointAssetBase, checkpointProcessorContract, createPublishedOperationalService, addFinanceDocument as d, fromCents as f, readAdminCatalogEditor as i, matchesSupplierFilters as l, canConfigureCatalog as m, SearchableSelect as n, openSupplierCatalogRecord as o, paymentRecord as p, normalizeAdminText as r, supplierDirectory as s, useSharedPageQuery as t, supplierPaymentCondition as u };
+export { readAdminCatalogEditor as a, buildStartupCheckpoint, supplierDirectory as c, checkpointAssetBase, checkpointProcessorContract, createPublishedOperationalService, supplierPaymentCondition as d, addFinanceDocument as f, canConfigureCatalog as h, normalizeAdminText as i, supplierTypeLabels as l, paymentRecord as m, useSharedPageQuery as n, roleOf as o, fromCents as p, SearchableSelect as r, openSupplierCatalogRecord as s, Pagination as t, matchesSupplierFilters as u };
