@@ -70,13 +70,21 @@ async function refreshBatch({ contract, includeQueries, endpoint, loadProcessor 
     return
   }
 
-  const remote = await request('la lectura del estado', `${functions}atlas-demo-web/state?checkpoint=${contract}`, {
-    headers: { 'X-ATLAS-Workspace': 'shared', Origin: 'https://demo.naraconsultores.com' },
-  })
+  const bounded = snapshot.checkpoint_batch === true
+  const remote = bounded
+    ? await request('la lectura del estado', `${endpoint}&checkpoint=${snapshot.checkpoint}&target=${snapshot.target}`,
+      { headers: await authorization() })
+    : await request('la lectura del estado', `${functions}atlas-demo-web/state?checkpoint=${contract}`, {
+      headers: { 'X-ATLAS-Workspace': 'shared', Origin: 'https://demo.naraconsultores.com' },
+    })
   if (!remote.ok) throw Error(`ATLAS state HTTP ${remote.status}`)
   const state = await remote.json()
-  if (state.checkpoint?.revision !== snapshot.checkpoint || state.checkpoint.contract !== contract ||
-      (snapshot.actions && sha256(state.checkpoint.payload) !== snapshot.checkpoint_hash) || state.revision < snapshot.target ||
+  if (bounded && state === null) {
+    console.log('ATLAS: otra ejecución avanzó el arranque. Consultando la revisión vigente.')
+    return true
+  }
+  if (state?.checkpoint?.revision !== snapshot.checkpoint || state.checkpoint.contract !== contract ||
+      (snapshot.actions && sha256(state.checkpoint.payload) !== snapshot.checkpoint_hash) || (bounded ? state.revision !== snapshot.target : state.revision < snapshot.target) ||
       state.checkpoint.revision + state.actions.length !== state.revision ||
       snapshot.target - snapshot.checkpoint !== snapshot.actions) {
     console.log('ATLAS: cambió el estado de inicio durante la lectura. Se revisará en la siguiente ejecución.')
@@ -101,19 +109,36 @@ async function refreshBatch({ contract, includeQueries, endpoint, loadProcessor 
     throw Error('Checkpoint result does not match the processed revision')
   if (refreshQueries && !Array.isArray(next.queries))
     throw Error('Checkpoint processor did not return screen queries')
-  const accepted = await installBatch(endpoint, JSON.stringify({
-    ...snapshot, checkpoint_hash: snapshot.checkpoint_hash || sha256(state.checkpoint.payload),
-    payload: next.payload, queries: next.queries,
-  }))
-  if (accepted.status === 409) {
-    console.log('ATLAS: el estado de inicio ya cambió. Se conserva la versión vigente.')
-    return
+  if (snapshot.actions) {
+    const accepted = await installBatch(endpoint, JSON.stringify({ ...snapshot, payload: next.payload }))
+    if (accepted.status === 409) {
+      console.log('ATLAS: el estado de inicio ya cambió. Se conserva la versión vigente.')
+      return
+    }
+    if (!accepted.ok) throw Error(`Checkpoint installation HTTP ${accepted.status}`)
+    const { revision } = await accepted.json()
+    if (revision !== next.revision) throw Error('Stored checkpoint revision differs from the result')
+    console.log(`ATLAS: estado de arranque actualizado de ${snapshot.checkpoint} a ${revision} (${snapshot.actions} guardados).`)
   }
-  if (!accepted.ok) throw Error(`Checkpoint installation HTTP ${accepted.status}`)
-  const { revision } = await accepted.json()
-  if (revision !== next.revision) throw Error('Stored checkpoint revision differs from the result')
-  console.log(`ATLAS: estado de arranque actualizado de ${snapshot.checkpoint} a ${revision} (${snapshot.actions} guardados).`)
-  // Read the latest status again to pick up saves made while this batch was installed.
+
+  if (refreshQueries) {
+    const accepted = await installBatch(endpoint, JSON.stringify({
+      checkpoint: next.revision, target: next.revision,
+      checkpoint_hash: sha256(snapshot.actions ? next.payload : state.checkpoint.payload),
+      ...(!bounded && { payload: snapshot.actions ? next.payload : state.checkpoint.payload }),
+      queries: next.queries,
+    }))
+    if (accepted.status === 409) {
+      console.log('ATLAS: se confirmó otro guardado. Las consultas se prepararán para la revisión vigente.')
+      return true
+    }
+    if (!accepted.ok) throw Error(`Screen queries installation HTTP ${accepted.status}`)
+    const { revision } = await accepted.json()
+    if (revision !== next.revision) throw Error('Stored screen query revision differs from the result')
+    console.log(`ATLAS: consultas de pantalla actualizadas en revisión ${revision}.`)
+  }
+
+  // A save can arrive between the checkpoint update and the projection of its queries.
   return snapshot.actions > 0
 }
 
