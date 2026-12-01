@@ -10,8 +10,23 @@ const root = resolve(process.argv[2] || 'demo-app-importaciones-cp')
 const processor = resolve(root, 'atlas-checkpoint')
 const sha256 = value => createHash('sha256').update(value).digest('hex')
 
-async function request(url, options = {}, timeout = 55_000) {
-  return fetch(url, { ...options, redirect: 'error', signal: AbortSignal.timeout(timeout) })
+const temporaryConnectionErrors = new Set([
+  'EAI_AGAIN', 'ECONNRESET', 'ETIMEDOUT', 'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_HEADERS_TIMEOUT',
+  'UND_ERR_BODY_TIMEOUT', 'UND_ERR_SOCKET',
+])
+
+async function request(label, url, options, timeout = 55_000) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fetch(url, { ...options, redirect: 'error', signal: AbortSignal.timeout(timeout) })
+    } catch (error) {
+      const reason = error?.cause?.code || error?.name || 'error'
+      if (attempt || reason !== 'TimeoutError' && !temporaryConnectionErrors.has(reason))
+        throw Error(`${label}: ${reason}`, { cause: error })
+      console.log(`ATLAS: se interrumpió ${label}. Reintentando (${reason}).`)
+      await new Promise(resolve => setTimeout(resolve, 1000))
+    }
+  }
 }
 
 async function authorization() {
@@ -21,7 +36,7 @@ async function authorization() {
   const retryable = new Set([429, 500, 502, 503, 504])
   const backoff = [1000, 3000]
   for (let attempt = 0; ; attempt++) {
-    const response = await request(url, { headers }, 15_000)
+    const response = await request('OIDC de GitHub', url, { headers }, 15_000)
     if (response.ok) {
       const { value } = await response.json()
       if (typeof value !== 'string' || !value) throw Error('GitHub OIDC returned no token')
@@ -35,7 +50,7 @@ async function authorization() {
 }
 
 async function refreshBatch({ contract, includeQueries, endpoint, loadProcessor }) {
-  const view = await request(endpoint, { headers: await authorization() })
+  const view = await request('la consulta de revisión', endpoint, { headers: await authorization() })
   if (!view.ok) throw Error(`Checkpoint status HTTP ${view.status}`)
   const snapshot = await view.json()
   if (!snapshot.actions && (!includeQueries || snapshot.screen_queries_ready)) {
@@ -43,7 +58,7 @@ async function refreshBatch({ contract, includeQueries, endpoint, loadProcessor 
     return
   }
 
-  const remote = await request(`${functions}atlas-demo-web/state?checkpoint=${contract}`, {
+  const remote = await request('la lectura del estado', `${functions}atlas-demo-web/state?checkpoint=${contract}`, {
     headers: { 'X-ATLAS-Workspace': 'shared', Origin: 'https://demo.naraconsultores.com' },
   })
   if (!remote.ok) throw Error(`ATLAS state HTTP ${remote.status}`)
@@ -69,7 +84,7 @@ async function refreshBatch({ contract, includeQueries, endpoint, loadProcessor 
     { includeQueries })
   if (next.revision !== snapshot.target || next.contract !== contract || !next.payload.startsWith('H4sI'))
     throw Error('Checkpoint result does not match the processed revision')
-  const accepted = await request(endpoint, {
+  const accepted = await request('la confirmación del lote', endpoint, {
     method: 'POST', headers: { ...await authorization(), 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...snapshot, checkpoint_hash: snapshot.checkpoint_hash || sha256(state.checkpoint.payload),
       payload: next.payload, queries: next.queries }),
