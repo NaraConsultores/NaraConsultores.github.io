@@ -61,11 +61,11 @@ async function installBatch(endpoint, body) {
   }
 }
 
-async function refreshBatch({ contract, includeQueries, endpoint, loadProcessor, forceQueries }) {
+async function refreshBatch({ contract, includeQueries, endpoint, loadProcessor }) {
   const view = await request('la consulta de revisión', endpoint, { headers: await authorization() })
   if (!view.ok) throw Error(`Checkpoint status HTTP ${view.status}`)
   const snapshot = await view.json()
-  if (!snapshot.actions && (!includeQueries || snapshot.screen_queries_ready && !forceQueries)) {
+  if (!snapshot.actions && (!includeQueries || snapshot.screen_queries_ready)) {
     console.log(`ATLAS: arranque al día en revisión ${snapshot.checkpoint}.`)
     return
   }
@@ -101,7 +101,7 @@ async function refreshBatch({ contract, includeQueries, endpoint, loadProcessor,
   }
   // The board already certifies the current projections after a screen-aware save.
   // Intermediate revisions cannot replace a newer workspace's projections.
-  const refreshQueries = includeQueries && (forceQueries || !snapshot.screen_queries_ready) && snapshot.target === snapshot.revision
+  const refreshQueries = includeQueries && !snapshot.screen_queries_ready && snapshot.target === snapshot.revision
   const next = await buildStartupCheckpoint({ ...state, revision: snapshot.target,
     actions: state.actions.slice(0, snapshot.actions) }, readAsset,
     { includeQueries: refreshQueries })
@@ -136,7 +136,6 @@ async function refreshBatch({ contract, includeQueries, endpoint, loadProcessor,
     const { revision } = await accepted.json()
     if (revision !== next.revision) throw Error('Stored screen query revision differs from the result')
     console.log(`ATLAS: consultas de pantalla actualizadas en revisión ${revision}.`)
-    if (forceQueries) return false
   }
 
   // A save can arrive between the checkpoint update and the projection of its queries.
@@ -160,8 +159,7 @@ async function main() {
     }
     return loaded
   }
-  const forceQueries = process.env.ATLAS_STARTUP_SCREEN_QUERIES === 'true'
-  while (await refreshBatch({ contract, includeQueries, endpoint, loadProcessor, forceQueries })) {
+  while (await refreshBatch({ contract, includeQueries, endpoint, loadProcessor })) {
     if (Date.now() >= deadline) {
       console.log('ATLAS: la siguiente ejecución continuará desde el último lote confirmado.')
       return
