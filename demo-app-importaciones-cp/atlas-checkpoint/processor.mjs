@@ -41292,7 +41292,7 @@ function orderChangePreview(state, exp, incoming) {
 var clean$11 = (value) => String(value ?? "").trim();
 var sourceId = (exp, row, state) => (state?.comprasOrderSources || []).find((item) => orderLineKey(exp, item) === orderLineKey(exp, row))?.id || orderLineKey(exp, row);
 var sameInvoice = (application, exp, invoice) => application.expedienteId === exp.id && application.invoiceId === invoice.id;
-var active$1 = (application) => application.status === "active";
+var active$2 = (application) => application.status === "active";
 var latest = (source) => source?.versions?.at(-1);
 function availableOrderSources(state, exp) {
 	const sources = (state.comprasOrderSources || []).filter((source) => source.company === exp?.company && source.supplier === exp?.supplier && latest(source) && canReadDocument(state, state.documents.find((document) => document.id === latest(source).documentId)));
@@ -41306,7 +41306,7 @@ function availableOrderSources(state, exp) {
 function applicationsForExport(state, exp, rows) {
 	const keys = new Set(rows.map((row) => orderLineKey(exp, row)));
 	const ids = new Set((state.comprasOrderSources || []).filter((source) => keys.has(orderLineKey(exp, source))).map((source) => source.id));
-	return (state.comprasOrderApplications || []).filter((application) => active$1(application) && ids.has(application.sourceId) && canReadExpediente(state, state.expedientes.find((item) => item.id === application.expedienteId)));
+	return (state.comprasOrderApplications || []).filter((application) => active$2(application) && ids.has(application.sourceId) && canReadExpediente(state, state.expedientes.find((item) => item.id === application.expedienteId)));
 }
 function registerOrderSources(state, exp, rows, { documentId, documentVersion, reason, at, includedApplicationIds = [], balanceModes = {} }) {
 	if (!Array.isArray(includedApplicationIds)) throw new Error("Confirma las aplicaciones incluidas en el saldo de esta exportación.");
@@ -41436,7 +41436,7 @@ function applyInvoiceToOrders(state, exp, invoice, sourceVersion, context, actio
 	if (!sourceVersion?.sourceRefs?.length) return state;
 	assertOrderCoverage(state, exp, sourceVersion);
 	const applications = [...state.comprasOrderApplications || []];
-	if (applications.some((application) => active$1(application) && application.company === exp.company && application.supplier === exp.supplier && application.invoiceNumber === invoice.number && !sameInvoice(application, exp, invoice))) throw new Error("Esta factura ya tiene una aplicación documental en otro expediente. Reutiliza su expediente para evitar aplicarla dos veces.");
+	if (applications.some((application) => active$2(application) && application.company === exp.company && application.supplier === exp.supplier && application.invoiceNumber === invoice.number && !sameInvoice(application, exp, invoice))) throw new Error("Esta factura ya tiene una aplicación documental en otro expediente. Reutiliza su expediente para evitar aplicarla dos veces.");
 	const replacing = applications.filter((application) => sameInvoice(application, exp, invoice));
 	const positions = /* @__PURE__ */ new Map();
 	applications.forEach((item, index) => {
@@ -42419,32 +42419,49 @@ var reference$1 = [
 }));
 var costConceptCatalog = (state) => state?.catalogs?.costConcepts || reference$1;
 function validateCostConcept(values, previous) {
-	const row = REPORT_ROWS.find((row) => row.row === Number(values.reportRow));
-	if (!row || [
+	const { udc, reportRow, ...fields } = values;
+	const explicitlyExcluded = udc === "no_aplica" && reportRow === "no_aplica";
+	if (!explicitlyExcluded && (udc === "no_aplica" || reportRow === "no_aplica")) throw Error("Selecciona No aplica en UDC y ubicación para excluir el concepto del costeo.");
+	const excludesCosting = explicitlyExcluded || (udc == null || udc === "") && (reportRow == null || reportRow === "");
+	const versions = [...previous?.versions || [], ...previous ? [{
+		...previous,
+		versions: void 0
+	}] : []];
+	const version = (previous?.version || 0) + 1;
+	if (excludesCosting) return {
+		...fields,
+		udc: null,
+		reportRow: null,
+		block: null,
+		costable: false,
+		version,
+		versions
+	};
+	const row = REPORT_ROWS.find((row) => row.row === Number(reportRow));
+	if (row && [
 		19,
 		20,
 		21
-	].includes(row.row)) throw Error("Selecciona un renglón de gasto del formato; DAI e ISC proceden de Aranceles.");
-	if (!COST_UDC_CODES.includes(Number(values.udc))) throw Error("Selecciona un UDC del catálogo existente.");
-	const version = (previous?.version || 0) + 1;
+	].includes(row.row)) throw Error("DAI e ISC proceden de Aranceles.");
+	if (!row) throw Error("Selecciona una ubicación de gasto o selecciona No aplica en ambos campos.");
+	if (!COST_UDC_CODES.includes(Number(udc))) throw Error("Selecciona un UDC del catálogo o selecciona No aplica en ambos campos.");
 	return {
-		...values,
-		udc: Number(values.udc),
+		...fields,
+		...fields.costable === false && { costable: true },
+		udc: Number(udc),
 		reportRow: row.row,
 		block: row.block,
 		version,
-		versions: [...previous?.versions || [], ...previous ? [{
-			...previous,
-			versions: void 0
-		}] : []]
+		versions
 	};
 }
 function resolveCostConcept(state, line) {
 	const snapshot = line.costConceptSnapshot;
+	if (snapshot?.costable === false && snapshot.id && snapshot.udc == null && snapshot.reportRow == null && snapshot.block == null) return snapshot;
 	if (snapshot && REPORT_ROWS.some((row) => row.row === snapshot.reportRow && row.block === snapshot.block) && COST_UDC_CODES.includes(Number(snapshot.udc))) return snapshot;
 	const catalog = costConceptCatalog(state);
 	if (line.costConceptId) return catalog.find((item) => item.id === line.costConceptId) || null;
-	const matches = catalog.filter((item) => item.block === (line.block || line.costBlock) && Number(item.udc) === Number(line.udc));
+	const matches = catalog.filter((item) => item.costable !== false && item.block === (line.block || line.costBlock) && Number(item.udc) === Number(line.udc));
 	return matches.length === 1 ? matches[0] : null;
 }
 function assignCostConcept(state, line, id) {
@@ -42457,10 +42474,19 @@ function assignCostConcept(state, line, id) {
 		reportRow: entry.reportRow,
 		block: entry.block,
 		version: entry.version,
-		source: entry.source || "Catálogo de conceptos"
+		source: entry.source || "Catálogo de conceptos",
+		...entry.costable === false && { costable: false }
 	};
+	const costing = entry.costable === false ? {
+		costable: false,
+		costTreatment: "excluded"
+	} : line.costConceptSnapshot?.costable === false ? {
+		costable: true,
+		costTreatment: "cost"
+	} : {};
 	return {
 		...line,
+		...costing,
 		costConceptId: entry.id,
 		costConceptSnapshot: snapshot,
 		block: entry.block,
@@ -43250,6 +43276,123 @@ function pauseServicePayment(state, payment, action, { fromPagos = false, observ
 	};
 }
 //#endregion
+//#region src/modules/pagos/invoicePaymentCorrection.js
+var invoicePaymentPaused = (payment) => payment?.invoiceCorrection?.status === "pausado";
+var amountOf = (row) => row.amountCents ?? toCents(row.amount);
+var paidOf = (row) => row.paidCents ?? toCents(row.paid || 0);
+var cancelledOf = (row) => row.cancelledCents ?? toCents(row.cancelled || 0);
+var active$1 = (row) => amountOf(row) > paidOf(row) + cancelledOf(row);
+function pendingInvoiceRequest(payment) {
+	return !payment.statementId && !payment.proformaReferences?.length && !payment.revolvingException && !payment.disbursements?.length && (!payment.jde?.status || payment.jde.status === "pendiente") && payment.applications.every((row) => !paidOf(row) && !cancelledOf(row));
+}
+function mayPauseInvoicePayment(state, payment) {
+	return hasGetPayId(payment) && pendingInvoiceRequest(payment) && (Boolean(servicePaymentForCorrection(state, payment)) || payment.applications.some((row) => active$1(row) && state.expedientes.some((exp) => exp.compras?.invoices?.some((invoice) => invoiceFinancialObligations(state, exp, invoice).some((obligation) => obligation.id === row.obligationId)))));
+}
+function getPayInvoiceEditMessage(payment) {
+	return `El seguimiento ${payment.id} está en GetPay (ID ${payment.getpay.reference}). Pide a Pagos que lo pause para editar la factura.`;
+}
+var locksInvoiceEdit = (payment) => hasGetPayId(payment) && !invoicePaymentPaused(payment);
+var getPayEditDetails = (payment) => ({
+	paymentId: payment.id,
+	reference: payment.getpay.reference
+});
+function reviewInvoicePaymentEdit(state, exp, invoice, obligation, total, action) {
+	const confirmations = action.payload.paymentEditConfirmations;
+	const isPreview = Boolean(action.collectInvoicePaymentEdit);
+	if (!isPreview && confirmations === void 0) return null;
+	if (!obligation) return null;
+	const linked = (state.payments || []).flatMap((payment) => (payment.applications || []).filter((application) => application.obligationId === obligation.id && active$1(application)).map((application) => ({
+		payment,
+		application
+	})));
+	if (!linked.length) return null;
+	const locked = linked.find(({ payment }) => locksInvoiceEdit(payment));
+	if (locked) throw Object.assign(Error(getPayInvoiceEditMessage(locked.payment)), { getPayEditBlock: getPayEditDetails(locked.payment) });
+	const balance = getObligationBalances(state, obligation.id);
+	if (linked.length !== 1 || !pendingInvoiceRequest(linked[0].payment) || balance.paidCents || balance.coverageIncomingCents || balance.coverageOutgoingCents || balance.availableCents < 0 || balance.reservedCents !== amountOf(linked[0].application) || (obligation.totalCents ?? toCents(obligation.total)) !== toCents(invoice.total)) throw Error("La factura tiene pagos, reservas o anticipos que requieren revisión. Pide a Pagos que revise las solicitudes vinculadas.");
+	const { payment, application } = linked[0];
+	const amountBefore = amountOf(application), totalBefore = toCents(invoice.total), totalAfter = toCents(total);
+	const amountAfter = amountBefore + totalAfter - totalBefore;
+	if (amountAfter <= 0) throw Error(`El ajuste dejaría sin importe al seguimiento ${payment.id}. Pide a Pagos que revise la solicitud.`);
+	const key = JSON.stringify([
+		exp.id,
+		invoice.id,
+		invoice.versions?.at(-1)?.version || invoice.documentVersion || 1,
+		payment.id,
+		payment.getpay?.reference || "",
+		payment.invoiceCorrection?.id || payment.invoiceCorrection?.at || "",
+		amountBefore,
+		amountAfter,
+		totalBefore,
+		totalAfter
+	]);
+	const entry = {
+		key,
+		payment,
+		application,
+		amountAfter,
+		totalAfter
+	};
+	if (amountBefore !== amountAfter) {
+		if (isPreview) action.collectInvoicePaymentEdit({
+			key,
+			paymentId: payment.id,
+			invoice: invoice.number,
+			currency: payment.currency,
+			before: getPaymentBalances(payment).amount,
+			after: fromCents(getPaymentBalances(payment).amountCents + amountAfter - amountBefore)
+		});
+		else if (!confirmations?.includes(key)) throw Error("El seguimiento de pago cambió. Revisa y confirma de nuevo el importe antes de guardar.");
+	}
+	return entry;
+}
+function applyInvoicePaymentEdit(state, review, invoice, action, { service = false } = {}) {
+	if (!review) return state;
+	const { payment, application, amountAfter, totalAfter } = review;
+	const reference = {
+		id: invoice.id,
+		number: invoice.number,
+		obligationId: application.obligationId,
+		documentId: invoice.documentId,
+		documentVersion: invoice.documentVersion,
+		totalCents: totalAfter
+	};
+	const references = payment.invoiceReferences || [];
+	const other = references.filter((item) => item.obligationId !== application.obligationId && item.id !== invoice.id);
+	const updated = {
+		...payment,
+		applications: payment.applications.map((row) => row === application ? {
+			...row,
+			amount: fromCents(amountAfter),
+			amountCents: amountAfter
+		} : row),
+		...!service || references.length ? { invoiceReferences: [...other, reference] } : {},
+		events: [...payment.events, {
+			id: `${action.id}:ajuste:${invoice.id}`,
+			at: action.at,
+			actor: action.actor,
+			action: "factura_seguimiento_ajustada",
+			data: {
+				reference: payment.getpay?.reference,
+				documentId: invoice.documentId,
+				observation: `Factura ${invoice.number}. Importe aplicado ${payment.currency} ${fromCents(amountOf(application)).toFixed(2)} → ${fromCents(amountAfter).toFixed(2)}.`,
+				previousDocument: references.find((item) => item.obligationId === application.obligationId),
+				previousAmountCents: amountOf(application),
+				updatedAmountCents: amountAfter
+			}
+		}]
+	};
+	return {
+		...state,
+		payments: state.payments.map((item) => item.id === payment.id ? updated : item),
+		obligations: state.obligations.map((item) => item.id === application.obligationId ? {
+			...item,
+			documentId: invoice.documentId,
+			documentVersion: invoice.documentVersion
+		} : item)
+	};
+}
+//#endregion
 //#region src/modules/pagos/reducer.js
 function getPayment(state, id = "PAG-1011") {
 	const payment = state.payments.find((item) => item.id === id);
@@ -43849,6 +43992,36 @@ function applyPaymentAction(state, action) {
 	const payment = getPayment(state, p.paymentId);
 	const eventId = action.id || `${payment.id}-EV-${payment.events.length + 1}`;
 	if (action.id && payment.events.some((item) => item.id === action.id)) return true;
+	if (action.type === "PAY_SET_INVOICE_CORRECTION_PAUSE") {
+		requireCondition(mayPauseInvoicePayment(state, payment) && payment.getpay.reference === p.reference, "El seguimiento cambió o ya no admite corrección. Abre la solicitud vigente.");
+		requireCondition(p.confirmed === true, "Confirma primero la gestión en GetPay.");
+		requireCondition(typeof p.paused === "boolean" && p.paused !== invoicePaymentPaused(payment), "El estado de la pausa cambió. Abre el seguimiento de nuevo.");
+		payment.invoiceCorrection = {
+			status: p.paused ? "pausado" : "reactivado",
+			id: eventId,
+			at,
+			actor
+		};
+		payment.events.push({
+			id: eventId,
+			at,
+			actor,
+			action: p.paused ? "seguimiento_factura_pausado" : "seguimiento_factura_reactivado",
+			data: {
+				reference: p.reference,
+				observation: p.paused ? "Pausa confirmada en GetPay." : "Importe y documentos verificados en GetPay."
+			}
+		});
+		return true;
+	}
+	if (invoicePaymentPaused(payment) && [
+		"PAY_UPDATE_FOLLOWUP",
+		"PAY_UPDATE_GETPAY",
+		"PAY_UPDATE_JDE",
+		"PAY_RECORD_DISBURSEMENT",
+		"PAY_CANCEL_REMAINDER"
+	].includes(action.type)) throw Error("El seguimiento está en pausa. Reactívalo después de verificar el importe y los documentos en GetPay.");
+	if (p.protectInvoiceCorrection && ["PAY_UPDATE_FOLLOWUP", "PAY_UPDATE_GETPAY"].includes(action.type) && mayPauseInvoicePayment(state, payment) && !String(p.reference || "").trim()) throw Error("Conserva el ID de GetPay. Usa Pausar para corregir factura.");
 	if (serviceCorrectionPending(payment) && [
 		"PAY_UPDATE_FOLLOWUP",
 		"PAY_UPDATE_GETPAY",
@@ -44823,6 +44996,22 @@ function serviceConceptRows(payload, state, action) {
 		const description = required$2(item.description || item.concept, `${label}: Concepto`);
 		if (item.amount == null || !text$5(item.amount)) throw Error(`${label}: Importe sin IVA es obligatorio.`);
 		const amount = payload.noAdditionalPayment ? nonnegative(item.amount, `${label}: Importe sin IVA`) : positive(item.amount, `${label}: Importe sin IVA`);
+		const classification = resolveCostConcept(state, item);
+		if (classification?.costable === false) return {
+			...item,
+			description,
+			amount,
+			block: null,
+			udc: null,
+			reportRow: null,
+			costable: false,
+			costTreatment: "excluded",
+			costConceptId: classification.id,
+			costConceptSnapshot: {
+				...classification,
+				versions: void 0
+			}
+		};
 		if (requireClassification) {
 			required$2(item.block, `${label}: Grupo de gasto`);
 			if (![
@@ -44839,7 +45028,6 @@ function serviceConceptRows(payload, state, action) {
 			amount
 		};
 		if (!requireClassification || action[REPLAY_LEGACY_COSTEO_SOURCES]) return saved;
-		const classification = resolveCostConcept(state, item);
 		if (!classification || !COST_UDC_CODES.includes(Number(classification.udc)) || !REPORT_ROWS.some((row) => row.row === classification.reportRow && row.block === classification.block && ![
 			19,
 			20,
@@ -45221,6 +45409,22 @@ function buildReleaseMessage(exp, releaseDate, group, observation) {
 	const reference = group?.shipmentDocument || shipmentReference(exp);
 	return `Se informa la liberación aduanera del ${formatLocalDate(releaseDate)}. Documento de embarque ${reference}.${group ? ` ID del expediente ${exp.id}.` : ""}${text$5(observation) ? ` ${text$5(observation)}` : ""}`;
 }
+function releaseEmailRows(exp, declaration, releaseDate) {
+	const data = exp.importaciones || {}, shipment = data.shipment || {}, customs = data.nationalization || {};
+	return [
+		["Declaración", declaration],
+		["Número OI", data.oiNumber],
+		["ID del expediente", exp.id],
+		["Proveedor", exp.supplier],
+		["Cantidad Bultos", shipment.packages],
+		["Lugar nacionalización", customs.location],
+		["Arribo NI", exp.followupDates?.nicaraguaArrival ?? shipment.nicaraguaArrival],
+		["Aleatorio", customs.random],
+		["Fecha liberación", releaseDate]
+	].map(([label, value]) => [label, text$5(value) || "—"]);
+}
+var releaseEmailMessage = "Se informa que la mercadería se encuentra liberada de aduana y disponible para retiro.";
+var releaseEmailClosing = "Favor coordinar el retiro y recepción de la mercadería.";
 function importArticleRows(exp) {
 	const source = exp.importaciones?.review?.sources?.sia?.rows || importInvoice(exp)?.lines || exp.compras?.lines || exp.articles || [];
 	const byArticle = /* @__PURE__ */ new Map();
@@ -46334,9 +46538,10 @@ function reduceImportaciones(state, action) {
 			const payment = servicePayment(next, original);
 			const hasPaymentRequest = serviceHasPaymentRequest(next, original);
 			const correcting = serviceCorrectionPending(payment);
+			const sameWorkflow = !correcting && (Boolean(action.collectInvoicePaymentEdit) || p.paymentEditConfirmations !== void 0);
 			if (p.noAdditionalPayment && hasPaymentRequest) throw new Error("La factura ya tiene seguimiento de pago. Se conserva su gestión; no puede convertirse en boletín.");
-			if (hasPaymentRequest && !action[REPLAY_LEGACY_SERVICE_PAYMENT_EDIT] && (!correcting || !canCorrectService(payment, action.role, stamp.actor))) throw new Error("El servicio está en seguimiento de pago. Cancela o solicita a Pagos que lo devuelva para corregirlo.");
-			if (!correcting && original.paymentId && (!payment || payment.getpay?.status !== "sin_id" || payment.jde?.status !== "pendiente" || payment.applications.some((item) => item.paid > 0 || item.cancelled > 0) || payment.disbursements?.length)) throw new Error("La factura tiene una gestión financiera avanzada. Consulta el seguimiento antes de modificarla.");
+			if (hasPaymentRequest && !sameWorkflow && !action[REPLAY_LEGACY_SERVICE_PAYMENT_EDIT] && (!correcting || !canCorrectService(payment, action.role, stamp.actor))) throw new Error("El servicio está en seguimiento de pago. Cancela o solicita a Pagos que lo devuelva para corregirlo.");
+			if (!correcting && !sameWorkflow && original.paymentId && (!payment || payment.getpay?.status !== "sin_id" || payment.jde?.status !== "pendiente" || payment.applications.some((item) => item.paid > 0 || item.cancelled > 0) || payment.disbursements?.length)) throw new Error("La factura tiene una gestión financiera avanzada. Consulta el seguimiento antes de modificarla.");
 			const supplier = required$2(p.supplier, "Proveedor"), number = required$2(p.number, "Número de factura");
 			const currency = currencyCode(required$2(p.currency, "Moneda"));
 			const currencyChanged = currency !== currencyCode(original.currency);
@@ -46355,6 +46560,8 @@ function reduceImportaciones(state, action) {
 			const supplierUpdate = supplier === original.supplier ? {} : { supplierId: p.supplierId || null };
 			const exchange = currencyChanged ? { sourceExchangeRate: newRate } : {};
 			const amount = positive(p.total, "Total"), date = validDate$1(p.date, "Fecha de factura");
+			const paymentEdit = sameWorkflow && hasPaymentRequest ? reviewInvoicePaymentEdit(next, exp, original, next.obligations.find((item) => item.id === original.id), amount, action) : null;
+			if (sameWorkflow && hasPaymentRequest && !paymentEdit) throw Error("El seguimiento ya no está pendiente. Pide a Pagos que revise la solicitud.");
 			const concepts = serviceConceptRows(p, state, action);
 			if (original.insurancePolicy && (p.serviceType !== "Seguro" || concepts.some((concept) => concept.reportRow !== 33 || concept.costable === false))) throw Error("Clasifica la prima como Seguro de internación para que llegue a Costeo.");
 			const taxDetails = serviceTaxes({
@@ -46371,6 +46578,7 @@ function reduceImportaciones(state, action) {
 			const expected = totals ? money$1(totals.total) : money$1(amount);
 			if (!concepts.length || (totals ? expected !== money$1(amount) || money$1(p.iva) !== money$1(totals.iva) || money$1(p.taxable) !== money$1(totals.taxable) || money$1(p.untaxed) !== money$1(totals.untaxed) : concepts.reduce((sum, item) => sum + money$1(item.amount), 0) !== expected)) throw new Error("Los conceptos deben sumar la base de la factura. Revisa la base gravada e IVA del 15%.");
 			const expedienteIds = closedService && original.agencyShipmentId === group.id ? group.expedienteIds : [...new Set([exp.id, ...p.expedienteIds || []])];
+			if (paymentEdit && (expedienteIds.length !== original.expedienteIds.length || expedienteIds.some((id) => !original.expedienteIds.includes(id)))) throw Error("Conserva los expedientes vinculados mientras el seguimiento está activo.");
 			if (closedService && (expedienteIds.length !== original.expedienteIds.length || expedienteIds.some((id) => !original.expedienteIds.includes(id)))) throw Error("Conserva los expedientes de la factura registrada.");
 			if (expedienteIds.some((id) => !original.expedienteIds.includes(id) && !state.expedientes.some((item) => item.id === id && serviceExpedienteSelectable(item, exp.company)))) throw new Error("Selecciona expedientes todavía no costeados para este servicio.");
 			if (identityChanged || Boolean(p.noAdditionalPayment) !== Boolean(original.noAdditionalPayment) || expedienteIds.some((id) => !original.expedienteIds.includes(id))) {
@@ -46418,7 +46626,7 @@ function reduceImportaciones(state, action) {
 					expedienteIds
 				} : item)
 			};
-			if (payment && original.paymentId) next = {
+			if (!paymentEdit && payment && original.paymentId) next = {
 				...next,
 				payments: next.payments.map((item) => item.id === payment.id ? {
 					...item,
@@ -46495,6 +46703,10 @@ function reduceImportaciones(state, action) {
 				updatedAt: action.at,
 				updatedBy: stamp.actor
 			};
+			next = applyInvoicePaymentEdit(next, paymentEdit, {
+				...service,
+				documentVersion: next.documents.find((doc) => doc.id === service.documentId)?.versions.at(-1)?.version
+			}, action, { service: true });
 			data = {
 				...data,
 				services: data.services.map((item) => item.id === service.id ? service : item)
@@ -46640,17 +46852,34 @@ function reduceImportaciones(state, action) {
 			const recipients = [...LIBERATION_RECIPIENTS];
 			const declaration = p.declaration ?? p.reference ?? data.nationalization.declaration;
 			const perExpedienteNotice = Boolean(group && p.perExpedienteNotice);
-			const releaseNoticeFor = (member) => ({
-				recipients,
-				subject: buildReleaseSubject(member, declaration, group),
-				body: buildReleaseMessage(member, date, group, p.observation),
-				...stamp
-			});
+			const releaseNoticeFor = (member) => {
+				const subject = buildReleaseSubject(member, declaration, group);
+				if (!p.structuredEmail) return {
+					recipients,
+					subject,
+					body: buildReleaseMessage(member, date, group, p.observation),
+					...stamp
+				};
+				const rows = releaseEmailRows(member, declaration, date), observation = text$5(p.observation);
+				return {
+					recipients,
+					subject,
+					body: [
+						"Estimados,",
+						releaseEmailMessage,
+						...rows.map(([label, value]) => `${label}: ${value}`),
+						observation,
+						releaseEmailClosing
+					].filter(Boolean).join("\n"),
+					rows,
+					...stamp
+				};
+			};
 			const selectedNotice = releaseNoticeFor({
 				...exp,
 				importaciones: data
 			});
-			const releaseNotice = perExpedienteNotice ? selectedNotice : {
+			const releaseNotice = perExpedienteNotice || p.structuredEmail ? selectedNotice : {
 				recipients,
 				subject: buildReleaseSubject({
 					...exp,
@@ -46680,7 +46909,7 @@ function reduceImportaciones(state, action) {
 				releaseNoticesByMember.set(member.id, message);
 				next = addNotice(next, action, member.id, "Liberación registrada", message.body, "Importaciones", recipients, { subject: message.subject });
 			}
-			else recipients.forEach((recipient) => notice("Liberación registrada", `${data.shipment.reference}: ${text$5(p.observation)}`, recipient, [recipient], { subject: releaseNotice.subject }));
+			else recipients.forEach((recipient) => notice("Liberación registrada", p.structuredEmail ? releaseNotice.body : `${data.shipment.reference}: ${text$5(p.observation)}`, recipient, [recipient], { subject: releaseNotice.subject }));
 			break;
 		}
 		case "IMPORT_SAVE_SCHEDULE": {
@@ -112841,7 +113070,7 @@ function getInvoiceReviewState(state, exp, invoice) {
 		reason: !source ? "Carga una exportación JDE antes de continuar." : !compared ? "Vuelve a comparar la factura actual con la exportación JDE vigente." : !reviewed.complete ? "Completa los campos y resuelve los errores de la factura y el maestro antes de continuar." : overdrawn ? "La factura excede la cantidad disponible de la orden. Revisa sus consumos." : !currentTranslation ? "Genera una nueva versión de la traducción con la revisión vigente." : data.returnPending ? "Resuelve la devolución antes de entregar." : invoice.status === "Entregada" ? "Esta factura ya fue entregada." : ""
 	};
 }
-function validateInvoiceFinancialEdit(state, exp, invoice, lines, currency, charges = invoice.charges || {}) {
+function validateInvoiceFinancialEdit(state, exp, invoice, lines, currency, action, charges = invoice.charges || {}) {
 	const obligations = invoiceFinancialObligations(state, exp, invoice), obligation = obligations.length === 1 ? obligations[0] : null;
 	const currentCurrency = invoice.currency || exp.compras.currency || "USD";
 	const total = invoiceFinancialTotal(lines, charges);
@@ -112852,19 +113081,23 @@ function validateInvoiceFinancialEdit(state, exp, invoice, lines, currency, char
 	const recordsPriceDifference = total < invoice.total && coverage.some((item) => item.currency === currentCurrency && item.committed > item.total);
 	const amountsChanged = total !== invoice.total || currency && currency !== currentCurrency || lines.length !== invoice.lines.length || lines.some((line, index) => Number(line.quantity) !== Number(invoice.lines[index]?.quantity) || Number(line.unitCost) !== Number(invoice.lines[index]?.unitCost));
 	if (amountsChanged && obligations.length > 1) throw new Error("La relación financiera de la factura está por confirmar. Regulariza sus documentos antes de cambiar importes.");
-	if (obligation && amountsChanged) {
+	const paymentEdit = reviewInvoicePaymentEdit(state, exp, invoice, obligation, total, action);
+	if (obligation && amountsChanged && !paymentEdit) {
 		const balance = getObligationBalances(state, obligation.id);
 		if (!recordsPriceDifference && (balance.paid || balance.reserved || balance.coverageIncoming || balance.coverageOutgoing)) throw new Error("No se pueden cambiar cantidades, importes ni moneda con pagos, reservas o anticipos vinculados. La corrección documental sí está permitida.");
 	}
 	if (currency && currency !== currentCurrency) throw new Error("La moneda de una factura incorporada se conserva en esta demo; una corrección de moneda requiere un documento independiente.");
-	return obligation && total !== invoice.total ? {
-		...state,
-		obligations: state.obligations.map((item) => item.id === obligation.id ? {
-			...item,
-			total,
-			totalCents: Math.round(total * 100)
-		} : item)
-	} : state;
+	return {
+		next: obligation && total !== invoice.total ? {
+			...state,
+			obligations: state.obligations.map((item) => item.id === obligation.id ? {
+				...item,
+				total,
+				totalCents: Math.round(total * 100)
+			} : item)
+		} : state,
+		paymentEdit
+	};
 }
 function record(state, exp, data, action, result, documentId) {
 	const event = {
@@ -113817,7 +114050,7 @@ function reduceCompras(state, action) {
 			].every((key) => invoice.charges?.[key] === charges[key]);
 			if (sameCharges && invoice.costeoChargeSource) return state;
 			const reason = required(p.reason, "Observación del cambio");
-			const next = validateInvoiceFinancialEdit(state, exp, invoice, invoice.lines, p.currency, charges);
+			const { next, paymentEdit } = validateInvoiceFinancialEdit(state, exp, invoice, invoice.lines, p.currency, action, charges);
 			const updated = sameCharges ? {
 				...invoice,
 				costeoChargeSource: true
@@ -113831,7 +114064,7 @@ function reduceCompras(state, action) {
 				sourceOnly: invoice.sourceOnly,
 				translationRequired: invoice.translationRequired
 			};
-			return record(next, exp, { compras: {
+			return record(applyInvoicePaymentEdit(next, paymentEdit, updated, action), exp, { compras: {
 				...data,
 				invoices: data.invoices.map((item) => item.id === invoice.id ? updated : item)
 			} }, action, `Cargos de ${invoice.number} actualizados: ${reason}`, invoice.documentId);
@@ -113843,7 +114076,8 @@ function reduceCompras(state, action) {
 			supplier: exp.supplier
 		});
 		const charges = p.charges ? normalizeInvoiceCharges(p.charges) : invoice.charges || {};
-		let next = validateInvoiceFinancialEdit(state, exp, invoice, lines, p.currency, charges), documentId = invoice.documentId, documentVersion = invoice.documentVersion || state.documents.find((item) => item.id === invoice.documentId)?.versions.at(-1)?.version || null;
+		let { next, paymentEdit } = validateInvoiceFinancialEdit(state, exp, invoice, lines, p.currency, action, charges);
+		let documentId = invoice.documentId, documentVersion = invoice.documentVersion || state.documents.find((item) => item.id === invoice.documentId)?.versions.at(-1)?.version || null;
 		if (p.file) {
 			const doc = appendDocument(next, {
 				id: documentId,
@@ -113870,7 +114104,7 @@ function reduceCompras(state, action) {
 			} : {},
 			...p.charges ? { charges } : {}
 		});
-		return record(next, exp, { compras: {
+		return record(applyInvoicePaymentEdit(next, paymentEdit, updated, action), exp, { compras: {
 			...data,
 			invoices: data.invoices.map((item) => item.id === invoice.id ? updated : item),
 			comparison: null
@@ -114189,12 +114423,12 @@ function reduceCompras(state, action) {
 			...line,
 			origin: required(p.origin, "País de origen")
 		} : line);
-		const next = validateInvoiceFinancialEdit(state, exp, invoice, lines, p.currency);
+		const { next, paymentEdit } = validateInvoiceFinancialEdit(state, exp, invoice, lines, p.currency, action);
 		const updated = {
 			...versionedInvoice(invoice, lines, reason, action),
 			status: "Por revalidar"
 		};
-		return record(next, exp, { compras: {
+		return record(applyInvoicePaymentEdit(next, paymentEdit, updated, action), exp, { compras: {
 			...data,
 			returnPending: false,
 			comparison: null,
@@ -118612,7 +118846,7 @@ function decodeStoredValue(value) {
 	}
 	return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, decodeStoredValue(item)]));
 }
-async function prepareEntry(action, ui, storeAttachment, after) {
+async function prepareEntry(action, ui, storeAttachment, after, before) {
 	const context = Object.fromEntries(uiFields.filter((key) => Object.hasOwn(ui, key)).map((key) => [key, ui[key]]));
 	let currentAction = tariffSourceActions.has(action.type) ? {
 		...action,
@@ -118620,6 +118854,20 @@ async function prepareEntry(action, ui, storeAttachment, after) {
 		tariffOiMatchPolicy: TARIFF_OI_MATCH_POLICY,
 		tariffCorrectionPolicy: EXCEL_TARIFF_CORRECTION_POLICY
 	} : action;
+	if (action.type === "PAY_SET_INVOICE_CORRECTION_PAUSE") {
+		const { paymentId, reference, paused, confirmed } = action.payload;
+		currentAction = {
+			...currentAction,
+			type: "PAY_UPDATE_FOLLOWUP",
+			payload: {
+				paymentId,
+				reference,
+				confirmed,
+				invoiceCorrectionPaused: paused,
+				observation: paused ? "Pausa confirmada en GetPay." : "Importe y documentos verificados en GetPay."
+			}
+		};
+	}
 	if (shipmentTariffCommand(action.type)) currentAction = {
 		...currentAction,
 		tariffShipmentPolicy: 2
@@ -118653,10 +118901,28 @@ async function prepareEntry(action, ui, storeAttachment, after) {
 		...currentAction,
 		transportRolePolicy: TRANSPORT_ROLE_POLICY
 	};
-	if (action.type === "IMPORT_UPDATE_SERVICE") currentAction = {
-		...currentAction,
-		servicePaymentCorrectionPolicy: 1
-	};
+	if (action.type === "IMPORT_UPDATE_SERVICE") {
+		currentAction = {
+			...currentAction,
+			servicePaymentCorrectionPolicy: 1
+		};
+		if (before && after && action.payload.file) {
+			const service = before.expedientes.flatMap((exp) => exp.importaciones?.services ?? []).find((item) => item.id === action.payload.serviceId);
+			const prior = before.documents.find((doc) => doc.id === service?.documentId)?.versions.at(-1);
+			const saved = after.documents.find((doc) => doc.id === service?.documentId)?.versions.at(-1);
+			if (prior && saved?.version === prior.version) {
+				const payload = {
+					...currentAction.payload,
+					keepPrincipal: true
+				};
+				delete payload.file;
+				currentAction = {
+					...currentAction,
+					payload
+				};
+			}
+		}
+	}
 	const entry = {
 		version: 1,
 		action: await encodeStoredValue(currentAction, storeAttachment),
@@ -118683,6 +118949,13 @@ function applyJournalEntries(state, entries) {
 			}
 		};
 		const action = decodeStoredValue(entry.action);
+		if (action.type === "PAY_UPDATE_FOLLOWUP" && typeof action.payload?.invoiceCorrectionPaused === "boolean") {
+			action.type = "PAY_SET_INVOICE_CORRECTION_PAUSE";
+			action.payload = {
+				...action.payload,
+				paused: action.payload.invoiceCorrectionPaused
+			};
+		}
 		if (action.type === "IMPORT18_COMPARE" && entry.tariffComparison) action[REPLAY_TARIFF_COMPARISON] = entry.tariffComparison;
 		if (shipmentTariffCommand(action.type)) {
 			if (!action.tariffShipmentPolicy) action[LEGACY_INDIVIDUAL_TARIFF] = true;
@@ -118724,13 +118997,15 @@ function restoreJournalUI(initial, state, { pendingReplay = false } = {}) {
 }
 //#endregion
 //#region src/adapters/web/startupRead.js
-var webCheckpointContract = "99a7268f6ff11d9ceaef5c6a66d296fca6d0715cfb722bc3097bc10024e4cfe6";
+var webCheckpointContract = "7b0abf62c766a17205394fdd18d0c4c5fedfb32ab4dd5c65690f244a8afde2e8";
+var webReaderContract = "operativas-1";
 var startupRequest;
-function stateReadPath(simple, contract, after) {
+function stateReadPath(simple, contract, after, reader = "") {
 	const params = new URLSearchParams();
 	if (simple) params.set("workspace", "shared");
 	if (contract) params.set("checkpoint", contract);
 	if (after !== void 0) params.set("after", after);
+	if (reader) params.set("reader", reader);
 	return params.size ? "state?" + params : "state";
 }
 function takeSharedWebRead(url, fetchImpl) {
@@ -119202,7 +119477,7 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 			const controller = new AbortController();
 			const timeout = setTimeout(() => controller.abort(), alternate && attempt === 1 ? 2e4 : 45e3);
 			try {
-				const path = stateReadPath(simple, contract, after);
+				const path = stateReadPath(simple, contract, after, shared ? webReaderContract : "");
 				const remote = await (shared && firstRead && attempt === 1 && takeSharedWebRead(service + "/" + path, fetchImpl) || request(path, { signal: controller.signal }, {
 					service,
 					workspaceHeader: !simple
@@ -119364,7 +119639,7 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 		}
 	}
 	async function write(action, ui, before, after, key, files, rememberFile, references, onProgress, expectedRevision) {
-		const entry = await prepareEntry(action, ui, rememberFile, after);
+		const entry = await prepareEntry(action, ui, rememberFile, after, before);
 		for (const [completed, { file, path }] of files.entries()) {
 			onProgress?.({
 				label: "Guardando archivos…",
@@ -119709,6 +119984,7 @@ var catalogIndependentActions = new Set([
 	"IMPORT18_SET_TARIFF_MODE",
 	"PAY_CREATE",
 	"PAY_UPDATE_FOLLOWUP",
+	"PAY_SET_INVOICE_CORRECTION_PAUSE",
 	"PAY_SET_DUE_DATE",
 	"PAY_REFRESH_DUE_ALERTS",
 	"PAY_APPLY_REVOLVING_CREDIT",
@@ -122112,7 +122388,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 }
 async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false } = {}) {
 	const prior = state.checkpoint;
-	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "99a7268f6ff11d9ceaef5c6a66d296fca6d0715cfb722bc3097bc10024e4cfe6" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
+	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "7b0abf62c766a17205394fdd18d0c4c5fedfb32ab4dd5c65690f244a8afde2e8" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
 		designVersion: "v18",
 		deferArticleMaster: true,
