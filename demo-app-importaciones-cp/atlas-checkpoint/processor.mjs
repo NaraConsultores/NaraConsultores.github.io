@@ -114090,7 +114090,10 @@ function reduceCompras(state, action) {
 			currency: data.currency || "USD",
 			lines,
 			total,
-			...p.charges ? { charges } : {},
+			...p.charges ? {
+				charges,
+				costeoChargeSource: true
+			} : {},
 			documentId: document.documentId,
 			documentVersion: document.version,
 			translations: [],
@@ -114225,7 +114228,10 @@ function reduceCompras(state, action) {
 				date: invoiceDate(p.documentDate ?? p.date),
 				documentDate: invoiceDate(p.documentDate ?? p.date)
 			} : {},
-			...p.charges ? { charges } : {}
+			...p.charges ? {
+				charges,
+				costeoChargeSource: true
+			} : {}
 		});
 		return record(applyInvoicePaymentEdit(next, paymentEdit, updated, action), exp, { compras: {
 			...data,
@@ -115241,9 +115247,9 @@ var purchaseChargeTypes = [
 	}
 ];
 function purchaseCharges(exp) {
-	const invoiceId = exp.costeo?.receivedPackage?.invoiceId;
-	const invoice = exp.compras?.invoices?.find((row) => row.id === invoiceId);
-	if (!invoice?.costeoChargeSource) return [];
+	const delivery = exp?.costeo?.receivedPackage;
+	const invoice = exp?.compras?.invoices?.find((row) => row.id === delivery?.invoiceId);
+	if (!invoice?.charges || !(invoice.costeoChargeSource || delivery?.documentIds?.includes(invoice.documentId))) return [];
 	return purchaseChargeTypes.flatMap(({ key, ...type }) => {
 		const value = invoice.charges?.[key];
 		if (!(value > 0)) return [];
@@ -115549,9 +115555,18 @@ function newFollowup(exp, state) {
 		releasedAt: null
 	};
 }
-function initializeCosteoFollowup(source, legacyVat = true, legacySources = false, legacyDai = false) {
+function initializeCosteoFollowup(source, legacyVat = true, legacySources = false, legacyDai = false, deliveryOnly = false) {
 	const { articleMaster, ...operationalState } = legacySources ? source : costeoStateFromSources(source);
-	const state = clone$1(operationalState);
+	const state = deliveryOnly ? {
+		...operationalState,
+		expedientes: operationalState.expedientes.map((exp) => ({
+			...exp,
+			costeo: clone$1(exp.costeo)
+		})),
+		costingGroups: clone$1(operationalState.costingGroups),
+		costeoConfig: clone$1(operationalState.costeoConfig),
+		mirrorRules: clone$1(operationalState.mirrorRules)
+	} : clone$1(operationalState);
 	if (Object.hasOwn(source, "articleMaster")) state.articleMaster = articleMaster;
 	state.documents ||= [];
 	state.obligations ||= [];
@@ -115811,7 +115826,11 @@ function syncCosteoImportPackage(previous, next, action) {
 		"IMPORT_ADD_SHIPMENT_MEMBER",
 		"IMPORT_EDIT_SHIPMENT_NUMBERS"
 	].includes(action.type) && next.costingGroups?.some((group) => group.fromImportaciones || group.shipmentMembershipPending)) return initializeCosteoFollowup(next, legacyVat, legacySources, legacyDai);
-	const purchaseUpdate = action.type === "COMPRA_UPDATE_INVOICE" && action.payload?.chargesOnly;
+	const purchaseUpdate = [
+		"COMPRA_UPDATE_INVOICE",
+		"COMPRA_ADD_INVOICE",
+		"COMPRA_REMOVE_INVOICE"
+	].includes(action.type) && JSON.stringify(purchaseCharges(previous.expedientes.find((exp) => exp.id === action.payload?.expedienteId))) !== JSON.stringify(purchaseCharges(next.expedientes.find((exp) => exp.id === action.payload?.expedienteId)));
 	if (purchaseUpdate || [
 		"IMPORT_SAVE_SERVICE",
 		"IMPORT_UPDATE_SERVICE",
@@ -115842,7 +115861,7 @@ function syncCosteoImportPackage(previous, next, action) {
 	const fiscalVat = costeoDeliveryFiscal(sourceExp, { legacyVat });
 	if (!fiscalVat) return next;
 	const snapshot = externalTaxSnapshot(sourceExp, action.at, fiscalVat);
-	const state = initializeCosteoFollowup(next, legacyVat, legacySources, legacyDai), exp = expFor(state, id), followup = exp.costeo.followup;
+	const state = initializeCosteoFollowup(next, legacyVat, legacySources, legacyDai, true), exp = expFor(state, id), followup = exp.costeo.followup;
 	const previousSnapshot = previous.expedientes.find((row) => row.id === id)?.costeo?.followup?.importedTaxSnapshot;
 	if (previousSnapshot?.documentId === snapshot.documentId && previousSnapshot.version === snapshot.version && JSON.stringify(previousSnapshot.fiscalVat) === JSON.stringify(snapshot.fiscalVat)) return state;
 	if (followup.versions.length) {
@@ -116005,17 +116024,22 @@ function getH1(state, reference) {
 	if (followup.draft && !followup.draft.exchangeRateCorrection) {
 		if (exp) data = serviceDraft(state, exp, followup.draft, legacyResult);
 		else if (configuredRate(state) != null) {
-			const charges = data.charges.map((row) => bulletinDaiCharge(state, row, row.taxSourceExpedienteId));
-			const adjustments = new Set(charges.filter((row, index) => row.amount !== data.charges[index].amount || row.currency !== data.charges[index].currency).map((row) => row.id));
+			const original = new Map(data.charges.map((row) => [row.id, row]));
+			const authoritative = group.expedienteIds.map((id) => expFor(state, id)).filter((member) => !state.projectedCaseFacts || member.compras?.invoices?.some((invoice) => invoice.id === member.costeo?.receivedPackage?.invoiceId && invoice.charges));
+			const replaced = new Set(authoritative.map((member) => member.id));
+			const charges = data.charges.filter((row) => !row.purchaseSource || !replaced.has(row.originExpedienteId)).map((row) => bulletinDaiCharge(state, row, row.taxSourceExpedienteId)).concat(authoritative.flatMap((member) => purchaseCharges(member).map((row) => ({
+				...row,
+				id: `${member.id}:${row.id}`,
+				originExpedienteId: member.id
+			}))));
+			const currentIds = new Set(charges.map((row) => row.id));
+			const adjustments = new Set(charges.filter((row) => row.amount !== original.get(row.id)?.amount || row.currency !== original.get(row.id)?.currency || !allocations.some((item) => item.chargeId === row.id)).map((row) => row.id));
 			data = {
 				...data,
 				charges,
 				...groupVatDraft(state, group)
 			};
-			if (adjustments.size) {
-				const updated = defaultAllocations(state, group, { charges: charges.filter((row) => adjustments.has(row.id)) });
-				allocations = allocations.filter((row) => !adjustments.has(row.chargeId)).concat(updated);
-			}
+			allocations = allocations.filter((row) => currentIds.has(row.chargeId) && !adjustments.has(row.chargeId)).concat(defaultAllocations(state, group, { charges: charges.filter((row) => adjustments.has(row.id)) }));
 		}
 	}
 	const rate = Number(data?.exchangeRateCorrection?.value ?? costeoExchangeRate(state).value);
@@ -119120,7 +119144,7 @@ function restoreJournalUI(initial, state, { pendingReplay = false } = {}) {
 }
 //#endregion
 //#region src/adapters/web/startupRead.js
-var webCheckpointContract = "83f0ac91999a55bcfef7afeb347163b43c4d2620532ad46fde3dcf1a8a9bc74c";
+var webCheckpointContract = "f347af93b280dd4387ead1959567c3a4848161375d814850de56c05a85df4ab4";
 var webReaderContract = "operativas-1";
 var startupRequest;
 function stateReadPath(simple, contract, after, reader = "") {
@@ -119208,6 +119232,7 @@ function projectPurchaseScreen(state, exp) {
 						"company",
 						"supplier",
 						"charges",
+						"costeoChargeSource",
 						"total",
 						"proformaNumber",
 						"status",
@@ -119455,7 +119480,15 @@ function nativeCase(exp, light) {
 				"proformaDocumentOnly",
 				"expedienteCharges",
 				"proformaScope"
-			])
+			]),
+			invoices: light.compras.invoices.map((invoice, index) => ({
+				...invoice,
+				...fields(exp.compras?.invoices[index], [
+					"charges",
+					"costeoChargeSource",
+					"documentVersion"
+				])
+			}))
 		},
 		importaciones: {
 			...light.importaciones,
@@ -119593,6 +119626,12 @@ function buildSharedQueries(state, attachmentReference) {
 			"warehouseStates",
 			"warehousePriorities"
 		]),
+		openingCatalogs: fields(state.catalogs, [
+			"transportTypes",
+			"cargoTypes",
+			"shipmentSizes",
+			"currencies"
+		]),
 		supplierMasters: (state.supplierMasters || []).map((master) => ({
 			...fields(master, [
 				"id",
@@ -119606,7 +119645,9 @@ function buildSharedQueries(state, attachmentReference) {
 				"authorizedBuyers",
 				"linesPerHour",
 				"category",
-				"line"
+				"line",
+				"associatedCompanies",
+				"importer"
 			]),
 			source: fields(master.source, ["kind"])
 		})),
@@ -122152,6 +122193,7 @@ var independentOfArticleMaster = new Set([
 	"IMPORT18_LOAD_SOURCE",
 	"IMPORT18_CONFIRM_REVIEW",
 	"IMPORT18_SET_TARIFF_MODE",
+	"IMPORT_DELIVER_COSTEO",
 	"ADMIN_SAVE_DOCUMENT_TYPE",
 	"ACCOUNT_CLOSE_FOLDER",
 	"ACCOUNT_RETURN_FOLDER",
@@ -122814,7 +122856,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 }
 async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false } = {}) {
 	const prior = state.checkpoint;
-	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "83f0ac91999a55bcfef7afeb347163b43c4d2620532ad46fde3dcf1a8a9bc74c" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
+	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "f347af93b280dd4387ead1959567c3a4848161375d814850de56c05a85df4ab4" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
 		designVersion: "v18",
 		deferArticleMaster: true,
