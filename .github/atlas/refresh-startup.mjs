@@ -7,7 +7,7 @@ import process from 'node:process'
 
 const functions = 'https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/'
 const root = resolve(process.argv[2] || 'demo-app-importaciones-cp')
-const processor = resolve(root, 'atlas-checkpoint')
+const processor = resolve(process.argv[3] || resolve(root, 'atlas-checkpoint'))
 const sha256 = value => createHash('sha256').update(value).digest('hex')
 
 const temporaryConnectionErrors = new Set([

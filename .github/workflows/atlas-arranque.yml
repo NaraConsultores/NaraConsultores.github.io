@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '3,8,13,18,23,28,33,38,43,48,53,58 * * * *'
   workflow_dispatch:
+    inputs:
+      prepare_screen_queries:
+        description: Preparar las consultas de una versión candidata
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -35,4 +40,7 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: demo-app-importaciones-cp/atlas-checkpoint/package-lock.json
-      - run: node --max-old-space-size=5120 .github/atlas/refresh-startup.mjs
+      - run: node --max-old-space-size=5120 .github/atlas/refresh-startup.mjs demo-app-importaciones-cp "$ATLAS_CHECKPOINT_PROCESSOR"
+        env:
+          ATLAS_CHECKPOINT_PROCESSOR: ${{ inputs.prepare_screen_queries && '.github/atlas/queries-candidate' || 'demo-app-importaciones-cp/atlas-checkpoint' }}
+          ATLAS_STARTUP_SCREEN_QUERIES: ${{ inputs.prepare_screen_queries && 'true' || 'false' }}
