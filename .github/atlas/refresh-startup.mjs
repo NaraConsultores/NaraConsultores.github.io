@@ -14,6 +14,8 @@ const temporaryConnectionErrors = new Set([
   'EAI_AGAIN', 'ECONNRESET', 'ETIMEDOUT', 'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_HEADERS_TIMEOUT',
   'UND_ERR_BODY_TIMEOUT', 'UND_ERR_SOCKET',
 ])
+const temporaryHttpStatuses = new Set([429, 500, 502, 503, 504])
+const retryDelays = [1000, 3000]
 
 async function request(label, url, options, timeout = 55_000) {
   for (let attempt = 0; ; attempt++) {
@@ -33,8 +35,6 @@ async function authorization() {
   const url = new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL)
   url.searchParams.set('audience', 'atlas-demo-shared-checkpoint')
   const headers = { Authorization: 'Bearer ' + process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN }
-  const retryable = new Set([429, 500, 502, 503, 504])
-  const backoff = [1000, 3000]
   for (let attempt = 0; ; attempt++) {
     const response = await request('OIDC de GitHub', url, { headers }, 15_000)
     if (response.ok) {
@@ -42,10 +42,22 @@ async function authorization() {
       if (typeof value !== 'string' || !value) throw Error('GitHub OIDC returned no token')
       return { Authorization: 'Bearer ' + value }
     }
-    if (!retryable.has(response.status) || attempt >= backoff.length)
+    if (!temporaryHttpStatuses.has(response.status) || attempt >= retryDelays.length)
       throw Error(`GitHub OIDC HTTP ${response.status}`)
     await response.body?.cancel()
-    await new Promise(resolve => setTimeout(resolve, backoff[attempt]))
+    await new Promise(resolve => setTimeout(resolve, retryDelays[attempt]))
+  }
+}
+
+async function installBatch(endpoint, body) {
+  for (let attempt = 0; ; attempt++) {
+    const response = await request('la confirmación del lote', endpoint, {
+      method: 'POST', headers: { ...await authorization(), 'Content-Type': 'application/json' }, body,
+    })
+    if (!temporaryHttpStatuses.has(response.status) || attempt >= retryDelays.length) return response
+    console.log(`ATLAS: la confirmación del lote respondió HTTP ${response.status}. Reintentando el mismo lote.`)
+    await response.body?.cancel()
+    await new Promise(resolve => setTimeout(resolve, retryDelays[attempt]))
   }
 }
 
@@ -86,11 +98,10 @@ async function refreshBatch({ contract, includeQueries, endpoint, loadProcessor 
     throw Error('Checkpoint result does not match the processed revision')
   if (includeQueries && !Array.isArray(next.queries))
     throw Error('Checkpoint processor did not return screen queries')
-  const accepted = await request('la confirmación del lote', endpoint, {
-    method: 'POST', headers: { ...await authorization(), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...snapshot, checkpoint_hash: snapshot.checkpoint_hash || sha256(state.checkpoint.payload),
-      payload: next.payload, queries: next.queries }),
-  })
+  const accepted = await installBatch(endpoint, JSON.stringify({
+    ...snapshot, checkpoint_hash: snapshot.checkpoint_hash || sha256(state.checkpoint.payload),
+    payload: next.payload, queries: next.queries,
+  }))
   if (accepted.status === 409) {
     console.log('ATLAS: el estado de inicio ya cambió. Se conserva la versión vigente.')
     return

@@ -2213,8 +2213,8 @@ var PEDIDOS_HEADERS = [
 //#endregion
 //#region src/modules/compras/pedidosJde.js
 var PEDIDOS_LAYOUT = "pedidos-jde-v1";
-var clean$23 = (value) => String(value ?? "").trim();
-var code$1 = (value) => clean$23(value).replace(/^0+(?=\d)/, "");
+var clean$24 = (value) => String(value ?? "").trim();
+var code$1 = (value) => clean$24(value).replace(/^0+(?=\d)/, "");
 var supportedTypes = [
 	"OC",
 	"OP",
@@ -2241,22 +2241,22 @@ var columns$2 = {
 };
 PEDIDOS_HEADERS.map(normalizeHeader);
 var isPedidoLine = (row) => row?.nativeJde?.format === PEDIDOS_LAYOUT;
-var pedidoCurrency = (value) => clean$23(value).toUpperCase() === "COR" ? "NIO" : clean$23(value).toUpperCase();
+var pedidoCurrency = (value) => clean$24(value).toUpperCase() === "COR" ? "NIO" : clean$24(value).toUpperCase();
 function pedidoInScope(cells, context) {
 	return code$1(cells[columns$2.company]) === code$1(context.referenceCompanyCode) && code$1(cells[columns$2.supplier]) === code$1(context.referenceSupplierCode) && (!context.currency || pedidoCurrency(cells[columns$2.currency]) === pedidoCurrency(context.currency));
 }
 function requirePedidoScope(context) {
-	if (!clean$23(context.referenceCompanyCode) || !clean$23(context.referenceSupplierCode)) throw Error("Para cargar Pedidos JDE, confirma el código JDE de la compañía y del proveedor del expediente.");
+	if (!clean$24(context.referenceCompanyCode) || !clean$24(context.referenceSupplierCode)) throw Error("Para cargar Pedidos JDE, confirma el código JDE de la compañía y del proveedor del expediente.");
 }
 function decimal(value, label, location) {
-	const text = clean$23(value);
+	const text = clean$24(value);
 	if (!/^\d+(?:\.\d+)?$/.test(text) || !Number.isFinite(Number(text))) throw Error(`${location}: «${label}» requiere un número no negativo con punto decimal.`);
 	return Number(text);
 }
 function parsePedidoLine(cells, context, source = { row: "sin identificar" }) {
 	const location = source.sheet ? `Hoja «${source.sheet}», fila ${source.row}` : `Fila ${source.row} de Pedidos`;
 	if (!Array.isArray(cells) || cells.length !== PEDIDOS_HEADERS.length) throw Error(`${location}: se esperan las 228 columnas de Pedidos JDE.`);
-	const get = (field) => clean$23(cells[columns$2[field]]);
+	const get = (field) => clean$24(cells[columns$2[field]]);
 	const order = get("order"), orderType = get("type"), suffix = get("suffix");
 	const orderLine = get("line"), shortArticle = get("shortArticle"), jdeArticle = get("article");
 	if (![
@@ -36661,13 +36661,13 @@ var liquidacionFormatoLayout_default = {
 };
 //#endregion
 //#region src/adapters/liquidacionFormatoModel.js
-var clean$22 = (value) => String(value ?? "").replace(/[\u2010-\u2015\u2212]/g, "-").replace(/[^\x20-\x7E\xA0-\xFF\n]/g, " ");
+var clean$23 = (value) => String(value ?? "").replace(/[\u2010-\u2015\u2212]/g, "-").replace(/[^\x20-\x7E\xA0-\xFF\n]/g, " ");
 var num = (value, decimals = 2) => Number(value).toLocaleString("en-US", {
 	minimumFractionDigits: decimals,
 	maximumFractionDigits: decimals
 });
 var money$2 = (value, prefix = "$") => value == null ? "" : `${prefix}${num(value)}`;
-var key$8 = (value) => clean$22(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+var key$8 = (value) => clean$23(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 var sum$2 = (rows, column) => rows.reduce((total, row) => total + Number(row[column] || 0), 0);
 function formatoRow(charge) {
 	if (charge.reportRow != null) return Number(charge.reportRow);
@@ -36800,7 +36800,7 @@ function formatoValues(data) {
 }
 //#endregion
 //#region src/adapters/liquidacionFormatoPdf.js
-var clean$21 = (value) => String(value ?? "").replace(/[\u2010-\u2015\u2212]/g, "-").replace(/[^\x20-\x7E\xA0-\xFF\n]/g, " ");
+var clean$22 = (value) => String(value ?? "").replace(/[\u2010-\u2015\u2212]/g, "-").replace(/[^\x20-\x7E\xA0-\xFF\n]/g, " ");
 var ink = (hex) => rgb(...hex.match(/../g).map((part) => parseInt(part, 16) / 255));
 var address = (value) => [value.charCodeAt(0) - 65, Number(value.slice(1)) - 1];
 async function generateLiquidacionFormatoPdf(data) {
@@ -36862,7 +36862,7 @@ async function generateLiquidacionFormatoPdf(data) {
 	}
 	for (const [addr, raw] of Object.entries(values)) {
 		if (raw === "" || raw == null || covered.has(addr)) continue;
-		const style = boxes.get(addr)?.cell.style || {}, b = bounds(addr), text = clean$21(raw), font = style.bold ? bold : style.italic ? italic : normal;
+		const style = boxes.get(addr)?.cell.style || {}, b = bounds(addr), text = clean$22(raw), font = style.bold ? bold : style.italic ? italic : normal;
 		let right = b.right;
 		if (b.c === 0 && b.r >= 10 && b.r <= 37) right = xs[3];
 		if ([
@@ -36931,14 +36931,14 @@ async function generateLiquidacionFormatoPdf(data) {
 //#region src/adapters/liquidacionPdf.js
 var PAGE = [595.28, 841.89], MARGIN = 36, BOTTOM = 57;
 var WIDTH = PAGE[0] - MARGIN * 2;
-var clean$20 = (value) => String(value ?? "").replace(/[\u2010-\u2015\u2212]/g, "-").replace(/\u00a0/g, " ").replace(/[^\x20-\x7E\xA0-\xFF\n]/g, " ");
+var clean$21 = (value) => String(value ?? "").replace(/[\u2010-\u2015\u2212]/g, "-").replace(/\u00a0/g, " ").replace(/[^\x20-\x7E\xA0-\xFF\n]/g, " ");
 var number$2 = (value, decimals = 2) => value === "" || value == null ? "-" : typeof value === "number" && Number.isFinite(value) ? value.toLocaleString("en-US", {
 	minimumFractionDigits: decimals,
 	maximumFractionDigits: decimals
-}) : clean$20(value);
+}) : clean$21(value);
 function wrap(value, font, size, width) {
 	const lines = [];
-	for (const paragraph of clean$20(value).split("\n")) {
+	for (const paragraph of clean$21(value).split("\n")) {
 		let current = "";
 		for (const word of paragraph.split(/\s+/).filter(Boolean)) {
 			const candidate = current ? `${current} ${word}` : word;
@@ -36963,7 +36963,7 @@ function wrap(value, font, size, width) {
 async function generateLiquidacionPdf(data = {}) {
 	if (data.template === "Formato") return generateLiquidacionFormatoPdf(data);
 	const pdf = await PDFDocument.create();
-	const title = clean$20(data.title || "Reporte de Liquidación"), reference = clean$20(data.reference || "");
+	const title = clean$21(data.title || "Reporte de Liquidación"), reference = clean$21(data.reference || "");
 	pdf.setTitle(title);
 	pdf.setAuthor("Casa Pellas - Demo local");
 	const normal = await pdf.embedFont(StandardFonts.Helvetica), bold = await pdf.embedFont(StandardFonts.HelveticaBold);
@@ -36977,7 +36977,7 @@ async function generateLiquidacionPdf(data = {}) {
 	};
 	const rows = Array.isArray(data.rows) ? data.rows : [];
 	let page, y, freshY;
-	const draw = (text, x, baseline, size = 8.5, font = normal, ink = color.text) => page.drawText(clean$20(text), {
+	const draw = (text, x, baseline, size = 8.5, font = normal, ink = color.text) => page.drawText(clean$21(text), {
 		x,
 		y: baseline,
 		size,
@@ -37001,7 +37001,7 @@ async function generateLiquidacionPdf(data = {}) {
 		paragraph(title, 17, bold, color.text, 5);
 		if (reference) paragraph(reference, 8.5, normal, color.muted, 3);
 		const metadata = [
-			data.version != null ? `Versión ${clean$20(data.version)}` : "",
+			data.version != null ? `Versión ${clean$21(data.version)}` : "",
 			data.generatedAt ? `Fecha de cálculo ${formatLocalDate(data.generatedAt)}` : "",
 			data.exchangeRate != null ? `Tipo de cambio ${number$2(data.exchangeRate, 4)}` : ""
 		].filter(Boolean).join("  ·  ");
@@ -37084,7 +37084,7 @@ async function generateLiquidacionPdf(data = {}) {
 		const head = measure(headers, widths, true, true);
 		const measurements = source.map((row) => ({
 			row,
-			measure: measure(values(row), widths, /^subtotal$/i.test(clean$20(row.Concepto)) || titleText === "Totales")
+			measure: measure(values(row), widths, /^subtotal$/i.test(clean$21(row.Concepto)) || titleText === "Totales")
 		}));
 		const firstHeight = measurements[0]?.measure.height || 0;
 		if (28 + head.height + firstHeight > freshY - BOTTOM) throw Error("Un concepto excede una página legible del reporte; reduce su descripción antes de generar el PDF.");
@@ -37098,8 +37098,8 @@ async function generateLiquidacionPdf(data = {}) {
 		};
 		repeat(false);
 		measurements.forEach(({ row, measure }, index) => {
-			const strong = /^subtotal$/i.test(clean$20(row.Concepto)) || titleText === "Totales";
-			const subtotalNext = /^subtotal$/i.test(clean$20(measurements[index + 1]?.row.Concepto)) ? measurements[index + 1].measure.height : 0;
+			const strong = /^subtotal$/i.test(clean$21(row.Concepto)) || titleText === "Totales";
+			const subtotalNext = /^subtotal$/i.test(clean$21(measurements[index + 1]?.row.Concepto)) ? measurements[index + 1].measure.height : 0;
 			const keepTogether = measure.height + subtotalNext <= freshY - BOTTOM - 28 - head.height;
 			ensure(measure.height + (keepTogether ? subtotalNext : 0), () => repeat(true));
 			tableRow(measure, widths, {
@@ -37113,7 +37113,7 @@ async function generateLiquidacionPdf(data = {}) {
 	newPage();
 	const blocks = /* @__PURE__ */ new Map(), financialTotals = [], ratios = [];
 	for (const row of rows) if (row.Bloque) {
-		const block = clean$20(row.Bloque);
+		const block = clean$21(row.Bloque);
 		if (!blocks.has(block)) blocks.set(block, []);
 		blocks.get(block).push(row);
 	} else if (row["US$"] != null || row["C$"] != null) financialTotals.push(row);
@@ -37151,7 +37151,7 @@ async function generateLiquidacionPdf(data = {}) {
 		number$2(row["C$"])
 	], 1);
 	for (const row of ratios) {
-		const label = clean$20(row.Concepto), value = number$2(row.Valor, /factor|cambio/i.test(label) ? 4 : 2);
+		const label = clean$21(row.Concepto), value = number$2(row.Valor, /factor|cambio/i.test(label) ? 4 : 2);
 		const labelLines = wrap(label, bold, 10, WIDTH - 145), height = labelLines.length * 14 + 10;
 		ensure(height);
 		labelLines.forEach((text, index) => draw(text, 42, y - 13 - index * 14, 10, bold));
@@ -39621,7 +39621,7 @@ function warehouseExtraFields(exp) {
 }
 //#endregion
 //#region src/modules/compras/lineAttributes.js
-var clean$19 = (value) => String(value ?? "").trim();
+var clean$20 = (value) => String(value ?? "").trim();
 function lineAttributeBinding(context, invoice, line, source, index) {
 	return JSON.stringify([
 		context.company,
@@ -39637,22 +39637,22 @@ function lineAttributeBinding(context, invoice, line, source, index) {
 		source?.orderType,
 		source?.order,
 		source?.orderLine,
-		clean$19(line.description) || clean$19(source?.masterDescription)
+		clean$20(line.description) || clean$20(source?.masterDescription)
 	]);
 }
 function resolvedLineAttributes(context, invoice, line, source, index) {
 	const binding = lineAttributeBinding(context, invoice, line, source, index);
 	const saved = (context.lineAttributes || []).filter((item) => item.binding === binding);
 	const brand = source ? saved.findLast((item) => item.field === "brand") : null;
-	const masterBrand = clean$19(source?.brand) || brand?.value || "";
-	const masterUnit = source?.masterLookup?.status === "found" ? clean$19(source.unit) : "";
+	const masterBrand = clean$20(source?.brand) || brand?.value || "";
+	const masterUnit = source?.masterLookup?.status === "found" ? clean$20(source.unit) : "";
 	return {
 		masterBrand,
 		masterUnit,
 		attributeBinding: binding,
 		attributeSource: {
-			brand: clean$19(source?.brand) ? "native-master" : brand ? "manual-line" : "pending",
-			...brand && !clean$19(source?.brand) ? { brandCorrection: brand } : {},
+			brand: clean$20(source?.brand) ? "native-master" : brand ? "manual-line" : "pending",
+			...brand && !clean$20(source?.brand) ? { brandCorrection: brand } : {},
 			unit: {
 				method: masterUnit ? "native-master" : "pending",
 				unit: masterUnit
@@ -39792,7 +39792,7 @@ var aliases$1 = {
 	"UM compr": ["UM compr"],
 	"UM": ["UM"]
 };
-var clean$18 = (value) => String(value ?? "").trim();
+var clean$19 = (value) => String(value ?? "").trim();
 var indexes = /* @__PURE__ */ new WeakMap();
 var fieldIndexes = /* @__PURE__ */ new WeakMap();
 var headerIndex = (headers, key) => {
@@ -39824,7 +39824,7 @@ function validateJdeArticleSource(source) {
 	const codeIndex = headerIndex(source.headers, columns[0]), shortIndex = headerIndex(source.headers, columns[2]), shorts = /* @__PURE__ */ new Set();
 	for (const [index, row] of source.rows.entries()) {
 		if (!Array.isArray(row) || row.length !== source.headers.length || row.some((value) => typeof value !== "string")) throw new Error(`Maestro JDE, fila ${index + 2}: conserva todas las columnas como texto.`);
-		const code = clean$18(row[codeIndex]), short = clean$18(row[shortIndex]);
+		const code = clean$19(row[codeIndex]), short = clean$19(row[shortIndex]);
 		if (!code || !short || shorts.has(short)) throw new Error(`Maestro JDE, fila ${index + 2}: código vacío o número corto repetido.`);
 		shorts.add(short);
 	}
@@ -39839,11 +39839,11 @@ function sourceIndex$1(source) {
 		const fields = sourceFields(source);
 		const codes = /* @__PURE__ */ new Map(), shorts = /* @__PURE__ */ new Map();
 		source.rows.forEach((row, index) => {
-			const code = clean$18(row[fields[columns[0]]]);
+			const code = clean$19(row[fields[columns[0]]]);
 			const matches = codes.get(code);
 			if (matches) matches.push(index);
 			else codes.set(code, [index]);
-			shorts.set(clean$18(row[fields[columns[2]]]), index);
+			shorts.set(clean$19(row[fields[columns[2]]]), index);
 		});
 		indexes.set(source, {
 			fields,
@@ -39857,15 +39857,15 @@ function jdeArticleRecord(source, index) {
 	const fields = sourceFields(source), row = source.rows[index];
 	const value = (key) => fields[key] >= 0 ? row[fields[key]] || "" : "";
 	return {
-		id: `JDE-ARTICLE-${clean$18(value(columns[2]))}`,
+		id: `JDE-ARTICLE-${clean$19(value(columns[2]))}`,
 		scope: "JDE_GLOBAL",
-		jdeArticle: clean$18(value(columns[0])),
+		jdeArticle: clean$19(value(columns[0])),
 		description: value(columns[1]),
 		description2: value("Descripción 2"),
 		shortArticle: value(columns[2]),
 		thirdArticle: value(columns[3]),
-		unit: clean$18(value("UM compr")) || clean$18(value("UM")),
-		brand: clean$18(value("Marca")) || explicitMasterBrand({
+		unit: clean$19(value("UM compr")) || clean$19(value("UM")),
+		brand: clean$19(value("Marca")) || explicitMasterBrand({
 			description: value(columns[1]),
 			description2: value("Descripción 2")
 		}),
@@ -39879,11 +39879,11 @@ function jdeArticleRecord(source, index) {
 }
 function lookupJdeArticles(catalog, code) {
 	if (!catalog?.jdeSource) return [];
-	return (sourceIndex$1(catalog.jdeSource).codes.get(clean$18(code)) || []).map((index) => jdeArticleRecord(catalog.jdeSource, index));
+	return (sourceIndex$1(catalog.jdeSource).codes.get(clean$19(code)) || []).map((index) => jdeArticleRecord(catalog.jdeSource, index));
 }
 function lookupJdeArticleByShort(catalog, shortArticle) {
 	if (!catalog?.jdeSource) return null;
-	const index = sourceIndex$1(catalog.jdeSource).shorts.get(clean$18(shortArticle));
+	const index = sourceIndex$1(catalog.jdeSource).shorts.get(clean$19(shortArticle));
 	return index === void 0 ? null : jdeArticleRecord(catalog.jdeSource, index);
 }
 function jdeArticleClassification(catalog, article) {
@@ -39892,17 +39892,17 @@ function jdeArticleClassification(catalog, article) {
 		companyCode: "",
 		lineCode: ""
 	};
-	const { fields, shorts } = sourceIndex$1(source), row = source.rows[shorts.get(clean$18(article.shortArticle))];
-	const at = (key) => fields[key] >= 0 ? clean$18(row?.[fields[key]]) : "";
+	const { fields, shorts } = sourceIndex$1(source), row = source.rows[shorts.get(clean$19(article.shortArticle))];
+	const at = (key) => fields[key] >= 0 ? clean$19(row?.[fields[key]]) : "";
 	return {
 		companyCode: at("Código vta 3"),
 		lineCode: at("Código cpra 1")
 	};
 }
 function jdeReferenceIdentityIssue(row, catalog) {
-	const code = clean$18(row.jdeArticle), short = clean$18(row.shortArticle), third = clean$18(row.thirdArticle);
-	if (!clean$18(row.referenceType) || !code || !clean$18(row.reference)) return "faltan campos nativos";
-	if (row.referenceType === "VN" && !clean$18(row.supplierCode)) return "falta el número de proveedor JDE";
+	const code = clean$19(row.jdeArticle), short = clean$19(row.shortArticle), third = clean$19(row.thirdArticle);
+	if (!clean$19(row.referenceType) || !code || !clean$19(row.reference)) return "faltan campos nativos";
+	if (row.referenceType === "VN" && !clean$19(row.supplierCode)) return "falta el número de proveedor JDE";
 	const source = catalog?.jdeSource;
 	if (!source) return "el artículo no aparece en el maestro";
 	const { fields, codes, shorts } = sourceIndex$1(source);
@@ -39911,7 +39911,7 @@ function jdeReferenceIdentityIssue(row, catalog) {
 	const index = short ? shorts.get(short) : matches.length === 1 ? matches[0] : void 0;
 	if (index === void 0) return short ? "las identidades JDE no corresponden al mismo artículo" : "el artículo no aparece en el maestro";
 	const native = source.rows[index];
-	if (code !== clean$18(native[fields[columns[0]]]) || third && third !== clean$18(native[fields[columns[3]]])) return "las identidades JDE no corresponden al mismo artículo";
+	if (code !== clean$19(native[fields[columns[0]]]) || third && third !== clean$19(native[fields[columns[3]]])) return "las identidades JDE no corresponden al mismo artículo";
 	return "";
 }
 function validateJdeCrossReferences(table, catalog) {
@@ -39927,7 +39927,7 @@ function validateJdeCrossReferences(table, catalog) {
 			"reference",
 			"effectiveDate",
 			"expiryDate"
-		].map((field) => clean$18(row[field])));
+		].map((field) => clean$19(row[field])));
 		const issue = jdeReferenceIdentityIssue(row, catalog) || (seen.has(key) ? "registro repetido" : "");
 		if (issue) {
 			if (table.validationMode !== "retain-invalid-v1") throw Error(`Referencia cruzada, fila ${index + 2}: ${issue}.`);
@@ -39945,8 +39945,8 @@ function validateJdeCrossReferences(table, catalog) {
 }
 //#endregion
 //#region src/modules/compras/articleReferences.js
-var clean$17 = (value) => String(value ?? "").trim();
-var orderProviderCode = (value) => clean$17(value).replace(/^0+(?=\d)/, "");
+var clean$18 = (value) => String(value ?? "").trim();
+var orderProviderCode = (value) => clean$18(value).replace(/^0+(?=\d)/, "");
 var caches = /* @__PURE__ */ new WeakMap();
 var confirmedCompanies = {
 	"Casa Pellas": "10",
@@ -39965,14 +39965,14 @@ function referenceContext(state, exp, invoice) {
 	return {
 		referenceCatalog: catalog,
 		referenceCompanies: state?.catalogs?.companies || [],
-		referenceSupplierCode: clean$17(getSupplierMaster(state, exp?.supplier, exp?.company)?.jdeCode),
-		referenceCompanyCode: clean$17(company?.jdeCode || company?.companyCode || confirmedCompanies[exp?.company]),
+		referenceSupplierCode: clean$18(getSupplierMaster(state, exp?.supplier, exp?.company)?.jdeCode),
+		referenceCompanyCode: clean$18(company?.jdeCode || company?.companyCode || confirmedCompanies[exp?.company]),
 		referenceDate: invoice?.date || invoice?.documentDate || "",
 		lineAttributes: exp?.compras?.lineAttributes || []
 	};
 }
 function referenceDate(value) {
-	const text = clean$17(value), iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text), jde = /^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/.exec(text);
+	const text = clean$18(value), iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text), jde = /^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/.exec(text);
 	if (!iso && !jde) return null;
 	let year = Number(iso ? iso[1] : jde[3]);
 	const month = Number(iso ? iso[2] : jde[2]), day = Number(iso ? iso[3] : jde[1]);
@@ -39994,7 +39994,7 @@ function indexFor(catalog) {
 		groups: /* @__PURE__ */ new Map()
 	};
 	table.records.forEach((row, i) => {
-		const type = clean$17(row.referenceType);
+		const type = clean$18(row.referenceType);
 		if (![
 			"VN",
 			"S",
@@ -40004,13 +40004,13 @@ function indexFor(catalog) {
 			row,
 			rowNumber: i + 2
 		};
-		if (type === "VN") addIndex(index.vn, key$5(clean$17(row.supplierCode), clean$17(row.reference)), entry);
+		if (type === "VN") addIndex(index.vn, key$5(clean$18(row.supplierCode), clean$18(row.reference)), entry);
 		else {
-			addIndex(index.from, clean$17(row.jdeArticle), entry);
-			if (type === "S") addIndex(index.substitutions, clean$17(row.reference), entry);
+			addIndex(index.from, clean$18(row.jdeArticle), entry);
+			if (type === "S") addIndex(index.substitutions, clean$18(row.reference), entry);
 			if (type === "GN") {
-				addIndex(index.membership, clean$17(row.reference), entry);
-				addIndex(index.groups, key$5(clean$17(row.shortArticle), clean$17(row.jdeArticle)), entry);
+				addIndex(index.membership, clean$18(row.reference), entry);
+				addIndex(index.groups, key$5(clean$18(row.shortArticle), clean$18(row.jdeArticle)), entry);
 			}
 		}
 	});
@@ -40018,8 +40018,8 @@ function indexFor(catalog) {
 	return index;
 }
 var identity$1 = (item) => ({
-	jdeArticle: clean$17(item.jdeArticle),
-	shortArticle: clean$17(item.shortArticle)
+	jdeArticle: clean$18(item.jdeArticle),
+	shortArticle: clean$18(item.shortArticle)
 });
 var routeLabel$1 = (path) => {
 	const types = path.map((step) => step.type).filter((type, i, all) => type !== all[i - 1]);
@@ -40040,7 +40040,7 @@ var statusText = {
 	incomplete: "Relaciones pendientes de aclarar"
 };
 function resolveArticleReference(reference, context = {}, orderRows = null) {
-	const catalog = context.referenceCatalog, supplier = clean$17(context.referenceSupplierCode), company = clean$17(context.referenceCompanyCode), code = clean$17(reference);
+	const catalog = context.referenceCatalog, supplier = clean$18(context.referenceSupplierCode), company = clean$18(context.referenceCompanyCode), code = clean$18(reference);
 	const evidence = /* @__PURE__ */ new Map(), issues = [], result = (status, candidates = [], extra = {}) => ({
 		status,
 		label: statusText[status],
@@ -40061,7 +40061,7 @@ function resolveArticleReference(reference, context = {}, orderRows = null) {
 		values: { ...entry.row }
 	});
 	const allowed = (entry) => {
-		const row = entry.row, provider = clean$17(row.supplierCode);
+		const row = entry.row, provider = clean$18(row.supplierCode);
 		if (row.referenceType === "GN" ? provider && provider !== supplier : provider !== supplier) return false;
 		remember(entry);
 		entry.issue ??= jdeReferenceIdentityIssue(row, catalog);
@@ -40077,7 +40077,7 @@ function resolveArticleReference(reference, context = {}, orderRows = null) {
 	const inCompany = (item) => jdeArticleClassification(catalog, item).companyCode === company;
 	const base = (entry) => lookupJdeArticleByShort(catalog, entry.row.shortArticle);
 	const step = (entry, from, to, extra = {}) => ({
-		type: clean$17(entry.row.referenceType),
+		type: clean$18(entry.row.referenceType),
 		from,
 		to,
 		row: entry.rowNumber,
@@ -40110,7 +40110,7 @@ function resolveArticleReference(reference, context = {}, orderRows = null) {
 	const expiredAnchors = [];
 	const linkedCompanies = /* @__PURE__ */ new Map();
 	for (const entry of anchors) {
-		const expiry = clean$17(entry.row.expiryDate);
+		const expiry = clean$18(entry.row.expiryDate);
 		const expiryDay = referenceDate(expiry);
 		if (expiry && !expiryDay) {
 			remember(entry);
@@ -40135,7 +40135,7 @@ function resolveArticleReference(reference, context = {}, orderRows = null) {
 			otherCompany = true;
 			const code = jdeArticleClassification(catalog, item).companyCode;
 			if (code) {
-				const label = context.referenceCompanies?.find((row) => clean$17(row.jdeCode || row.companyCode || confirmedCompanies[row.label]) === code)?.label || Object.keys(confirmedCompanies).find((label) => confirmedCompanies[label] === code);
+				const label = context.referenceCompanies?.find((row) => clean$18(row.jdeCode || row.companyCode || confirmedCompanies[row.label]) === code)?.label || Object.keys(confirmedCompanies).find((label) => confirmedCompanies[label] === code);
 				linkedCompanies.set(code, {
 					code,
 					label: label || `Compañía JDE ${code}`
@@ -40149,8 +40149,8 @@ function resolveArticleReference(reference, context = {}, orderRows = null) {
 		const candidates = [];
 		for (const item of items) for (const source of orderRows) {
 			if (source.orderSupplierCode && orderProviderCode(source.orderSupplierCode) !== orderProviderCode(supplier)) continue;
-			if (clean$17(source.jdeArticle || source.article) !== item.jdeArticle) continue;
-			if (source.shortArticle && clean$17(source.shortArticle) !== item.shortArticle) continue;
+			if (clean$18(source.jdeArticle || source.article) !== item.jdeArticle) continue;
+			if (source.shortArticle && clean$18(source.shortArticle) !== item.shortArticle) continue;
 			if (!source.shortArticle && lookupJdeArticles(catalog, item.jdeArticle).length > 1) {
 				issues.push({ reason: `La orden no identifica el número corto de ${item.jdeArticle}.` });
 				continue;
@@ -40191,19 +40191,19 @@ function resolveArticleReference(reference, context = {}, orderRows = null) {
 				shortArticle: ""
 			}, path);
 		};
-		for (const entry of from) if (entry.row.referenceType === "S" && (!node.shortArticle || clean$17(entry.row.shortArticle) === node.shortArticle) && allowed(entry)) {
-			const target = clean$17(entry.row.reference);
+		for (const entry of from) if (entry.row.referenceType === "S" && (!node.shortArticle || clean$18(entry.row.shortArticle) === node.shortArticle) && allowed(entry)) {
+			const target = clean$18(entry.row.reference);
 			destinations(target, [...node.path, step(entry, node.jdeArticle, target)]);
 		}
-		const groups = [...index.membership.get(node.jdeArticle) || [], ...from.filter((entry) => entry.row.referenceType === "GN" && (!node.shortArticle || clean$17(entry.row.shortArticle) === node.shortArticle))];
+		const groups = [...index.membership.get(node.jdeArticle) || [], ...from.filter((entry) => entry.row.referenceType === "GN" && (!node.shortArticle || clean$18(entry.row.shortArticle) === node.shortArticle))];
 		const handled = /* @__PURE__ */ new Set();
 		for (const membership of groups) {
 			if (!allowed(membership)) continue;
-			const leader = base(membership), groupKey = key$5(clean$17(membership.row.shortArticle), clean$17(membership.row.jdeArticle));
+			const leader = base(membership), groupKey = key$5(clean$18(membership.row.shortArticle), clean$18(membership.row.jdeArticle));
 			if (!leader || !inCompany(leader) || handled.has(groupKey)) continue;
 			handled.add(groupKey);
 			for (const member of index.groups.get(groupKey) || []) if (allowed(member)) {
-				const target = clean$17(member.row.reference);
+				const target = clean$18(member.row.reference);
 				destinations(target, [...node.path, step(member, node.jdeArticle, target, {
 					group: leader.jdeArticle,
 					membershipRow: membership.rowNumber
@@ -40273,12 +40273,12 @@ function referenceManifest(state, exp, invoices, sourceRows = [], orderRelations
 		supplier: context.referenceSupplierCode,
 		company: context.referenceCompanyCode,
 		rows: (invoices || []).flatMap((invoice) => (invoice.lines || []).map((line, index) => {
-			const relation = orderRelations.find((row) => row.company === exp.company && row.supplier === exp.supplier && clean$17(row.supplierOrder) === clean$17(line.supplierOrder));
+			const relation = orderRelations.find((row) => row.company === exp.company && row.supplier === exp.supplier && clean$18(row.supplierOrder) === clean$18(line.supplierOrder));
 			const order = line.order || relation?.order, orderType = line.orderType || relation?.orderType;
 			const resolution = resolveArticleReference(line.article, {
 				...context,
 				referenceDate: invoice.date || invoice.documentDate || ""
-			}, sourceRows.filter((row) => (!row.company || row.company === exp.company) && (!row.supplier || row.supplier === exp.supplier) && clean$17(row.order) === clean$17(order) && row.orderType && row.orderLine && (!orderType || clean$17(row.orderType) === clean$17(orderType)) && (!line.orderLine || clean$17(row.orderLine) === clean$17(line.orderLine))));
+			}, sourceRows.filter((row) => (!row.company || row.company === exp.company) && (!row.supplier || row.supplier === exp.supplier) && clean$18(row.order) === clean$18(order) && row.orderType && row.orderLine && (!orderType || clean$18(row.orderType) === clean$18(orderType)) && (!line.orderLine || clean$18(row.orderLine) === clean$18(line.orderLine))));
 			const native = resolution.status === "matched" ? lookupJdeArticleByShort(context.referenceCatalog, resolution.candidates[0].shortArticle) : null;
 			return {
 				invoiceId: invoice.id || invoice.invoiceId,
@@ -40463,8 +40463,8 @@ function resolveExpedienteId(state, id) {
 }
 //#endregion
 //#region src/modules/compras/reviewFindings.js
-var clean$16 = (value) => String(value ?? "").trim();
-var ref = (row) => clean$16(row.crossReferenceVN || row.referenceVN);
+var clean$17 = (value) => String(value ?? "").trim();
+var ref = (row) => clean$17(row.crossReferenceVN || row.referenceVN);
 function articleMasterFieldMessage(source, field) {
 	return source?.masterLookup?.status === "found" ? `El maestro de artículos no cuenta con ${field} para este artículo. Actualiza el dato en JDE.` : `No se pudo verificar ${field} en el maestro de artículos. Revisa el registro en JDE.`;
 }
@@ -40487,7 +40487,7 @@ function articleCatalogFinding(source) {
 		label: "Artículo duplicado en catálogo",
 		message: `El código JDE ${code} tiene más de un registro en el catálogo de ${scope}. Corrige el catálogo antes de continuar.`
 	};
-	const missing = [!clean$16(source.brand) && "marca", !clean$16(source.unit) && "unidad"].filter(Boolean);
+	const missing = [!clean$17(source.brand) && "marca", !clean$17(source.unit) && "unidad"].filter(Boolean);
 	return {
 		label: missing.length === 2 ? "Faltan marca y unidad en catálogo" : `Falta ${missing[0]} en catálogo`,
 		message: `El artículo ${code} tiene ${missing.join(" y ")} pendiente en el catálogo JDE. Completa esos datos en el catálogo y vuelve a cotejar; no se toman del Excel de órdenes.`
@@ -40496,9 +40496,9 @@ function articleCatalogFinding(source) {
 function purchaseCandidates(line, rows, context = {}, invoiceLines = []) {
 	const scoped = (rows || []).filter((row) => (!row.company || row.company === context.company) && (!row.supplier || row.supplier === context.supplier));
 	const relation = (context.orderRelations || []).find((item) => item.supplierOrder === line.supplierOrder && (!item.company || item.company === context.company) && (!item.supplier || item.supplier === context.supplier));
-	const order = clean$16(line.order || relation?.order), type = clean$16(line.orderType || relation?.orderType);
-	const quantity = invoiceLines.filter((item) => clean$16(item.article) === clean$16(line.article) && clean$16(item.order) === clean$16(line.order) && clean$16(item.orderType) === clean$16(line.orderType)).reduce((sum, item) => sum + Number(item.quantity || 0), 0) || Number(line.quantity);
-	const candidates = scoped.filter((row) => order ? clean$16(row.order) === order && (!type || row.orderType === type) && (ref(row) === clean$16(line.article) || Number(row.quantity) === quantity) : ref(row) && ref(row) === clean$16(line.article));
+	const order = clean$17(line.order || relation?.order), type = clean$17(line.orderType || relation?.orderType);
+	const quantity = invoiceLines.filter((item) => clean$17(item.article) === clean$17(line.article) && clean$17(item.order) === clean$17(line.order) && clean$17(item.orderType) === clean$17(line.orderType)).reduce((sum, item) => sum + Number(item.quantity || 0), 0) || Number(line.quantity);
+	const candidates = scoped.filter((row) => order ? clean$17(row.order) === order && (!type || row.orderType === type) && (ref(row) === clean$17(line.article) || Number(row.quantity) === quantity) : ref(row) && ref(row) === clean$17(line.article));
 	return [...new Map(candidates.map((row) => [JSON.stringify([
 		row.orderType,
 		row.order,
@@ -40512,7 +40512,7 @@ function purchaseCandidates(line, rows, context = {}, invoiceLines = []) {
 		referenceVN: ref(row),
 		quantity: row.quantity,
 		unitCost: row.unitCost,
-		reason: ref(row) === clean$16(line.article) ? "Referencia exacta; confirma orden y línea en la factura" : "Cantidad coincidente en la misma orden; revisa referencia/sustituto en JDE",
+		reason: ref(row) === clean$17(line.article) ? "Referencia exacta; confirma orden y línea en la factura" : "Cantidad coincidente en la misma orden; revisa referencia/sustituto en JDE",
 		confirmed: false
 	}));
 }
@@ -40632,7 +40632,7 @@ function translationFieldIssues(rows, context, format) {
 }
 //#endregion
 //#region src/modules/administracion/articleMaster.js
-var clean$15 = (value) => String(value ?? "").trim();
+var clean$16 = (value) => String(value ?? "").trim();
 function validateArticleMaster(catalog, { owned = false } = {}) {
 	if (!catalog || catalog.schemaVersion !== "1") throw new Error("El maestro de artículos no tiene el formato esperado.");
 	if (catalog.jdeSource) validateJdeArticleSource(catalog.jdeSource);
@@ -40646,7 +40646,7 @@ function validateArticleMaster(catalog, { owned = false } = {}) {
 }
 function articleMasterReviewItems(state, exp, rows = []) {
 	if (!state.articleMaster?.jdeSource) return [];
-	return [...new Set(rows.map((row) => clean$15(row.jdeArticle || row.article)))].flatMap((code) => lookupJdeArticles(state.articleMaster, code)).map((item) => ({
+	return [...new Set(rows.map((row) => clean$16(row.jdeArticle || row.article)))].flatMap((code) => lookupJdeArticles(state.articleMaster, code)).map((item) => ({
 		...item,
 		references: void 0,
 		classification: jdeArticleClassification(state.articleMaster, item)
@@ -40654,12 +40654,12 @@ function articleMasterReviewItems(state, exp, rows = []) {
 }
 function withArticleMaster(rows, state, exp, { includeSecondDescription = false } = {}) {
 	return rows.map((row) => {
-		const found = row.shortArticle ? [lookupJdeArticleByShort(state.articleMaster, row.shortArticle)].filter((item) => item && clean$15(item.jdeArticle) === clean$15(row.jdeArticle || row.article)) : lookupJdeArticles(state.articleMaster, row.jdeArticle || row.article);
+		const found = row.shortArticle ? [lookupJdeArticleByShort(state.articleMaster, row.shortArticle)].filter((item) => item && clean$16(item.jdeArticle) === clean$16(row.jdeArticle || row.article)) : lookupJdeArticles(state.articleMaster, row.jdeArticle || row.article);
 		const masterLookup = {
 			status: !state.articleMaster?.jdeSource ? "catalog-missing" : found.length > 1 ? "article-ambiguous" : found.length === 1 ? "found" : "article-missing",
 			company: exp?.company || "",
 			supplier: exp?.supplier || "",
-			jdeArticle: clean$15(row.jdeArticle || row.article)
+			jdeArticle: clean$16(row.jdeArticle || row.article)
 		};
 		if (found.length !== 1) return {
 			...row,
@@ -40675,7 +40675,7 @@ function withArticleMaster(rows, state, exp, { includeSecondDescription = false 
 		return {
 			...row,
 			...item.shortArticle ? { shortArticle: item.shortArticle } : {},
-			unit: clean$15(item.unit),
+			unit: clean$16(item.unit),
 			brand: explicitMasterBrand(item),
 			masterDescription: item.description || "",
 			...includeSecondDescription && { masterDescription2: item.description2 || "" },
@@ -40705,7 +40705,7 @@ function reduceArticleMaster(state, action) {
 }
 //#endregion
 //#region src/modules/compras/supplierOcr.js
-var clean$14 = (value) => String(value ?? "").trim();
+var clean$15 = (value) => String(value ?? "").trim();
 var DEMO_SUPPLIER_OCR_STRUCTURES = [{
 	id: "atlas-demo-v1",
 	supplier: "Proveedor Atlas",
@@ -40818,7 +40818,7 @@ function supplierOcrStructure(supplier, structures = DEMO_SUPPLIER_OCR_STRUCTURE
 	brand: "Delta"
 }));
 function mapSupplierOcrSample(supplier, file) {
-	if (!clean$14(supplier)) throw new Error("Selecciona el proveedor antes de procesar la muestra OCR.");
+	if (!clean$15(supplier)) throw new Error("Selecciona el proveedor antes de procesar la muestra OCR.");
 	const profile = supplierOcrStructure(supplier);
 	if (!profile.configured) throw new Error("Este proveedor no tiene una estructura OCR de muestra. Usa Formulario o Excel.");
 	const raw = file?.ocrRaw;
@@ -40835,7 +40835,7 @@ function mapSupplierOcrSample(supplier, file) {
 		const mapped = Object.fromEntries(Object.entries(profile.columns).map(([key, column]) => [key, record[column] ?? ""]));
 		return {
 			...mapped,
-			id: clean$14(mapped.id) || String(index + 1).padStart(3, "0"),
+			id: clean$15(mapped.id) || String(index + 1).padStart(3, "0"),
 			reviewed: false,
 			ocrProfileId: profile.id
 		};
@@ -40846,17 +40846,17 @@ function mapSupplierOcrSample(supplier, file) {
 	return {
 		supplier,
 		profileId: profile.id,
-		number: clean$14(header[profile.number]),
-		currency: clean$14(header[profile.currency]),
+		number: clean$15(header[profile.number]),
+		currency: clean$15(header[profile.currency]),
 		lines,
 		charges
 	};
 }
 //#endregion
 //#region src/modules/compras/sessionReview.js
-var clean$13 = (value) => String(value ?? "").trim();
-var validUnitCost = (value) => clean$13(value) !== "" && Number.isFinite(Number(value)) && Number(value) >= 0;
-var normalized = (value) => clean$13(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+var clean$14 = (value) => String(value ?? "").trim();
+var validUnitCost = (value) => clean$14(value) !== "" && Number.isFinite(Number(value)) && Number(value) >= 0;
+var normalized = (value) => clean$14(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 var PURCHASE_REVIEW_POLICY = "native-jde-line-attributes-v6";
 var TRANSPORT_OPTIONS = [
 	"Aéreo",
@@ -40905,7 +40905,7 @@ var CAPTURE_ORDER_TYPES = [
 	"0S"
 ];
 function findOrderRelation(relations, { company, supplier, supplierOrder }) {
-	return (relations || []).find((row) => row.company === company && row.supplier === supplier && clean$13(row.supplierOrder) === clean$13(supplierOrder)) || null;
+	return (relations || []).find((row) => row.company === company && row.supplier === supplier && clean$14(row.supplierOrder) === clean$14(supplierOrder)) || null;
 }
 function orderRelationsFor(state, exp) {
 	const unique = /* @__PURE__ */ new Map();
@@ -40913,8 +40913,8 @@ function orderRelationsFor(state, exp) {
 	return [...unique.values()];
 }
 var sharedOrderMatchKey = (article, order, currency) => JSON.stringify([
-	clean$13(article),
-	clean$13(order),
+	clean$14(article),
+	clean$14(order),
 	pedidoCurrency(currency)
 ]);
 var scopedOrderRows = /* @__PURE__ */ new WeakMap();
@@ -40935,8 +40935,8 @@ function orderRowsFor(rows, { company = "", supplier = "" }) {
 	};
 	for (const row of rows) {
 		if (row.company && company && row.company !== company || row.supplier && supplier && row.supplier !== supplier) continue;
-		add(orders, clean$13(row.order), row);
-		add(references, clean$13(row.crossReferenceVN || row.referenceVN), row);
+		add(orders, clean$14(row.order), row);
+		add(references, clean$14(row.crossReferenceVN || row.referenceVN), row);
 		if (row.supabaseOrderVersion) for (const article of row.supabaseReferences || []) add(sharedMatches, sharedOrderMatchKey(article, row.order, row.orderCurrency), row);
 	}
 	const index = {
@@ -40952,18 +40952,18 @@ function exactJdeMatch(line, rows, context = {}) {
 		...context,
 		supplierOrder: line.supplierOrder
 	});
-	const order = clean$13(line.order || relation?.order);
-	const orderType = clean$13(line.orderType || relation?.orderType);
+	const order = clean$14(line.order || relation?.order);
+	const orderType = clean$14(line.orderType || relation?.orderType);
 	const scope = context.captureOnly ? null : orderRowsFor(rows, context);
-	const orderLine = clean$13(line.orderLine);
-	const inOrder = (row) => (!context.requireMaster || row.orderType && row.orderLine) && (!orderType || !row.orderType || clean$13(row.orderType) === orderType) && (!line.orderLine || !row.orderLine || clean$13(row.orderLine) === orderLine);
-	const referenceCandidates = scope?.references.get(clean$13(line.article)) || [];
-	const article = clean$13(line.article), matchKey = sharedOrderMatchKey(article, order, context.invoiceCurrency);
+	const orderLine = clean$14(line.orderLine);
+	const inOrder = (row) => (!context.requireMaster || row.orderType && row.orderLine) && (!orderType || !row.orderType || clean$14(row.orderType) === orderType) && (!line.orderLine || !row.orderLine || clean$14(row.orderLine) === orderLine);
+	const referenceCandidates = scope?.references.get(clean$14(line.article)) || [];
+	const article = clean$14(line.article), matchKey = sharedOrderMatchKey(article, order, context.invoiceCurrency);
 	const orderCandidates = scope?.orders.get(order) || [];
 	const registered = scope?.sharedMatches.get(matchKey)?.find((row) => inOrder(row) && row.supabaseReferences.includes(article));
 	const proposed = context.sharedOrderMatches?.get(matchKey);
 	const shared = !context.captureOnly && (registered || proposed && !orderCandidates.some(inOrder) && proposed);
-	if (shared && (!orderType || orderType === shared.orderType) && (!clean$13(line.orderLine) || clean$13(line.orderLine) === shared.orderLine)) {
+	if (shared && (!orderType || orderType === shared.orderType) && (!clean$14(line.orderLine) || clean$14(line.orderLine) === shared.orderLine)) {
 		const { via, path, expiryDay } = registered?.supabaseReferenceResolutions?.find((item) => item.article === article) || shared.referenceResolution || {
 			via: "VN",
 			path: [{
@@ -41041,7 +41041,7 @@ function reviewInvoice(invoice, rows, context = {}) {
 	const requireDescription = !context.captureOnly && (context.requireDescription ?? translationFormatFor().headers.includes("DESCRIPCION"));
 	const { matches, totals, counts } = matchedInvoiceQuantities(sourceRows, rows, context);
 	const documentErrors = [];
-	if (!clean$13(invoice?.number)) documentErrors.push({
+	if (!clean$14(invoice?.number)) documentErrors.push({
 		type: "Número de documento",
 		field: "number",
 		message: "Completa el número de factura."
@@ -41052,7 +41052,7 @@ function reviewInvoice(invoice, rows, context = {}) {
 		message: `El documento ${invoice.documentType} no corresponde a una factura comercial.`
 	});
 	const result = sourceRows.map((line, index) => {
-		const match = matches[index], source = match.source, description = clean$13(source?.masterDescription) || clean$13(line.description);
+		const match = matches[index], source = match.source, description = clean$14(source?.masterDescription) || clean$14(line.description);
 		const errors = [...documentErrors], warnings = [], differences = [];
 		const attributes = resolvedLineAttributes(context, invoice, line, source, index);
 		const add = (type, field, message, label) => errors.push({
@@ -41072,7 +41072,7 @@ function reviewInvoice(invoice, rows, context = {}) {
 			order: match.order,
 			orderLine: match.orderLine || line.orderLine
 		};
-		const missing = requiredFields.filter(([key]) => !clean$13(resolved[key])).map(([, label]) => label);
+		const missing = requiredFields.filter(([key]) => !clean$14(resolved[key])).map(([, label]) => label);
 		const missingDescription = requireDescription && !description;
 		if (missingDescription) missing.push("descripción en español");
 		if (!context.captureOnly && !match.orderType && (context.requireMaster || match.candidates.some((row) => row.orderType))) missing.push("tipo de orden");
@@ -41085,20 +41085,20 @@ function reviewInvoice(invoice, rows, context = {}) {
 		if (!validInvoicePrice) add("FOB", "unitCost", context.captureOnly ? "Completa el precio unitario de la factura, igual o mayor que cero." : "Completa un FOB unitario válido, igual o mayor que cero.");
 		if (!context.captureOnly && line.orderType && !CAPTURE_ORDER_TYPES.includes(line.orderType)) add("Tipo de documento", "orderType", "Selecciona el tipo de orden exacto: OC, OP, OS o 0S.");
 		if (!context.captureOnly && line.supplierOrder && !line.order && !match.relation) add("Relación OC / OP", "supplierOrder", "Relaciona la OC del proveedor con la orden de esta compañía.");
-		if (!context.captureOnly && line.order && match.relation && clean$13(line.order) !== clean$13(match.relation.order)) add("Relación OC / OP", "order", "La orden asignada difiere de la equivalencia registrada. Revisa la relación.");
+		if (!context.captureOnly && line.order && match.relation && clean$14(line.order) !== clean$14(match.relation.order)) add("Relación OC / OP", "order", "La orden asignada difiere de la equivalencia registrada. Revisa la relación.");
 		if (!context.captureOnly && rows?.length && match.order && line.article) {
 			if (match.resolution && !source) {
 				const finding = referenceFinding(match.resolution);
 				add(finding.type, finding.field, finding.message, finding.label);
 			} else if (match.ambiguous) add("Código JDE / referencia VN", "article", "Hay varias coincidencias. Completa el tipo y la línea de orden para identificar una sola.");
-			else if (!source) if (context.requireMaster && match.referenceCandidates.some((row) => clean$13(row.order) === match.order && (!clean$13(row.orderType) || !clean$13(row.orderLine)))) add("Maestro JDE", "master", "Completa el tipo y la línea de orden en la exportación JDE antes de validar OP, OS o 0S.");
-			else if (match.referenceCandidates.some((row) => clean$13(row.order) === match.order && row.orderType && clean$13(row.orderType) !== match.orderType)) add("Tipo de documento", "orderType", "El tipo de orden no coincide con JDE. OP, OS y 0S son distintos.");
-			else if (match.referenceCandidates.some((row) => clean$13(row.order) !== match.order)) add("Número de documento", "order", "El número de orden no coincide con JDE para este artículo y proveedor.");
+			else if (!source) if (context.requireMaster && match.referenceCandidates.some((row) => clean$14(row.order) === match.order && (!clean$14(row.orderType) || !clean$14(row.orderLine)))) add("Maestro JDE", "master", "Completa el tipo y la línea de orden en la exportación JDE antes de validar OP, OS o 0S.");
+			else if (match.referenceCandidates.some((row) => clean$14(row.order) === match.order && row.orderType && clean$14(row.orderType) !== match.orderType)) add("Tipo de documento", "orderType", "El tipo de orden no coincide con JDE. OP, OS y 0S son distintos.");
+			else if (match.referenceCandidates.some((row) => clean$14(row.order) !== match.order)) add("Número de documento", "order", "El número de orden no coincide con JDE para este artículo y proveedor.");
 			else add("Código JDE / referencia VN", "article", match.candidates.length ? "El número de parte no coincide exactamente con la referencia VN del proveedor. Corrige JDE y vuelve a cargar su exportación." : "No hay una línea de esta orden, compañía y proveedor en la exportación JDE seleccionada.");
 		}
 		if (source && !context.captureOnly) {
 			const sharedSubstitution = match.resolution?.via === "S" && (source.supabaseOrderVersion || source.orderVersion);
-			if (context.requireVN !== false && !isPedidoLine(source) && !sharedSubstitution && !clean$13(source.crossReferenceVN || source.referenceVN)) add("Código JDE / referencia VN", "article", "La exportación no incluye referencia VN. Completa el maestro JDE y vuelve a cargarlo.");
+			if (context.requireVN !== false && !isPedidoLine(source) && !sharedSubstitution && !clean$14(source.crossReferenceVN || source.referenceVN)) add("Código JDE / referencia VN", "article", "La exportación no incluye referencia VN. Completa el maestro JDE y vuelve a cargarlo.");
 			const invoiceQuantity = totals.get(source);
 			if (invoiceQuantity !== Number(source.quantity)) differences.push({
 				type: "Cantidad",
@@ -41113,7 +41113,7 @@ function reviewInvoice(invoice, rows, context = {}) {
 				field: "unitCost",
 				message: `El precio unitario de la factura es ${line.unitCost} y el de JDE es ${source.unitCost}. Diferencia informativa.`
 			});
-			const masterUnit = attributes.masterUnit, invoiceUnit = clean$13(line.invoiceUnit);
+			const masterUnit = attributes.masterUnit, invoiceUnit = clean$14(line.invoiceUnit);
 			if (invoiceUnit && masterUnit && invoiceUnit !== masterUnit) warnings.push(`Unidad factura: ${invoiceUnit}; maestro JDE: ${masterUnit}. Diferencia informativa; no convierte cantidades.`);
 			if (context.requireMaster && source.masterLookup && source.masterLookup.status !== "found") {
 				const finding = articleCatalogFinding(source);
@@ -41168,13 +41168,13 @@ function reviewInvoice(invoice, rows, context = {}) {
 var reviewLineKey = (line, index) => line.reviewKey || `${line.id || "linea"}:${index + 1}`;
 //#endregion
 //#region src/modules/compras/orderCoverage.js
-var clean$12 = (value) => String(value ?? "").trim();
+var clean$13 = (value) => String(value ?? "").trim();
 var orderLineKey = (exp, row) => JSON.stringify([
 	row.company || exp?.company,
 	row.supplier || exp?.supplier,
-	clean$12(row.orderType),
-	clean$12(row.order),
-	clean$12(row.orderLine)
+	clean$13(row.orderType),
+	clean$13(row.order),
+	clean$13(row.orderLine)
 ]);
 function orderSourcesByLine(state, exp) {
 	const byLine = /* @__PURE__ */ new Map();
@@ -41289,7 +41289,7 @@ function orderChangePreview(state, exp, incoming) {
 }
 //#endregion
 //#region src/modules/compras/orderApplications.js
-var clean$11 = (value) => String(value ?? "").trim();
+var clean$12 = (value) => String(value ?? "").trim();
 var sourceId = (exp, row, state) => (state?.comprasOrderSources || []).find((item) => orderLineKey(exp, item) === orderLineKey(exp, row))?.id || orderLineKey(exp, row);
 var sameInvoice = (application, exp, invoice) => application.expedienteId === exp.id && application.invoiceId === invoice.id;
 var active$2 = (application) => application.status === "active";
@@ -41328,7 +41328,7 @@ function registerOrderSources(state, exp, rows, { documentId, documentVersion, r
 			"OP",
 			"OS",
 			"0S"
-		].includes(row.orderType) || !clean$11(row.orderLine) || !isPedidoLine(row) && !sharedSubstitution && !clean$11(row.crossReferenceVN || row.referenceVN)) continue;
+		].includes(row.orderType) || !clean$12(row.orderLine) || !isPedidoLine(row) && !sharedSubstitution && !clean$12(row.crossReferenceVN || row.referenceVN)) continue;
 		const key = orderLineKey(exp, row), id = previousByLine.get(key)?.[0]?.id || key;
 		const index = positions.get(id), previous = sources[index];
 		if (seen.has(id)) throw new Error("La exportación repite la misma orden y línea JDE. Revisa la fuente antes de cargar.");
@@ -41465,7 +41465,7 @@ function applyInvoiceToOrders(state, exp, invoice, sourceVersion, context, actio
 		const id = JSON.stringify([
 			exp.id,
 			invoice.id,
-			clean$11(line.id || index + 1)
+			clean$12(line.id || index + 1)
 		]);
 		if (touched.has(id)) throw new Error("Dos filas comparten la misma identidad de aplicación. Corrige las claves de línea.");
 		touched.add(id);
@@ -43147,11 +43147,11 @@ function reservePurchaseInvoices(plan, value) {
 }
 //#endregion
 //#region src/modules/compras/purchasePaymentRequirements.js
-var clean$10 = (value) => String(value ?? "").trim();
+var clean$11 = (value) => String(value ?? "").trim();
 function orderLabels(lines = []) {
 	return [...new Set(lines.flatMap((line) => {
-		const order = clean$10(line.resolvedOrder || line.order).toUpperCase();
-		const type = clean$10(line.resolvedOrderType || line.orderType).toUpperCase();
+		const order = clean$11(line.resolvedOrder || line.order).toUpperCase();
+		const type = clean$11(line.resolvedOrderType || line.orderType).toUpperCase();
 		if (!order) return [];
 		const match = /^(OP|0S|OS)[ -]+(.+)$/.exec(order);
 		if (match) return [match[1] + " " + match[2].trim()];
@@ -43165,7 +43165,7 @@ function invoicePaymentReference(exp, invoice) {
 	return {
 		expedienteId: exp?.id || "",
 		oc: orderLabels(reviewed?.length ? reviewed : invoice?.lines),
-		oi: clean$10(exp?.importaciones?.oiNumber)
+		oi: clean$11(exp?.importaciones?.oiNumber)
 	};
 }
 function recordedInvoiceReference(state, source) {
@@ -43211,7 +43211,7 @@ function purchasePaymentRequirements(state, exp, { advance, orders = [] } = {}) 
 	const reference = {
 		expedienteId: exp.id,
 		oc: advance ? validOrders.map((order) => order.type + " " + order.number) : [...new Set(invoices.flatMap((item) => item.oc))],
-		oi: clean$10(exp.importaciones?.oiNumber),
+		oi: clean$11(exp.importaciones?.oiNumber),
 		invoices
 	};
 	const missing = missingPaymentReferences(condition?.requirements, reference);
@@ -43315,10 +43315,10 @@ var paidOf = (row) => row.paidCents ?? toCents(row.paid || 0);
 var cancelledOf = (row) => row.cancelledCents ?? toCents(row.cancelled || 0);
 var active$1 = (row) => amountOf(row) > paidOf(row) + cancelledOf(row);
 function pendingInvoiceRequest(payment) {
-	return !payment.statementId && !payment.proformaReferences?.length && !payment.revolvingException && !payment.disbursements?.length && (!payment.jde?.status || payment.jde.status === "pendiente") && payment.applications.every((row) => !paidOf(row) && !cancelledOf(row));
+	return !payment.statementId && !payment.proformaReferences?.length && !payment.revolvingException && !payment.disbursements?.length && (!payment.jde?.status || payment.jde.status === "pendiente") && (payment.applications || []).every((row) => !paidOf(row) && !cancelledOf(row));
 }
 function mayPauseInvoicePayment(state, payment) {
-	return hasGetPayId(payment) && pendingInvoiceRequest(payment) && (Boolean(servicePaymentForCorrection(state, payment)) || payment.applications.some((row) => active$1(row) && state.expedientes.some((exp) => exp.compras?.invoices?.some((invoice) => invoiceFinancialObligations(state, exp, invoice).some((obligation) => obligation.id === row.obligationId)))));
+	return hasGetPayId(payment) && pendingInvoiceRequest(payment) && (Boolean(servicePaymentForCorrection(state, payment)) || payment.applications?.some((row) => active$1(row) && state.expedientes.some((exp) => exp.compras?.invoices?.some((invoice) => invoiceFinancialObligations(state, exp, invoice).some((obligation) => obligation.id === row.obligationId)))));
 }
 function getPayInvoiceEditMessage(payment) {
 	return `El seguimiento ${payment.id} está en GetPay (ID ${payment.getpay.reference}). Pide a Pagos que lo pause para editar la factura.`;
@@ -48082,7 +48082,7 @@ function tariffCellValue(cell) {
 	return cellRawValue(cell);
 }
 var MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-var clean$9 = (value) => String(value ?? "").trim();
+var clean$10 = (value) => String(value ?? "").trim();
 var header = (value) => normalizeImportHeader(value).replace(/[_.%]/g, "").replace(/\s+/g, "");
 var xmlAttribute = (tag, name) => tag.match(new RegExp(`\\b${name}=["']([^"']*)["']`))?.[1]?.replace(/&(?:amp|lt|gt|quot|apos);/g, (value) => ({
 	"&amp;": "&",
@@ -48196,7 +48196,7 @@ function fieldTariffAlias(value, { kind, hasCode = false } = {}) {
 	if (key === "DAI" && kind === "boletin") return "daiAmount";
 	if (key === "ISC" && kind === "boletin") return "iscAmount";
 	if (key === "DAI" && kind === "preliquidacion") return "daiRate";
-	return aliases[key] || clean$9(value);
+	return aliases[key] || clean$10(value);
 }
 function normalizeTariffRow(row, { kind, oiNumber = "" } = {}) {
 	const result = {}, hasCode = Object.keys(row).some((key) => ["CODIGO", "CODIGOPROVEEDOR"].includes(header(key)));
@@ -48207,10 +48207,10 @@ function normalizeTariffRow(row, { kind, oiNumber = "" } = {}) {
 		});
 		if (!key) continue;
 		const normalized = numericFields.has(key) ? numeric(value, label) : value;
-		if (Object.hasOwn(result, key) && result[key] !== normalized && clean$9(result[key]) && clean$9(normalized)) throw new Error(`Hay dos valores diferentes para ${label}.`);
+		if (Object.hasOwn(result, key) && result[key] !== normalized && clean$10(result[key]) && clean$10(normalized)) throw new Error(`Hay dos valores diferentes para ${label}.`);
 		if (!Object.hasOwn(result, key) || result[key] == null || result[key] === "") result[key] = normalized;
 	}
-	result.oi = clean$9(result.oi || oiNumber);
+	result.oi = clean$10(result.oi || oiNumber);
 	for (const key of [
 		"article",
 		"description",
@@ -48220,11 +48220,11 @@ function normalizeTariffRow(row, { kind, oiNumber = "" } = {}) {
 		"rule",
 		"proposedRule",
 		"preference"
-	]) if (Object.hasOwn(result, key)) result[key] = clean$9(result[key]);
-	if (!clean$9(row.oi ?? row.OI) && clean$9(oiNumber)) result.source = {
+	]) if (Object.hasOwn(result, key)) result[key] = clean$10(result[key]);
+	if (!clean$10(row.oi ?? row.OI) && clean$10(oiNumber)) result.source = {
 		...result.source,
 		oiReference: {
-			value: clean$9(oiNumber),
+			value: clean$10(oiNumber),
 			origin: "expediente"
 		}
 	};
@@ -48377,7 +48377,7 @@ function parseTariffWorksheet(sheet, { kind, oiNumber = "" } = {}) {
 			const values = rawRow(sheet, index, 41), get = (token) => beside(values, (key) => key.replace(/[:()$]/g, "").startsWith(token));
 			const taxes = {};
 			for (let r = index + 1; r < (starts[position + 1] || Math.min(sheet.rowCount + 1, index + 10)); r++) sheet.getRow(r).eachCell((cell, col) => {
-				const match = clean$9(tariffCellValue(cell)).match(/\b(DAI|ISC|IVA)\s*:?\s*([\d.,]+)\s*%/i);
+				const match = clean$10(tariffCellValue(cell)).match(/\b(DAI|ISC|IVA)\s*:?\s*([\d.,]+)\s*%/i);
 				if (match) taxes[match[1].toLowerCase()] = {
 					rate: Number(match[2].replace(",", ".")),
 					base: numeric(tariffCellValue(sheet.getRow(r + 1).getCell(col))),
@@ -48388,10 +48388,10 @@ function parseTariffWorksheet(sheet, { kind, oiNumber = "" } = {}) {
 				};
 			});
 			rows.push(normalizeTariffRow({
-				line: clean$9(values[1]),
-				sac: clean$9(get("SAC")),
+				line: clean$10(values[1]),
+				sac: clean$10(get("SAC")),
 				quantity: numeric(get("CANT")),
-				description: clean$9(get("ARTICULO")),
+				description: clean$10(get("ARTICULO")),
 				fob: numeric(get("FOB")),
 				cif: numeric(get("CIF")),
 				daiRate: taxes.dai?.rate ?? null,
@@ -48414,7 +48414,7 @@ function parseTariffWorksheet(sheet, { kind, oiNumber = "" } = {}) {
 		metadata.totals = {};
 		let usd = false;
 		sheet.eachRow((row) => {
-			const label = clean$9(tariffCellValue(row.getCell(1)));
+			const label = clean$10(tariffCellValue(row.getCell(1)));
 			if (/INFORME CONTABLE/i.test(label)) usd = true;
 			if (/CORDOBAS/i.test(label)) usd = false;
 			if (usd && /^(DAI|ISC|IVA|ALM|SPE|SSA)$/i.test(label)) metadata.totals[label.toUpperCase()] = {
@@ -48456,9 +48456,9 @@ function parseTariffWorksheet(sheet, { kind, oiNumber = "" } = {}) {
 	sheet.eachRow((row, index) => {
 		if (index === 1) return;
 		const item = Object.fromEntries(Object.entries(columns).filter(([, col]) => col).map(([key, col]) => [key, tariffCellValue(row.getCell(col))]));
-		const incompleteJdeArticle = jde && !clean$9(item.article) && (clean$9(item.jdeArticle) || clean$9(item.quantity) || clean$9(item.fob));
-		if (kind !== "boletin" && !clean$9(kind === "preliquidacion" ? item.sac : item.article) && !incompleteJdeArticle) {
-			if (sia || kind === "preliquidacion" && Object.values(item).some((value) => /^(total|totales)$/i.test(clean$9(value)))) addFooter(metadata, item, sheet, index, columns, { optionalAmounts: kind === "sia" });
+		const incompleteJdeArticle = jde && !clean$10(item.article) && (clean$10(item.jdeArticle) || clean$10(item.quantity) || clean$10(item.fob));
+		if (kind !== "boletin" && !clean$10(kind === "preliquidacion" ? item.sac : item.article) && !incompleteJdeArticle) {
+			if (sia || kind === "preliquidacion" && Object.values(item).some((value) => /^(total|totales)$/i.test(clean$10(value)))) addFooter(metadata, item, sheet, index, columns, { optionalAmounts: kind === "sia" });
 			return;
 		}
 		item.source = trace(sheet, index, Object.fromEntries(Object.entries(columns).filter(([, col]) => col)));
@@ -48588,13 +48588,13 @@ function normalizeAnnualSacRows(rows) {
 	const seen = /* @__PURE__ */ new Set();
 	return rows.map(({ sac: value, description: rawDescription, daiRate: rawRate, source }, index) => {
 		const label = `Fila ${source?.row ?? index + 2}`;
-		const digits = clean$9(value).replace(/[.\s]/g, "");
+		const digits = clean$10(value).replace(/[.\s]/g, "");
 		if (!/^\d{12}$/.test(digits)) throw new Error(`${label}. Ingresa los 12 dígitos de la partida SAC y conserva sus ceros iniciales.`);
-		const sac = historicalSac(digits), description = clean$9(rawDescription);
+		const sac = historicalSac(digits), description = clean$10(rawDescription);
 		if (seen.has(sac)) throw new Error(`${label}. La partida SAC ${sac} está duplicada.`);
 		if (!description || !["string", "number"].includes(typeof rawDescription)) throw new Error(`${label}. Ingresa la descripción.`);
 		const rateMessage = `${label}. Ingresa un DAI numérico no negativo.`;
-		const rateText = clean$9(rawRate).replace(/%$/, "").trim().replace(",", ".");
+		const rateText = clean$10(rawRate).replace(/%$/, "").trim().replace(",", ".");
 		if (typeof rawRate !== "number" && !/^[-+]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(rateText)) throw new Error(rateMessage);
 		const daiRate = Number(rateText);
 		if (!Number.isFinite(daiRate) || daiRate < 0) throw new Error(rateMessage);
@@ -48611,7 +48611,7 @@ function parseAnnualSacCatalog(sheet) {
 	const columns = {}, headerMessage = "La hoja anual debe tener tres columnas con encabezados Partida SAC, Descripción y DAI (%).";
 	sheet.getRow(1).eachCell((cell, index) => {
 		const value = tariffCellValue(cell);
-		if (!clean$9(value)) return;
+		if (!clean$10(value)) return;
 		const field = annualSacHeaders.get(header(value).replace(/[()]/g, ""));
 		if (!field || columns[field]) throw new Error(headerMessage);
 		columns[field] = index;
@@ -48622,7 +48622,7 @@ function parseAnnualSacCatalog(sheet) {
 		if (index === 1) return;
 		let hasValues = false;
 		row.eachCell((cell, column) => {
-			if (!clean$9(tariffCellValue(cell))) return;
+			if (!clean$10(tariffCellValue(cell))) return;
 			if (!usedColumns.has(column)) throw new Error(`Fila ${index}. La hoja anual solo admite las columnas Partida SAC, Descripción y DAI (%).`);
 			hasValues = true;
 		});
@@ -48648,13 +48648,13 @@ function parseTariffCatalog(book) {
 	if (!rulesSheet || !sacSheet) throw new Error("El maestro debe incluir REGLAS y SAC.");
 	const rules = [], sacRows = [];
 	rulesSheet.eachRow((row, index) => {
-		if (index > 1 && clean$9(tariffCellValue(row.getCell(1)))) rules.push({
+		if (index > 1 && clean$10(tariffCellValue(row.getCell(1)))) rules.push({
 			id: `ARAN-${index}`,
-			code: clean$9(tariffCellValue(row.getCell(1))),
-			description: clean$9(tariffCellValue(row.getCell(2))),
+			code: clean$10(tariffCellValue(row.getCell(1))),
+			description: clean$10(tariffCellValue(row.getCell(2))),
 			daiRate: numeric(tariffCellValue(row.getCell(5))),
 			iscRate: numeric(tariffCellValue(row.getCell(6))),
-			union: clean$9(tariffCellValue(row.getCell(7))),
+			union: clean$10(tariffCellValue(row.getCell(7))),
 			active: true,
 			source: trace(rulesSheet, index, {
 				code: 1,
@@ -48665,14 +48665,14 @@ function parseTariffCatalog(book) {
 		});
 	});
 	sacSheet.eachRow((row, index) => {
-		const sac = clean$9(tariffCellValue(row.getCell(1)));
+		const sac = clean$10(tariffCellValue(row.getCell(1)));
 		if (index > 1 && /^\d{4}\.\d{2}\.\d{2}\.\d{2}\.\d{2}$/.test(sac)) sacRows.push({
 			sac,
-			description: clean$9(tariffCellValue(row.getCell(2))),
+			description: clean$10(tariffCellValue(row.getCell(2))),
 			daiRate: numeric(tariffCellValue(row.getCell(4))),
 			iscRate: numeric(tariffCellValue(row.getCell(5))),
 			ivaRate: numeric(tariffCellValue(row.getCell(6))),
-			preferentialRates: Object.fromEntries(Array.from({ length: 11 }, (_, i) => [clean$9(tariffCellValue(sacSheet.getRow(1).getCell(i + 7))), tariffCellValue(row.getCell(i + 7))])),
+			preferentialRates: Object.fromEntries(Array.from({ length: 11 }, (_, i) => [clean$10(tariffCellValue(sacSheet.getRow(1).getCell(i + 7))), tariffCellValue(row.getCell(i + 7))])),
 			source: trace(sacSheet, index, {
 				sac: 1,
 				daiRate: 4,
@@ -111116,8 +111116,8 @@ function invalidateChangedTariffGroups(state, action) {
 }
 //#endregion
 //#region src/modules/transportista/requestDetails.js
-var clean$8 = (value) => String(value ?? "").trim();
-var key$2 = (value) => clean$8(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+var clean$9 = (value) => String(value ?? "").trim();
+var key$2 = (value) => clean$9(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 var requirements = [
 	"Flete internacional",
 	"Recolección",
@@ -111169,7 +111169,7 @@ var tinyVolumeFormat = new Intl.NumberFormat("es-NI", {
 });
 var active = (rows) => (rows || []).filter((row) => row.active !== false);
 function choiceRows(state, catalog) {
-	return active(state.catalogs?.[catalog]).filter((row) => clean$8(row.label));
+	return active(state.catalogs?.[catalog]).filter((row) => clean$9(row.label));
 }
 function transportChoices(state) {
 	return {
@@ -111200,7 +111200,7 @@ function importerOptions(state, supplier, company) {
 }
 function terminals(state, mode, country) {
 	if (mode === "Terrestre") return [];
-	const rows = mode === "Aéreo" ? [...choiceRows(state, "airports"), ...choiceRows(state, "ports").filter((row) => /aer|air/i.test(clean$8(row.type || row.mode || row.label)))] : choiceRows(state, "ports").filter((row) => !/aer|air/i.test(clean$8(row.type || row.mode || row.label)));
+	const rows = mode === "Aéreo" ? [...choiceRows(state, "airports"), ...choiceRows(state, "ports").filter((row) => /aer|air/i.test(clean$9(row.type || row.mode || row.label)))] : choiceRows(state, "ports").filter((row) => !/aer|air/i.test(clean$9(row.type || row.mode || row.label)));
 	return [...new Map(rows.filter((row) => !(row.country || row.origin) || !country || key$2(row.country || row.origin) === key$2(country)).map((row) => [row.label, row])).values()];
 }
 var emptyPack = () => ({
@@ -111269,7 +111269,7 @@ var money = (item) => item.currency + " " + Number(item.amount ?? item.total).to
 });
 var offerMoney = (offer) => offerTotals(offer).map(money).join(" · ");
 function normalizeDetails(state, raw) {
-	const details = Object.fromEntries(textFields.map((field) => [field, clean$8(raw[field])]));
+	const details = Object.fromEntries(textFields.map((field) => [field, clean$9(raw[field])]));
 	const choices = transportChoices(state);
 	for (const [field, rows] of [
 		["company", choiceRows(state, "companies")],
@@ -111284,10 +111284,10 @@ function normalizeDetails(state, raw) {
 	const { choices: importers, suggested } = importerOptions(state, supplier, details.company);
 	if (details.importer && !importers.includes(details.importer)) throw Error("Selecciona un importador disponible para la solicitud.");
 	details.importer ||= suggested;
-	if (clean$8(raw.catalogNote)) details.catalogNote = clean$8(raw.catalogNote);
+	if (clean$9(raw.catalogNote)) details.catalogNote = clean$9(raw.catalogNote);
 	details.supplierName = supplier?.label || "";
 	details.scope = details.mode !== "Terrestre" && details.scope === "terminal" ? "terminal" : "final";
-	details.packing = (Array.isArray(raw.packing) ? raw.packing : []).map((row) => Object.fromEntries(Object.keys(emptyPack()).map((field) => [field, clean$8(row[field])])));
+	details.packing = (Array.isArray(raw.packing) ? raw.packing : []).map((row) => Object.fromEntries(Object.keys(emptyPack()).map((field) => [field, clean$9(row[field])])));
 	details.requirements = Array.isArray(raw.requirements) ? requirements.filter((item) => raw.requirements.includes(item)) : [];
 	if (!differs(details)) details.volumeChoice = "";
 	return details;
@@ -111312,7 +111312,7 @@ function requestIssues(d) {
 		"cargoType",
 		"originCountry",
 		"destinationCountry"
-	]) if (!clean$8(d[field])) issues[field] = "Selecciona " + fieldLabel(field).toLowerCase() + ".";
+	]) if (!clean$9(d[field])) issues[field] = "Selecciona " + fieldLabel(field).toLowerCase() + ".";
 	if (!(Number(d.weight) > 0 && Number.isFinite(Number(d.weight)))) issues.weight = "Ingresa un peso mayor que cero.";
 	const rows = d.packing || [];
 	const count = (value) => Number.isInteger(Number(value)) && Number(value) > 0;
@@ -111326,11 +111326,11 @@ function requestIssues(d) {
 	if (d.declaredCbm !== "" && !(Number(d.declaredCbm) > 0 && Number.isFinite(Number(d.declaredCbm)))) issues.declaredCbm = "Ingresa un CBM mayor que cero.";
 	else if (differs(d) && !["calculated", "declared"].includes(d.volumeChoice)) issues.declaredCbm = "Confirma qué volumen se usará en el correo.";
 	if (d.mode && d.mode !== "Terrestre") {
-		if (!d.departure && !clean$8(d.originCity)) issues.departure = "Indica el punto o la ciudad de origen.";
-		if (!d.arrival && (d.scope === "terminal" || !clean$8(d.destinationCity))) issues.arrival = "Indica el punto de llegada o la ciudad final.";
+		if (!d.departure && !clean$9(d.originCity)) issues.departure = "Indica el punto o la ciudad de origen.";
+		if (!d.arrival && (d.scope === "terminal" || !clean$9(d.destinationCity))) issues.arrival = "Indica el punto de llegada o la ciudad final.";
 	} else if (d.mode === "Terrestre") {
-		if (!clean$8(d.originCity)) issues.originCity = "Indica la ciudad de origen.";
-		if (!clean$8(d.destinationCity)) issues.destinationCity = "Indica la ciudad final.";
+		if (!clean$9(d.originCity)) issues.originCity = "Indica la ciudad de origen.";
+		if (!clean$9(d.destinationCity)) issues.destinationCity = "Indica la ciudad final.";
 	}
 	return issues;
 }
@@ -111394,7 +111394,7 @@ function offerTotals(offer) {
 		amount: offer.amount
 	}] : [];
 	const totals = /* @__PURE__ */ new Map();
-	for (const row of offer.costs) if (clean$8(row.amount) !== "") totals.set(row.currency, (totals.get(row.currency) || 0) + Math.round(Number(row.amount) * 100));
+	for (const row of offer.costs) if (clean$9(row.amount) !== "") totals.set(row.currency, (totals.get(row.currency) || 0) + Math.round(Number(row.amount) * 100));
 	return [...totals].map(([currency, cents]) => ({
 		currency,
 		amount: cents / 100
@@ -111429,7 +111429,7 @@ function matchingLogistics(exp, details, individual, carrier) {
 }
 //#endregion
 //#region src/modules/transportista/domain.js
-var clean$7 = (value) => String(value ?? "").trim();
+var clean$8 = (value) => String(value ?? "").trim();
 var ensure = (ok, message) => {
 	if (!ok) throw new Error(message);
 };
@@ -111439,7 +111439,7 @@ function offerContact(request, carrier) {
 	return invitation?.contact || invitation?.to || carrier?.contact || "";
 }
 var chosenOffer = (request) => request.offers.find((item) => item.id === request.selected);
-var sameBL = (a, b) => clean$7(a).toUpperCase() === clean$7(b).toUpperCase();
+var sameBL = (a, b) => clean$8(a).toUpperCase() === clean$8(b).toUpperCase();
 var mailAddress = (value) => /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(value);
 var checkReady = (details) => {
 	const issues = Object.values(requestIssues(details));
@@ -111459,7 +111459,7 @@ function shipmentScope(state, link) {
 function transportTarget(state, exp) {
 	return {
 		anchor: exp.recordId || exp.id,
-		bl: shipmentReference(exp) || clean$7(shipmentGroup(state, exp)?.shipmentDocument)
+		bl: shipmentReference(exp) || clean$8(shipmentGroup(state, exp)?.shipmentDocument)
 	};
 }
 function availableScope(state, link) {
@@ -111481,11 +111481,11 @@ function tariffMessage(request, fields) {
 		fields.mode,
 		fields.route,
 		fields.notes
-	].map(clean$7).filter(Boolean).join("\n");
+	].map(clean$8).filter(Boolean).join("\n");
 }
 var awardSubject = (request) => "Adjudicación de transporte · " + request.code;
 function awardMessage(request, offer, carrier) {
-	const contact = clean$7(offer.contact || offerContact(request, carrier));
+	const contact = clean$8(offer.contact || offerContact(request, carrier));
 	const greeting = contact && !contact.includes("@") ? "Hola, " + contact + ":" : "Estimado equipo de " + offer.carrier + ":";
 	const terms = [
 		["Ruta", request.route],
@@ -111512,11 +111512,11 @@ function carrierRecord(state, id) {
 	return record;
 }
 function messageTo(record, type, request, body, action, edits = {}) {
-	const cc = clean$7(edits.cc ?? record.cc).split(/[;,]/).map(clean$7).filter(Boolean);
-	const to = clean$7(edits.to ?? record.email);
+	const cc = clean$8(edits.cc ?? record.cc).split(/[;,]/).map(clean$8).filter(Boolean);
+	const to = clean$8(edits.to ?? record.email);
 	ensure(mailAddress(to) && cc.every(mailAddress), "Revisa los correos de " + record.label + ".");
-	const subject = clean$7(edits.subject ?? (type === "solicitud" ? requestSubject(request) : awardSubject(request)));
-	const content = clean$7(edits.body ?? body);
+	const subject = clean$8(edits.subject ?? (type === "solicitud" ? requestSubject(request) : awardSubject(request)));
+	const content = clean$8(edits.body ?? body);
 	ensure(subject && content, "Completa asunto y cuerpo para " + record.label + ".");
 	return {
 		type,
@@ -111557,17 +111557,17 @@ function reduceTransport(state, action) {
 		return saved.documentId;
 	};
 	if (action.type === "TRANSPORT_CREATE") {
-		ensure(!request && clean$7(p.requestKey), "La solicitud ya existe o carece de identificador.");
-		if (!p.details) ensure(clean$7(p.origin) && clean$7(p.summary), "Indica el origen y los datos recibidos de la carga.");
+		ensure(!request && clean$8(p.requestKey), "La solicitud ya existe o carece de identificador.");
+		if (!p.details) ensure(clean$8(p.origin) && clean$8(p.summary), "Indica el origen y los datos recibidos de la carga.");
 		const details = p.details && normalizeDetails(state, p.details);
 		if (details && p.prepare) checkReady(details);
 		const year = String(action.at).slice(0, 4), count = requests.filter((item) => item.code.startsWith("CT-" + year + "-")).length + 1;
 		request = {
 			key: p.requestKey,
 			code: "CT-" + year + "-" + String(count).padStart(4, "0"),
-			origin: clean$7(p.origin),
-			supplier: clean$7(p.supplier),
-			summary: clean$7(p.summary),
+			origin: clean$8(p.origin),
+			supplier: clean$8(p.supplier),
+			summary: clean$8(p.summary),
 			actor: action.actor,
 			createdAt: action.at,
 			offers: [],
@@ -111614,7 +111614,7 @@ function reduceTransport(state, action) {
 				request = {
 					...request,
 					cancelledAt: action.at,
-					cancelReason: clean$7(p.reason),
+					cancelReason: clean$8(p.reason),
 					pending: false
 				};
 				break;
@@ -111636,9 +111636,9 @@ function reduceTransport(state, action) {
 					route: routeLabel(request.details),
 					notes: request.details.notes
 				} : {
-					mode: clean$7(p.mode),
-					route: clean$7(p.route),
-					notes: clean$7(p.notes)
+					mode: clean$8(p.mode),
+					route: clean$8(p.route),
+					notes: clean$8(p.notes)
 				};
 				const mail = ids.map((id) => {
 					const carrier = carrierRecord(state, id);
@@ -111658,15 +111658,15 @@ function reduceTransport(state, action) {
 			case "TRANSPORT_OFFER": {
 				ensure(!offer && !request.cancelledAt, "La solicitud ya está cerrada.");
 				const record = carrierRecord(state, p.carrierId);
-				const costs = Array.isArray(p.costs) && p.costs.filter((row) => clean$7(row.amount) !== "").map((row) => ({
-					concept: clean$7(row.concept),
-					currency: clean$7(row.currency),
+				const costs = Array.isArray(p.costs) && p.costs.filter((row) => clean$8(row.amount) !== "").map((row) => ({
+					concept: clean$8(row.concept),
+					currency: clean$8(row.currency),
 					amount: Number(row.amount)
 				}));
 				if (costs) ensure(costs.length && costs.every((row) => row.concept && /^[A-Z]{3}$/.test(row.currency) && Number.isFinite(row.amount) && row.amount >= 0) && costs.some((row) => row.amount > 0), "Revisa el desglose de costos y monedas.");
 				const [total] = costs ? offerTotals({ costs }) : [{
 					amount: Number(p.amount),
-					currency: clean$7(p.currency)
+					currency: clean$8(p.currency)
 				}];
 				ensure(Number.isFinite(total.amount) && /^[A-Z]{3}$/.test(total.currency) && (costs || total.amount > 0), "Revisa el importe y la moneda de la oferta.");
 				const terms = Object.fromEntries([
@@ -111684,7 +111684,7 @@ function reduceTransport(state, action) {
 					"arrival",
 					"payment",
 					"exclusions"
-				].map((key) => [key, clean$7(p[key])]));
+				].map((key) => [key, clean$8(p[key])]));
 				for (const key of ["transit", "freeDays"]) ensure(!terms[key] || /^\d+$/.test(terms[key]), "Los días deben ser enteros positivos o cero.");
 				const entry = {
 					...terms,
@@ -111709,7 +111709,7 @@ function reduceTransport(state, action) {
 				request = {
 					...request,
 					selected: p.offerId,
-					reason: clean$7(p.reason)
+					reason: clean$8(p.reason)
 				};
 				break;
 			case "TRANSPORT_NOTIFY": {
@@ -111825,8 +111825,8 @@ function purchaseAttributesForAgency(rows, master, invoiceNumber) {
 }
 //#endregion
 //#region src/modules/importaciones/agencyTranslation.js
-var clean$6 = (value) => String(value ?? "").trim();
-var norm$1 = (value) => clean$6(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+var clean$7 = (value) => String(value ?? "").trim();
+var norm$1 = (value) => clean$7(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 var AGENCY_TRANSLATION_HEADERS = [
 	"FACTURA",
 	"ARTICULO",
@@ -111851,7 +111851,7 @@ function agencyTranslationData(source, { state = {}, expediente = {}, manualValu
 	const headers = new Map(cells.filter((cell) => /^[A-Z]+1$/.test(cell.cell)).map((cell) => [norm$1(cell.value), cell.cell.replace(/\d/g, "")]));
 	const masterOnly = brandSource === "master";
 	if (masterOnly && brandOverride != null && typeof brandOverride !== "string") throw Error("La marca para todas las líneas debe ser texto.");
-	const allLinesBrand = masterOnly ? clean$6(brandOverride) : "";
+	const allLinesBrand = masterOnly ? clean$7(brandOverride) : "";
 	const pending = [], completionValues = {}, unitResolutions = [], purchaseRows = masterOnly ? [] : purchaseAttributeRows(state, expediente);
 	const year = agencyTranslationYear(at);
 	const useMasterDescription = descriptionSource === "master";
@@ -111869,7 +111869,7 @@ function agencyTranslationData(source, { state = {}, expediente = {}, manualValu
 			const attributes = masterOnly && found ? state.articleMaster?.agencyAttributes?.[master.shortArticle] : void 0;
 			let brand = allLinesBrand || (found ? attributes?.[0] || master.brand : "");
 			if (!masterOnly) {
-				const key = String(line.line || index + 1), reused = purchaseAttributesForAgency(purchaseRows, master, clean$6(get("Referencia")));
+				const key = String(line.line || index + 1), reused = purchaseAttributesForAgency(purchaseRows, master, clean$7(get("Referencia")));
 				const manual = { brand: reused.brand || manualValues[key]?.brand };
 				completionValues[key] = {
 					...manual,
@@ -111877,12 +111877,12 @@ function agencyTranslationData(source, { state = {}, expediente = {}, manualValu
 				};
 				brand = brand || manual.brand || "";
 			}
-			const article = clean$6(get("Descripción 1")), internalCode = clean$6(line.jdeArticle), code = internalCode.length > 5 ? internalCode.slice(5, 30) : clean$6(get("Código Proveedor"));
+			const article = clean$7(get("Descripción 1")), internalCode = clean$7(line.jdeArticle), code = internalCode.length > 5 ? internalCode.slice(5, 30) : clean$7(get("Código Proveedor"));
 			const values = [
-				clean$6(get("Referencia")),
+				clean$7(get("Referencia")),
 				article,
-				clean$6(get("Código categoría 01")),
-				clean$6(brand),
+				clean$7(get("Código categoría 01")),
+				clean$7(brand),
 				code,
 				"",
 				"",
@@ -111892,15 +111892,15 @@ function agencyTranslationData(source, { state = {}, expediente = {}, manualValu
 				get("Costo unitario") ?? "",
 				"",
 				article && code ? `${article} NUMERO DE PARTE ${code}` : "",
-				clean$6(expediente.id)
+				clean$7(expediente.id)
 			];
 			if (source.sourceFormat === "tabla") {
-				values[1] = clean$6(line.description);
-				values[4] = clean$6(line.article);
+				values[1] = clean$7(line.description);
+				values[4] = clean$7(line.article);
 				values[7] = line.quantity;
 				values[9] = line.fob;
 			}
-			if (useMasterDescription) values[1] = [master.masterDescription, master.masterDescription2].map(clean$6).filter(Boolean).join(" ");
+			if (useMasterDescription) values[1] = [master.masterDescription, master.masterDescription2].map(clean$7).filter(Boolean).join(" ");
 			values[12] = values[1] && values[4] ? `${values[1]} NUMERO DE PARTE ${values[4]}` : "";
 			values[5] = year;
 			values[6] = "NUEVO";
@@ -111912,21 +111912,21 @@ function agencyTranslationData(source, { state = {}, expediente = {}, manualValu
 				unitResolutions.push({
 					...resolution,
 					row: index + 2,
-					oiLine: clean$6(line.line),
+					oiLine: clean$7(line.line),
 					article: values[4],
 					description
 				});
 				values[8] = resolution.unit;
 			}
-			values[11] = clean$6(get("Código línea") ?? get("Codigo linea") ?? get("Código de línea") ?? get("Código inf 1"));
+			values[11] = clean$7(get("Código línea") ?? get("Codigo linea") ?? get("Código de línea") ?? get("Código inf 1"));
 			values.forEach((value, col) => {
-				if (value == null || clean$6(value) === "") {
+				if (value == null || clean$7(value) === "") {
 					values[col] = "";
 					pending.push({
 						row: index + 2,
 						field: AGENCY_TRANSLATION_HEADERS[col],
 						column: col + 1,
-						oiLine: clean$6(line.line),
+						oiLine: clean$7(line.line),
 						reason: col === 3 && masterOnly ? "Marca pendiente en el maestro JDE." : col === 8 ? unitSource === "description" ? "Completa la unidad y su referencia en la descripción." : "Unidad pendiente en el maestro JDE." : useMasterDescription && !values[1] && [1, 12].includes(col) ? "Descripción pendiente en el maestro JDE." : [
 							5,
 							6,
@@ -111941,7 +111941,7 @@ function agencyTranslationData(source, { state = {}, expediente = {}, manualValu
 		pending,
 		completionValues,
 		unitResolutions,
-		oiNumber: clean$6(source.oiNumber || source.rows[0].oi),
+		oiNumber: clean$7(source.oiNumber || source.rows[0].oi),
 		sourceSheet: source.rawCells?.sheet || source.rows[0]?.source?.sheet || ""
 	};
 }
@@ -111956,7 +111956,7 @@ function assertGeneratedAgencyTranslation(file, source, context) {
 }
 //#endregion
 //#region src/modules/importaciones/agencyDocuments.js
-var clean$5 = (value) => String(value ?? "").trim();
+var clean$6 = (value) => String(value ?? "").trim();
 function reduceAgencyDocuments(state, action) {
 	if (action.type === "IMPORT_SAVE_SHIPMENT_TRANSLATIONS") return reduceShipmentTranslations(state, action);
 	if (!["IMPORT_ADD_AGENCY_INVOICE", "IMPORT_SAVE_AGENCY_TRANSLATION"].includes(action.type)) return null;
@@ -111990,10 +111990,10 @@ function reduceAgencyDocuments(state, action) {
 			}
 		}), state);
 	}
-	if (!p.file?.blob?.size || !clean$5(p.file.name)) throw Error("Selecciona un archivo local con datos.");
+	if (!p.file?.blob?.size || !clean$6(p.file.name)) throw Error("Selecciona un archivo local con datos.");
 	let next = state, updated = exp, title, documentId, reference;
 	if (action.type === "IMPORT_ADD_AGENCY_INVOICE") {
-		const number = clean$5(p.number), incoterm = validateIncoterm(state, p.incoterm);
+		const number = clean$6(p.number), incoterm = validateIncoterm(state, p.incoterm);
 		reference = number;
 		if (!number) throw Error("Número de factura es obligatorio.");
 		if (exp.compras.invoices.some((item) => item.number === number)) throw Error("Esta factura ya existe en el expediente; utiliza su registro compartido.");
@@ -112071,7 +112071,7 @@ function reduceAgencyDocuments(state, action) {
 			if (expected.pending.some((item) => item.field === "UNIDAD_MED")) throw Error(p.unitSource === "description" ? "Completa las unidades pendientes y sus referencias antes de guardar la traducción de Agencia." : "Verifica en el maestro JDE la unidad de los artículos pendientes antes de guardar la traducción de Agencia.");
 			if (p.brandSource !== "master" && expected.pending.some((item) => item.field === "MARCA")) throw Error("Completa la marca antes de guardar la traducción de Agencia.");
 			if (!exp.importaciones.oiNumber) {
-				const numbers = [...new Set(p.file.rows.map((row) => clean$5(row.oi)).filter(Boolean))];
+				const numbers = [...new Set(p.file.rows.map((row) => clean$6(row.oi)).filter(Boolean))];
 				if (numbers.length !== 1) throw Error("El detalle debe contener una única OI para este expediente.");
 				next = reduceImportaciones(next, {
 					...action,
@@ -112127,7 +112127,7 @@ function reduceAgencyDocuments(state, action) {
 		next = saved.state;
 		documentId = saved.documentId;
 		reference = translationFile.name;
-		const brandOverride = p.mode === "oi" && p.brandSource === "master" ? clean$5(p.brandOverride) : "";
+		const brandOverride = p.mode === "oi" && p.brandSource === "master" ? clean$6(p.brandOverride) : "";
 		const translation = {
 			manualValues: completionValues,
 			mode: p.mode,
@@ -112495,8 +112495,8 @@ function linkDocumentaryProforma(state, exp, invoice) {
 }
 //#endregion
 //#region src/modules/compras/sharedOrderReview.js
-var clean$4 = (value) => String(value ?? "").trim();
-var versionId = (value) => /^[1-9]\d*$/.test(clean$4(value));
+var clean$5 = (value) => String(value ?? "").trim();
+var versionId = (value) => /^[1-9]\d*$/.test(clean$5(value));
 function sharedOrderReviewAllowed(exp) {
 	const source = exp?.compras?.jde?.versions?.at(-1);
 	return Boolean(exp) && (!source?.rows?.length || source.kind === "supabase-shared");
@@ -112511,7 +112511,7 @@ function sharedSourceRows(exp, matches) {
 			jdeArticle,
 			order,
 			orderLine
-		].every((value) => clean$4(value)) || ![
+		].every((value) => clean$5(value)) || ![
 			"OC",
 			"OP",
 			"OS",
@@ -112529,7 +112529,7 @@ function sharedSourceRows(exp, matches) {
 			supplier: exp.supplier,
 			article: jdeArticle,
 			jdeArticle,
-			shortArticle: clean$4(orderVersion.shortArticle),
+			shortArticle: clean$5(orderVersion.shortArticle),
 			crossReferenceVN: referenceResolution ? referenceResolution.path.find((step) => step.type === "VN")?.from || "" : article,
 			supabaseReferences: [article],
 			order,
@@ -112542,9 +112542,9 @@ function sharedSourceRows(exp, matches) {
 			}] } : {},
 			quantity,
 			unitCost,
-			brand: clean$4(master?.brand),
-			unit: clean$4(master?.unit),
-			masterDescription: clean$4(master?.description),
+			brand: clean$5(master?.brand),
+			unit: clean$5(master?.unit),
+			masterDescription: clean$5(master?.description),
 			...master?.status === "found" ? { masterLookup: {
 				status: "found",
 				company: exp.company,
@@ -112552,8 +112552,8 @@ function sharedSourceRows(exp, matches) {
 				jdeArticle
 			} } : {},
 			supabaseOrderVersion: {
-				lineVersionId: clean$4(orderVersion.lineVersionId),
-				cutId: clean$4(orderVersion.cutId)
+				lineVersionId: clean$5(orderVersion.lineVersionId),
+				cutId: clean$5(orderVersion.cutId)
 			}
 		};
 		const key = orderLineKey(exp, row), existing = groups.get(key);
@@ -112653,6 +112653,88 @@ function validatedOpeningShipment(state, payload) {
 		if (key === "cargoType" && value && payload.transportType && !cargoOptionsForTransport(state, payload.transportType).includes(value)) throw Error("El tipo de carga no corresponde al tipo de transporte seleccionado.");
 		return [key, value];
 	}));
+}
+//#endregion
+//#region src/modules/compras/orderSuggestions.js
+var clean$4 = (value) => String(value ?? "").trim();
+var quantityEpsilon = 1e-9;
+var changedSuggestion = "El saldo o la línea cambió. Consulta de nuevo las OC disponibles.";
+function suggestionTarget(state, exp, invoice, rowIndex, relations = orderRelationsFor(state, exp)) {
+	const line = invoice?.lines?.[rowIndex];
+	if (!line || line.order || !(Number(line.quantity) > 0)) return null;
+	if (findOrderRelation(relations, {
+		...line,
+		company: exp.company,
+		supplier: exp.supplier
+	})?.order) return null;
+	const resolution = resolveArticleReference(line.article, referenceContext(state, exp, invoice));
+	if (resolution.status !== "identified") return null;
+	const { jdeArticle, shortArticle } = resolution.candidates[0];
+	return {
+		expedienteId: exp.id,
+		invoiceId: invoice.id,
+		rowIndex,
+		jdeArticle,
+		shortArticle,
+		resolution,
+		article: line.article,
+		quantity: Number(line.quantity),
+		expectedVersion: invoice.versions?.at(-1)?.version || 1
+	};
+}
+function orderSuggestionOptions(rows, quantity) {
+	return rows.flatMap((row) => {
+		const available = Number(row.available);
+		return Number.isFinite(available) && available > quantityEpsilon && CAPTURE_ORDER_TYPES.includes(row.orderType) && row.order && row.orderLine && row.versionId ? [{
+			...row,
+			available,
+			covers: row.covers ?? available + quantityEpsilon >= quantity
+		}] : [];
+	}).sort((a, b) => Number(b.covers) - Number(a.covers) || b.available - a.available || a.order.localeCompare(b.order, "es", { numeric: true }) || a.orderLine.localeCompare(b.orderLine, "es", { numeric: true }));
+}
+function localOrderSuggestions(state, exp, invoice, target) {
+	const currency = invoice.currency || exp.compras.currency;
+	return orderSuggestionOptions((state.comprasOrderSources || []).flatMap((source) => {
+		const version = source.versions.at(-1), row = version?.row;
+		if (!row || source.company !== exp.company || source.supplier !== exp.supplier || clean$4(row.jdeArticle || row.article) !== target.jdeArticle || clean$4(row.shortArticle) !== target.shortArticle || (row.orderCurrency || row.currency) !== currency) return [];
+		const key = orderLineKey(exp, source);
+		const appliedByInvoice = /* @__PURE__ */ new Map();
+		for (const application of orderApplications(state, source)) {
+			if (application.status !== "active") continue;
+			const id = JSON.stringify([application.expedienteId, application.invoiceId]);
+			appliedByInvoice.set(id, (appliedByInvoice.get(id) || 0) + Number(application.quantity));
+		}
+		let reserved = 0;
+		for (const item of state.expedientes) {
+			if (item.company !== exp.company || item.supplier !== exp.supplier) continue;
+			for (const saved of item.compras?.invoices || []) {
+				const total = (saved.lines || []).reduce((sum, line) => sum + (orderLineKey(item, line) === key ? Number(line.quantity) : 0), 0);
+				reserved += Math.max(0, total - (appliedByInvoice.get(JSON.stringify([item.id, saved.id])) || 0));
+			}
+		}
+		return [{
+			order: clean$4(source.order),
+			orderType: clean$4(source.orderType),
+			orderLine: clean$4(source.orderLine),
+			versionId: String(version.version),
+			available: localDocumentaryQuantity(state, source, version) - reserved
+		}];
+	}), target.quantity);
+}
+var sameOrderSuggestion = (left, right) => [
+	"order",
+	"orderType",
+	"orderLine",
+	"versionId"
+].every((key) => String(left[key]) === String(right[key]));
+function assignSuggestedOrder(lines, rowIndex, choice) {
+	return lines.map((line, index) => index !== rowIndex ? line : {
+		...line,
+		order: choice.order,
+		orderType: choice.orderType,
+		orderLine: choice.orderLine,
+		orderAssignedBySuggestion: true
+	});
 }
 //#endregion
 //#region src/modules/compras/invoiceRemoval.js
@@ -114102,6 +114184,15 @@ function reduceCompras(state, action) {
 			} }, action, `Cargos de ${invoice.number} actualizados: ${reason}`, invoice.documentId);
 		}
 		const invoice = getInvoice(exp, p.invoiceId), lines = validateLines(p.lines), reason = required(p.reason, "Observación del cambio");
+		if (p.orderSuggestion) {
+			const { rowIndex, choice, expectedVersion, source, article, quantity } = p.orderSuggestion;
+			const line = invoice.lines[rowIndex];
+			if (!line || line.order || line.article !== article || Number(line.quantity) !== quantity || (invoice.versions?.at(-1)?.version || 1) !== expectedVersion || !choice || !sameInvoiceDetail(lines, assignSuggestedOrder(invoice.lines, rowIndex, choice))) throw Error(changedSuggestion);
+			if (source === "local") {
+				const target = suggestionTarget(state, exp, invoice, rowIndex);
+				if (!target || !localOrderSuggestions(state, exp, invoice, target).some((option) => option.covers && sameOrderSuggestion(option, choice))) throw Error(changedSuggestion);
+			}
+		}
 		validateLineDocumentContext(lines, {
 			number: invoice.number,
 			company: exp.company,
@@ -119029,7 +119120,7 @@ function restoreJournalUI(initial, state, { pendingReplay = false } = {}) {
 }
 //#endregion
 //#region src/adapters/web/startupRead.js
-var webCheckpointContract = "bfa9a23df3a1a225359028e1a0e4bbc74bd887184584148dce569cf81f1eb812";
+var webCheckpointContract = "83f0ac91999a55bcfef7afeb347163b43c4d2620532ad46fde3dcf1a8a9bc74c";
 var webReaderContract = "operativas-1";
 var startupRequest;
 function stateReadPath(simple, contract, after, reader = "") {
@@ -119641,6 +119732,17 @@ async function packCaseQueries(pages) {
 	}
 	return packed;
 }
+Boolean("https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/atlas-demo-web") && new URLSearchParams(globalThis.location?.search).get("espacio");
+new URLSearchParams(globalThis.location?.search).get("espacio");
+function orderSuggestionSearch({ expedienteId, invoiceId, rowIndex, jdeArticle, shortArticle }) {
+	return new URLSearchParams({
+		expediente: expedienteId,
+		invoice: invoiceId,
+		position: rowIndex + 1,
+		article: jdeArticle,
+		short: shortArticle
+	});
+}
 //#endregion
 //#region src/adapters/web/webDemo.js
 var storageKey = "atlas-demo.workspace.v1";
@@ -120228,6 +120330,7 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 		syncFromServer,
 		saveOpening: shared ? enqueue : void 0,
 		lookupSharedReview: shared ? lookupSharedReview : void 0,
+		lookupOrderSuggestions: shared ? async (target, signal) => (await request("order-suggestions?" + orderSuggestionSearch(target), { signal })).json() : void 0,
 		get revision() {
 			return revision;
 		},
@@ -122711,7 +122814,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 }
 async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false } = {}) {
 	const prior = state.checkpoint;
-	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "bfa9a23df3a1a225359028e1a0e4bbc74bd887184584148dce569cf81f1eb812" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
+	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "83f0ac91999a55bcfef7afeb347163b43c4d2620532ad46fde3dcf1a8a9bc74c" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
 		designVersion: "v18",
 		deferArticleMaster: true,
