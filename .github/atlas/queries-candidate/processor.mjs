@@ -118696,7 +118696,7 @@ function restoreJournalUI(initial, state, { pendingReplay = false } = {}) {
 }
 //#endregion
 //#region src/adapters/web/startupRead.js
-var webCheckpointContract = "88a6b3898b9c7befcd76499a2b7c87355fc729d99d21c18ae86b08634042b430";
+var webCheckpointContract = "d0a89fcd1fe1fe6cd3e99f9f2f90216d7ec422e29670b30a5bef89e7b7c62186";
 var startupRequest;
 function stateReadPath(simple, contract, after) {
 	const params = new URLSearchParams();
@@ -118714,6 +118714,40 @@ function takeSharedWebRead(url, fetchImpl) {
 //#endregion
 //#region src/adapters/web/sharedQueryProjection.js
 var fields = (value, keys) => Object.fromEntries(keys.filter((key) => value?.[key] !== void 0).map((key) => [key, value[key]]));
+function openingDraftMetadata(draft) {
+	return {
+		...fields(draft, [
+			"id",
+			"openingType",
+			"captureMethod",
+			"reference",
+			"at",
+			"actor"
+		]),
+		fields: {
+			...fields(draft.fields, [
+				"Proveedor",
+				"Compañía",
+				"Comprador",
+				"Importador",
+				"Tipo de transporte",
+				"Tipo de carga",
+				"Tamaño de embarque"
+			]),
+			_v18_opening_initial: fields(draft.fields?._v18_opening_initial, [
+				"supplier",
+				"company",
+				"buyer",
+				"importer",
+				"transportType",
+				"cargoType",
+				"shipmentSize",
+				"Tipo de carga",
+				"Tamaño de embarque"
+			])
+		}
+	};
+}
 function expedienteListItem(exp) {
 	const purchases = exp.compras;
 	const imports = exp.importaciones;
@@ -118742,6 +118776,7 @@ function expedienteListItem(exp) {
 			"shipmentDocument"
 		]),
 		followupDates: getFollowupDates(exp),
+		...exp.supplierMaster && { supplierMaster: fields(exp.supplierMaster, ["status"]) },
 		compras: {
 			...fields(purchases, [
 				"openingType",
@@ -118868,18 +118903,23 @@ var historyFields = [
 ];
 function buildSharedQueries(state, attachmentReference) {
 	const byDocument = /* @__PURE__ */ new Map(), byEvent = /* @__PURE__ */ new Map();
+	const openingDrafts = (state.ui?.openingDrafts || []).filter((draft) => !draft.completedExpedienteId);
 	const nextEvent = [...state.processedActions || [], ...(state.history || []).map((event) => event.id)].reduce((maximum, id) => Math.max(maximum, Number(/^EV-(\d+)(?::|$)/.exec(id || "")?.[1]) || 0), 0) + 1;
 	const board = {
-		ui: fields(state.ui, [
-			"role",
-			"actor",
-			"designVersion",
-			"dataProfile",
-			"dataAsOf",
-			"scenarioDate",
-			"realBuyerActor",
-			"realImporterActor"
-		]),
+		projectionVersion: 2,
+		ui: {
+			...fields(state.ui, [
+				"role",
+				"actor",
+				"designVersion",
+				"dataProfile",
+				"dataAsOf",
+				"scenarioDate",
+				"realBuyerActor",
+				"realImporterActor"
+			]),
+			openingDrafts: openingDrafts.map(openingDraftMetadata)
+		},
 		expedientes: state.expedientes.map(expedienteListItem),
 		catalogs: fields(state.catalogs, [
 			"buyers",
@@ -118907,7 +118947,7 @@ function buildSharedQueries(state, attachmentReference) {
 		})),
 		comprasAssignments: state.comprasAssignments || [],
 		timeGoals: { rows: state.timeGoals?.rows || [] },
-		hasOpeningDrafts: (state.ui?.openingDrafts || []).some((draft) => !draft.completedExpedienteId),
+		hasOpeningDrafts: openingDrafts.length > 0,
 		generalRequiresCostingRefresh: (state.costingGroups || []).some((group) => group.fromImportaciones || group.shipmentMembershipPending),
 		nextEvent,
 		costingGroups: (state.costingGroups || []).map((group) => fields(group, [
@@ -122043,7 +122083,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 }
 async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false } = {}) {
 	const prior = state.checkpoint;
-	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "88a6b3898b9c7befcd76499a2b7c87355fc729d99d21c18ae86b08634042b430" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
+	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "d0a89fcd1fe1fe6cd3e99f9f2f90216d7ec422e29670b30a5bef89e7b7c62186" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
 		designVersion: "v18",
 		deferArticleMaster: true,

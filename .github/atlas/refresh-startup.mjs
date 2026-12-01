@@ -84,6 +84,8 @@ async function refreshBatch({ contract, includeQueries, endpoint, loadProcessor 
     { includeQueries })
   if (next.revision !== snapshot.target || next.contract !== contract || !next.payload.startsWith('H4sI'))
     throw Error('Checkpoint result does not match the processed revision')
+  if (includeQueries && !Array.isArray(next.queries))
+    throw Error('Checkpoint processor did not return screen queries')
   const accepted = await request('la confirmación del lote', endpoint, {
     method: 'POST', headers: { ...await authorization(), 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...snapshot, checkpoint_hash: snapshot.checkpoint_hash || sha256(state.checkpoint.payload),
@@ -103,10 +105,12 @@ async function refreshBatch({ contract, includeQueries, endpoint, loadProcessor 
 
 async function main() {
   const deadline = Date.now() + 300_000
-  const { contract, entry } = JSON.parse(await readFile(resolve(processor, 'manifest.json'), 'utf8'))
+  const { contract, entry, screenQueriesVersion } = JSON.parse(await readFile(resolve(processor, 'manifest.json'), 'utf8'))
   if (!/^[a-f0-9]{64}$/.test(contract) || entry !== 'processor.mjs') throw Error('Invalid checkpoint processor manifest')
-  const includeQueries = process.env.ATLAS_STARTUP_SCREEN_QUERIES === 'true'
-  const endpoint = `${functions}atlas-startup-refresh?contract=${contract}${includeQueries ? '&screen_queries=1' : ''}`
+  const queryVersion = screenQueriesVersion || (process.env.ATLAS_STARTUP_SCREEN_QUERIES === 'true' ? 1 : 0)
+  if (!Number.isInteger(queryVersion) || queryVersion < 0 || queryVersion > 99) throw Error('Invalid screen query manifest')
+  const includeQueries = queryVersion > 0
+  const endpoint = `${functions}atlas-startup-refresh?contract=${contract}${includeQueries ? `&screen_queries=${queryVersion}` : ''}`
   let loaded
   function loadProcessor() {
     if (!loaded) {
