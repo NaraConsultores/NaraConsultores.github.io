@@ -91,12 +91,15 @@ async function refreshBatch({ contract, includeQueries, endpoint, loadProcessor 
     if (!path.startsWith(root + sep)) throw Error('Resource is outside the ATLAS public package')
     return new Response(await readFile(path))
   }
+  // The board already certifies the current projections after a screen-aware save.
+  // Intermediate revisions cannot replace a newer workspace's projections.
+  const refreshQueries = includeQueries && !snapshot.screen_queries_ready && snapshot.target === snapshot.revision
   const next = await buildStartupCheckpoint({ ...state, revision: snapshot.target,
     actions: state.actions.slice(0, snapshot.actions) }, readAsset,
-    { includeQueries })
+    { includeQueries: refreshQueries })
   if (next.revision !== snapshot.target || next.contract !== contract || !next.payload.startsWith('H4sI'))
     throw Error('Checkpoint result does not match the processed revision')
-  if (includeQueries && !Array.isArray(next.queries))
+  if (refreshQueries && !Array.isArray(next.queries))
     throw Error('Checkpoint processor did not return screen queries')
   const accepted = await installBatch(endpoint, JSON.stringify({
     ...snapshot, checkpoint_hash: snapshot.checkpoint_hash || sha256(state.checkpoint.payload),
