@@ -19,7 +19,7 @@ async function authorization() {
   url.searchParams.set('audience', 'atlas-demo-shared-checkpoint')
   const headers = { Authorization: 'Bearer ' + process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN }
   const retryable = new Set([429, 500, 502, 503, 504])
-  const backoff = [1_000, 3_000]
+  const backoff = [1000, 3000]
   for (let attempt = 0; ; attempt++) {
     const response = await request(url, { headers }, 15_000)
     if (response.ok) {
@@ -30,19 +30,15 @@ async function authorization() {
     if (!retryable.has(response.status) || attempt >= backoff.length)
       throw Error(`GitHub OIDC HTTP ${response.status}`)
     await response.body?.cancel()
-    console.warn(`ATLAS: GitHub OIDC HTTP ${response.status}; reintento ${attempt + 1}/${backoff.length}.`)
     await new Promise(resolve => setTimeout(resolve, backoff[attempt]))
   }
 }
 
-async function main() {
-  const { contract, entry } = JSON.parse(await readFile(resolve(processor, 'manifest.json'), 'utf8'))
-  if (!/^[a-f0-9]{64}$/.test(contract) || entry !== 'processor.mjs') throw Error('Invalid checkpoint processor manifest')
-  const endpoint = `${functions}atlas-startup-refresh?contract=${contract}`
+async function refreshBatch({ contract, includeQueries, endpoint, loadProcessor }) {
   const view = await request(endpoint, { headers: await authorization() })
   if (!view.ok) throw Error(`Checkpoint status HTTP ${view.status}`)
   const snapshot = await view.json()
-  if (!snapshot.actions) {
+  if (!snapshot.actions && (!includeQueries || snapshot.screen_queries_ready)) {
     console.log(`ATLAS: arranque al día en revisión ${snapshot.checkpoint}.`)
     return
   }
@@ -53,16 +49,14 @@ async function main() {
   if (!remote.ok) throw Error(`ATLAS state HTTP ${remote.status}`)
   const state = await remote.json()
   if (state.checkpoint?.revision !== snapshot.checkpoint || state.checkpoint.contract !== contract ||
-      sha256(state.checkpoint.payload) !== snapshot.checkpoint_hash || state.revision < snapshot.target ||
+      (snapshot.actions && sha256(state.checkpoint.payload) !== snapshot.checkpoint_hash) || state.revision < snapshot.target ||
       state.checkpoint.revision + state.actions.length !== state.revision ||
       snapshot.target - snapshot.checkpoint !== snapshot.actions) {
     console.log('ATLAS: cambió el estado de inicio durante la lectura. Se revisará en la siguiente ejecución.')
     return
   }
 
-  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('ACTIONS_ID_TOKEN_')))
-  execFileSync('npm', ['ci', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: processor, env, stdio: 'ignore' })
-  const { buildStartupCheckpoint, checkpointAssetBase, checkpointProcessorContract } = await import(pathToFileURL(resolve(processor, entry)).href)
+  const { buildStartupCheckpoint, checkpointAssetBase, checkpointProcessorContract } = await loadProcessor()
   if (checkpointProcessorContract !== contract) throw Error('Checkpoint processor does not match its manifest')
   const readAsset = async url => {
     if (!url.startsWith(checkpointAssetBase)) throw Error('Resource is outside the ATLAS public package')
@@ -71,12 +65,14 @@ async function main() {
     return new Response(await readFile(path))
   }
   const next = await buildStartupCheckpoint({ ...state, revision: snapshot.target,
-    actions: state.actions.slice(0, snapshot.actions) }, readAsset)
+    actions: state.actions.slice(0, snapshot.actions) }, readAsset,
+    { includeQueries })
   if (next.revision !== snapshot.target || next.contract !== contract || !next.payload.startsWith('H4sI'))
     throw Error('Checkpoint result does not match the processed revision')
   const accepted = await request(endpoint, {
     method: 'POST', headers: { ...await authorization(), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...snapshot, payload: next.payload }),
+    body: JSON.stringify({ ...snapshot, checkpoint_hash: snapshot.checkpoint_hash || sha256(state.checkpoint.payload),
+      payload: next.payload, queries: next.queries }),
   })
   if (accepted.status === 409) {
     console.log('ATLAS: el estado de inicio ya cambió. Se conserva la versión vigente.')
@@ -86,6 +82,31 @@ async function main() {
   const { revision } = await accepted.json()
   if (revision !== next.revision) throw Error('Stored checkpoint revision differs from the result')
   console.log(`ATLAS: estado de arranque actualizado de ${snapshot.checkpoint} a ${revision} (${snapshot.actions} guardados).`)
+  // Read the latest status again to pick up saves made while this batch was installed.
+  return snapshot.actions > 0
+}
+
+async function main() {
+  const deadline = Date.now() + 300_000
+  const { contract, entry } = JSON.parse(await readFile(resolve(processor, 'manifest.json'), 'utf8'))
+  if (!/^[a-f0-9]{64}$/.test(contract) || entry !== 'processor.mjs') throw Error('Invalid checkpoint processor manifest')
+  const includeQueries = process.env.ATLAS_STARTUP_SCREEN_QUERIES === 'true'
+  const endpoint = `${functions}atlas-startup-refresh?contract=${contract}${includeQueries ? '&screen_queries=1' : ''}`
+  let loaded
+  function loadProcessor() {
+    if (!loaded) {
+      const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('ACTIONS_ID_TOKEN_')))
+      execFileSync('npm', ['ci', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: processor, env, stdio: 'ignore' })
+      loaded = import(pathToFileURL(resolve(processor, entry)).href)
+    }
+    return loaded
+  }
+  while (await refreshBatch({ contract, includeQueries, endpoint, loadProcessor })) {
+    if (Date.now() >= deadline) {
+      console.log('ATLAS: la siguiente ejecución continuará desde el último lote confirmado.')
+      return
+    }
+  }
 }
 
 main().catch(error => {
