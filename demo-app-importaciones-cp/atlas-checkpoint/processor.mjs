@@ -38565,7 +38565,7 @@ var GETPAY_STATUSES = Object.keys({
 	pagado: "Pagado"
 });
 var key$7 = (value) => String(value ?? "").trim().toLocaleUpperCase("es-NI");
-var present$1 = (value) => value !== void 0 && value !== null && String(value).trim() !== "";
+var present$2 = (value) => value !== void 0 && value !== null && String(value).trim() !== "";
 function bookedPaymentRate(state, currency, at) {
 	const baseCurrency = currencyCode(currency);
 	if (baseCurrency === "NIO") return {
@@ -38591,12 +38591,12 @@ function normalizeStatementRows(rows) {
 	return rows.map((row, index) => {
 		const location = row.location || importRowLocation(rows, index);
 		const invoiceNumber = requiredText(row.invoiceNumber, `Factura de ${location}`);
-		requireCondition(present$1(row.total), `El importe de ${location} es obligatorio.`);
+		requireCondition(present$2(row.total), `El importe de ${location} es obligatorio.`);
 		const total = money$3(parseImportNumber(row.total, {
 			label: "Importe",
 			location
 		}), { label: `Importe de ${location}` });
-		const balance = present$1(row.balance) ? money$3(parseImportNumber(row.balance, {
+		const balance = present$2(row.balance) ? money$3(parseImportNumber(row.balance, {
 			label: "Saldo",
 			location
 		}), { label: `Saldo de ${location}` }) : null;
@@ -38620,7 +38620,7 @@ function paymentInvoiceSources(state) {
 	}));
 	for (const exp of state.expedientes || []) for (const invoice of exp.compras?.invoices || []) {
 		if (isProforma(invoice)) continue;
-		if (state.ui?.dataProfile === "REAL_LOCAL" && (invoice.sourceOnly || !present$1(invoice.total))) continue;
+		if (state.ui?.dataProfile === "REAL_LOCAL" && (invoice.sourceOnly || !present$2(invoice.total))) continue;
 		const company = invoice.company || exp.company, supplier = invoice.supplier || exp.supplier, currency = invoice.currency || exp.compras?.currency;
 		if (!company || !supplier || !currency || !Number.isFinite(Number(invoice.total))) continue;
 		const documentDate = invoice.date || invoice.documentDate || "";
@@ -38700,7 +38700,7 @@ function paymentDueDate(payload) {
 		};
 	}
 	requireCondition(validPaymentDate(payload.baseDate), "Indique la fecha base del crédito.");
-	requireCondition(present$1(payload.creditDays) && Number.isInteger(Number(payload.creditDays)) && Number(payload.creditDays) >= 0 && Number(payload.creditDays) <= 3650, "Indique días de crédito enteros entre 0 y 3650.");
+	requireCondition(present$2(payload.creditDays) && Number.isInteger(Number(payload.creditDays)) && Number(payload.creditDays) >= 0 && Number(payload.creditDays) <= 3650, "Indique días de crédito enteros entre 0 y 3650.");
 	const creditDays = Number(payload.creditDays), date = /* @__PURE__ */ new Date(`${payload.baseDate}T00:00:00Z`);
 	date.setUTCDate(date.getUTCDate() + creditDays);
 	return {
@@ -38809,7 +38809,7 @@ function applyPaymentReviewAction(state, action) {
 				currency
 			}
 		}, action);
-		const originalBalance = present$1(p.reportedBalance) ? signedMoney(p.reportedBalance, "Saldo informado") : p.file?.statementControl?.balance ?? existing?.originalBalance ?? null;
+		const originalBalance = present$2(p.reportedBalance) ? signedMoney(p.reportedBalance, "Saldo informado") : p.file?.statementControl?.balance ?? existing?.originalBalance ?? null;
 		const input = {
 			inputProfile: p.documentOnly === true ? "original_only" : p.file?.statementInputProfile || "legacy_invoices",
 			originalBalance,
@@ -38891,7 +38891,7 @@ function applyPaymentReviewAction(state, action) {
 		}
 		requireCondition(statement, "Seleccione un estado de cuenta.");
 		if (action.id && statement.events.some((event) => event.id === action.id)) return true;
-		const projections = Object.fromEntries(REVOLVENT_PROJECTION_FIELDS.map(([field, label]) => [field, present$1(p[field]) ? money$3(p[field], { label }) : null]));
+		const projections = Object.fromEntries(REVOLVENT_PROJECTION_FIELDS.map(([field, label]) => [field, present$2(p[field]) ? money$3(p[field], { label }) : null]));
 		if (p.reserveApplicable === "no_aplica") projections.reserve = null;
 		const observation = String(p.observation || "").trim();
 		if (p.reserveApplicable !== void 0) applyPaymentReviewAction(state, {
@@ -38907,13 +38907,13 @@ function applyPaymentReviewAction(state, action) {
 		});
 		const asOf = p.asOf || statement.period;
 		requireCondition(validPaymentDate(asOf), "Indique una fecha de cálculo válida.");
-		const adjustment = present$1(p.adjustment) ? signedMoney(p.adjustment, "Ajuste de solicitud") : null;
+		const adjustment = present$2(p.adjustment) ? signedMoney(p.adjustment, "Ajuste de solicitud") : null;
 		const adjustmentReason = String(p.adjustmentReason || "").trim();
 		if (adjustment) requiredText(adjustmentReason, "Motivo del ajuste de solicitud");
 		requireCondition(!(adjustment && projections.requestAmount !== null), "Use un ajuste o un monto manual solicitado, no ambos.");
 		const conceptValues = Object.fromEntries(configuredProjectionConcepts(statement.supplierConfig).map((item) => {
 			const value = p.conceptValues?.[item.id] ?? p[item.id];
-			return [item.id, present$1(value) ? money$3(value, { label: item.label }) : null];
+			return [item.id, present$2(value) ? money$3(value, { label: item.label }) : null];
 		}));
 		statement.projections = {
 			...projections,
@@ -39002,7 +39002,7 @@ function applyPaymentReviewAction(state, action) {
 		}
 		if (p.registerOpening) {
 			requireCondition((canonical || supplierRevolventApplicable(existing) === true) && !existing?.operationalRevolving && p.operationalRevolving === true && p.revolventApplicable === true, canonical ? "Seleccione una cuenta revolvente pendiente de saldo inicial." : "Seleccione un perfil revolvente pendiente de apertura.");
-			requireCondition((existing?.version || 0) === p.expectedVersion && validPaymentDate(p.openingDate) && present$1(p.openingBalance), "Registre la fecha y el saldo de apertura del fondo.");
+			requireCondition((existing?.version || 0) === p.expectedVersion && validPaymentDate(p.openingDate) && present$2(p.openingBalance), "Registre la fecha y el saldo de apertura del fondo.");
 			requiredText(p.openingObservation, "Origen y alcance del saldo inicial");
 		}
 		const values = normalizeSupplierConfig(p, existing || {});
@@ -39136,7 +39136,7 @@ var CREDIT_COMPONENTS = [
 	["freight", "Flete estimado"],
 	["insurance", "Seguro estimado"]
 ];
-var present = (value) => value !== void 0 && value !== null && String(value).trim() !== "";
+var present$1 = (value) => value !== void 0 && value !== null && String(value).trim() !== "";
 var scopeKey = (value) => String(value ?? "").trim().toLocaleUpperCase("es-NI");
 var currencyKey$1 = (value) => ({
 	"C$": "NIO",
@@ -39184,7 +39184,7 @@ function pendingPurchaseOrders(state, statement, asOf) {
 }
 function signedMoney(value, label) {
 	const parsed = typeof value === "string" ? Number(value.replace(/(?:US\$|USD|C\$|NIO|\s|,)/g, "")) : Number(value);
-	requireCondition(present(value) && Number.isFinite(parsed), `${label}: indique un número válido.`);
+	requireCondition(present$1(value) && Number.isFinite(parsed), `${label}: indique un número válido.`);
 	return fromCents(toCents(parsed));
 }
 function currentSupplierConfig(state, scope) {
@@ -39232,7 +39232,7 @@ function normalizeSupplierConfig(payload, previous = {}) {
 	if (operational) componentsBefore.pendingOrders = false;
 	requireCondition(Object.values(componentsBefore).every((value) => typeof value === "boolean"), "Defina los conceptos que descuentan disponibilidad previa.");
 	for (const [field, label] of CREDIT_COMPONENTS) requireCondition(!componentsBefore[field] || components[field], `${label}: para descontarlo antes debe incluirse en la solicitud.`);
-	const openingBalance = Object.hasOwn(payload, "openingBalance") ? present(payload.openingBalance) ? signedMoney(payload.openingBalance, "Saldo inicial de crédito") : null : previous.openingBalance ?? null;
+	const openingBalance = Object.hasOwn(payload, "openingBalance") ? present$1(payload.openingBalance) ? signedMoney(payload.openingBalance, "Saldo inicial de crédito") : null : previous.openingBalance ?? null;
 	const openingDate = String(payload.openingDate ?? previous.openingDate ?? "").trim();
 	if (openingDate) requireCondition(validPaymentDate(openingDate), "Indique una fecha válida para el saldo inicial.");
 	const openingObservation = String(payload.openingObservation ?? previous.openingObservation ?? "").trim();
@@ -39243,8 +39243,8 @@ function normalizeSupplierConfig(payload, previous = {}) {
 		revolventApplicable,
 		reserveApplicable,
 		...Object.hasOwn(payload, "operationalRevolving") || Object.hasOwn(previous, "operationalRevolving") ? { operationalRevolving: operational } : {},
-		...Object.hasOwn(payload, "monthlyBudget") || Object.hasOwn(previous, "monthlyBudget") ? { monthlyBudget: Object.hasOwn(payload, "monthlyBudget") ? present(payload.monthlyBudget) ? money$3(payload.monthlyBudget, { label: "Presupuesto mensual" }) : null : previous.monthlyBudget } : {},
-		reserve: reserveApplicable === "no_aplica" ? null : Object.hasOwn(payload, "reserve") ? present(payload.reserve) ? money$3(payload.reserve, { label: "Reserva del proveedor" }) : null : previous.reserve ?? null,
+		...Object.hasOwn(payload, "monthlyBudget") || Object.hasOwn(previous, "monthlyBudget") ? { monthlyBudget: Object.hasOwn(payload, "monthlyBudget") ? present$1(payload.monthlyBudget) ? money$3(payload.monthlyBudget, { label: "Presupuesto mensual" }) : null : previous.monthlyBudget } : {},
+		reserve: reserveApplicable === "no_aplica" ? null : Object.hasOwn(payload, "reserve") ? present$1(payload.reserve) ? money$3(payload.reserve, { label: "Reserva del proveedor" }) : null : previous.reserve ?? null,
 		openingBalance,
 		openingDate,
 		openingObservation,
@@ -39371,7 +39371,7 @@ function supplierCreditLedger(state, statement, { asOf = statement.projections?.
 			documentId: null
 		});
 	}
-	const hasOpening = config && present(config.openingBalance) && validPaymentDate(config.openingDate);
+	const hasOpening = config && present$1(config.openingBalance) && validPaymentDate(config.openingDate);
 	if (!hasOpening) missing.push("Saldo inicial, fecha y alcance del proveedor");
 	if (hasOpening && config.openingDate > asOf) missing.push("La fecha del saldo inicial es posterior al corte");
 	if (hasOpening) rows.push({
@@ -39438,9 +39438,9 @@ function calculateStatementProjection(state, statement, { projection = statement
 	});
 	const missing = [...ledger.missing], components = [], stages = supplierComponentStages(config || {});
 	const pendingOrders = operational ? pendingPurchaseOrders(state, statement, ledger.asOf) : null;
-	if (!present(projection.monthlyBudget)) missing.push("Presupuesto mensual");
+	if (!present$1(projection.monthlyBudget)) missing.push("Presupuesto mensual");
 	if (!config || config.reserveApplicable === "sin_definir") missing.push("Aplicabilidad de reserva del proveedor");
-	if (config?.reserveApplicable === "aplica" && !present(config.reserve)) missing.push("Monto de reserva del proveedor");
+	if (config?.reserveApplicable === "aplica" && !present$1(config.reserve)) missing.push("Monto de reserva del proveedor");
 	const reserve = config?.reserveApplicable === "no_aplica" ? 0 : config?.reserve ?? null;
 	if (operational) {
 		if (pendingOrders.amount === null) missing.push("Importe pendiente en Pedidos JDE");
@@ -39454,7 +39454,7 @@ function calculateStatementProjection(state, statement, { projection = statement
 	}
 	if (explicit) for (const { id, label, stage } of configuredProjectionConcepts(config)) {
 		const input = projection.conceptValues?.[id] ?? projection[id];
-		const value = present(input) ? money$3(input, { label }) : null;
+		const value = present$1(input) ? money$3(input, { label }) : null;
 		if (value === null) missing.push(label);
 		components.push({
 			field: id,
@@ -39465,7 +39465,7 @@ function calculateStatementProjection(state, statement, { projection = statement
 	}
 	if (!operational) for (const [field, label] of CREDIT_COMPONENTS) {
 		if (explicit && field !== "pendingOrders") continue;
-		const included = Boolean(config?.components?.[field]), value = present(projection[field]) ? projection[field] : null;
+		const included = Boolean(config?.components?.[field]), value = present$1(projection[field]) ? projection[field] : null;
 		if (included && value === null) missing.push(label);
 		components.push({
 			field,
@@ -39476,13 +39476,13 @@ function calculateStatementProjection(state, statement, { projection = statement
 			reason: included ? config.componentObservation : "No incluido en la solicitud"
 		});
 	}
-	const adjustment = present(projection.adjustment) ? signedMoney(projection.adjustment, "Ajuste de solicitud") : null;
+	const adjustment = present$1(projection.adjustment) ? signedMoney(projection.adjustment, "Ajuste de solicitud") : null;
 	const complete = missing.length === 0;
 	const additionalCents = components.filter((item) => item.included).reduce((sum, item) => sum + (item.amount === null ? 0 : toCents(item.amount)), 0);
 	const priorCents = components.filter((item) => item.includedBefore).reduce((sum, item) => sum + (item.amount === null ? 0 : toCents(item.amount)), 0);
 	const calculatedCents = complete ? toCents(projection.monthlyBudget) + toCents(reserve) - ledger.balanceCents + additionalCents : null;
 	const transferCents = calculatedCents === null ? null : Math.max(0, calculatedCents);
-	const manual = present(projection.requestAmount) ? money$3(projection.requestAmount, { label: "Monto solicitado manual" }) : null;
+	const manual = present$1(projection.requestAmount) ? money$3(projection.requestAmount, { label: "Monto solicitado manual" }) : null;
 	const effectiveAdjustment = transferCents === null ? null : manual !== null ? toCents(manual) - transferCents : toCents(adjustment ?? 0);
 	const finalCents = transferCents === null ? null : transferCents + effectiveAdjustment;
 	if (effectiveAdjustment) requiredText(projection.adjustmentReason, "Motivo del ajuste de solicitud");
@@ -42955,11 +42955,25 @@ function validateProformas(rows, currency) {
 }
 //#endregion
 //#region src/modules/compras/captureAmounts.js
+var present = (value) => value != null && String(value).trim() !== "";
 function invoiceLineCents(quantity, unitCost) {
 	const amount = Number(quantity) * Number(unitCost);
 	if (!Number.isFinite(amount)) return NaN;
 	const scaled = Number((Math.abs(amount) * 100).toPrecision(15));
 	return Math.sign(amount) * Math.round(scaled);
+}
+function withConfirmedUsdPrice(line, currency) {
+	if (present(line.unitCostUSD) && line.unitCostUSDSource !== "invoice-price") return line;
+	if (currency === "USD" && present(line.unitCost) && Number.isFinite(Number(line.unitCost))) return {
+		...line,
+		unitCostUSD: Number(line.unitCost),
+		unitCostUSDSource: "invoice-price"
+	};
+	return line.unitCostUSDSource === "invoice-price" ? {
+		...line,
+		unitCostUSD: "",
+		unitCostUSDSource: void 0
+	} : line;
 }
 //#endregion
 //#region src/modules/compras/expedienteSummary.js
@@ -113063,9 +113077,11 @@ function sameInvoiceDetail(left, right) {
 	return left.length === right.length && left.every((row, index) => invoiceDetailFields.every((key) => String(row[key] ?? "") === String(right[index][key] ?? "")));
 }
 function versionedInvoice(invoice, lines, reason, action, extra = {}) {
-	const charges = extra.charges ?? invoice.charges ?? {}, total = invoiceFinancialTotal(lines, charges);
+	const charges = extra.charges ?? invoice.charges ?? {};
+	const total = extra.currency ? invoice.total : invoiceFinancialTotal(lines, charges);
 	const previous = invoice.versions?.length ? invoice.versions : [{
 		version: 1,
+		...invoice.currency && { currency: invoice.currency },
 		incoterm: invoice.incoterm || "",
 		date: invoice.date || invoice.documentDate || "",
 		documentVersion: invoice.documentVersion || null,
@@ -113089,6 +113105,7 @@ function versionedInvoice(invoice, lines, reason, action, extra = {}) {
 		status: invoice.status === "Entregada" ? "Por revalidar" : invoice.status,
 		versions: [...previous, {
 			version: previous.at(-1).version + 1,
+			...(extra.currency || invoice.currency) && { currency: extra.currency || invoice.currency },
 			incoterm: extra.incoterm ?? invoice.incoterm ?? "",
 			date: extra.date ?? invoice.date ?? invoice.documentDate ?? "",
 			documentVersion: extra.documentVersion ?? invoice.documentVersion ?? null,
@@ -113236,6 +113253,18 @@ function record(state, exp, data, action, result, documentId) {
 			expedienteId: exp.id
 		}]
 	};
+}
+function purchaseCurrencyCorrectionProblem(state, exp) {
+	const data = exp.compras, invoices = data.invoices || [], orders = data.orders || [];
+	if (!["Apertura", "Compras"].includes(exp.stage) || data.deliveries?.length || invoices.some((invoice) => invoice.status === "Entregada") || agencyInvoicesLocked(exp)) return "La moneda del expediente se corrige antes de entregar las facturas a Importaciones o a la agencia.";
+	const proformaIds = new Set([data.openingDocumentId, ...orders.map((order) => order.documentId)].filter(Boolean));
+	return invoices.some((invoice) => invoiceFinancialObligations(state, exp, invoice).length) || state.obligations?.some((item) => item.id === "PROFORMA-" + exp.id || item.type === "proforma" && item.expedienteIds?.includes(exp.id) || proformaIds.has(item.documentId) && item.expedienteIds?.includes(exp.id)) ? "Este expediente ya tiene seguimiento de pago. Regulariza las obligaciones vinculadas antes de corregir la moneda." : "";
+}
+function purchaseLineInCurrency(line, currency) {
+	return withConfirmedUsdPrice({
+		...line,
+		currency
+	}, currency);
 }
 /** Pure domain reducer. Navigation never creates or overwrites business records. */
 function reduceCompras(state, action) {
@@ -113651,6 +113680,41 @@ function reduceCompras(state, action) {
 	const exp = state.expedientes.find((item) => item.id === p.expedienteId);
 	if (!exp) throw new Error("No se encontró el expediente solicitado.");
 	const data = exp.compras;
+	if (action.type === "COMPRA_CORRECT_CURRENCY") {
+		const previous = data.currency || "USD", currency = p.currency;
+		if (currency === previous) return state;
+		if (p.previousCurrency !== previous) throw new Error("La moneda del expediente cambió. Vuelve a abrir el selector y revisa el valor actual.");
+		if (!acceptsRecordedCurrency(state, currency)) throw new Error("Selecciona una moneda del catálogo.");
+		const problem = purchaseCurrencyCorrectionProblem(state, exp);
+		if (problem) throw new Error(problem);
+		invoicePaymentCoverage(state, exp);
+		const reason = "Moneda del expediente corregida de " + previous + " a " + currency;
+		const invoices = (data.invoices || []).map((invoice) => {
+			const oldCurrency = invoice.currency || previous;
+			return versionedInvoice({
+				...invoice,
+				currency: oldCurrency,
+				versions: invoice.versions?.map((version) => version.currency ? version : {
+					...version,
+					currency: oldCurrency
+				})
+			}, (invoice.lines || []).map((line) => purchaseLineInCurrency(line, currency)), reason, action, { currency });
+		});
+		const orders = (data.orders || []).map((order) => ({
+			...order,
+			currency,
+			lines: (order.lines || []).map((line) => purchaseLineInCurrency(line, currency))
+		}));
+		return record(state, exp, { compras: {
+			...data,
+			currency,
+			invoices,
+			orders,
+			comparison: null,
+			expedienteReview: null,
+			articleDetail: null
+		} }, action, reason);
+	}
 	if (action.type === "COMPRA_RESOLVE_IMPORT_RETURN") {
 		const returned = exp.importaciones?.returned;
 		if (!returned) throw new Error("No hay una devolución pendiente de Importaciones.");
@@ -119144,7 +119208,7 @@ function restoreJournalUI(initial, state, { pendingReplay = false } = {}) {
 }
 //#endregion
 //#region src/adapters/web/startupRead.js
-var webCheckpointContract = "f347af93b280dd4387ead1959567c3a4848161375d814850de56c05a85df4ab4";
+var webCheckpointContract = "044df84cf600c2598d4f26f86e3fbcd40bbd4fc495834d2b326192d36f48e065";
 var webReaderContract = "operativas-1";
 var startupRequest;
 function stateReadPath(simple, contract, after, reader = "") {
@@ -120439,9 +120503,9 @@ var catalogIndependentActions = new Set([
 	"COMPRA_CREATE_EXPEDIENTE",
 	"COMPRA_ADD_INVOICE",
 	"COMPRA_UPDATE_INVOICE",
+	"COMPRA_CORRECT_CURRENCY",
 	"COMPRA_SELECT_INVOICE",
 	"EXPEDIENTE_UPDATE_DATES",
-	"IMPORT_RETURN_COMPRAS",
 	"EXPEDIENTE_SOFT_DELETE",
 	"IMPORT_EDIT_SHIPMENT_NUMBERS",
 	"IMPORT_EDIT_FOLLOWUP_ROWS",
@@ -120449,28 +120513,20 @@ var catalogIndependentActions = new Set([
 	"IMPORT18_LOAD_SOURCE",
 	"IMPORT18_CONFIRM_REVIEW",
 	"IMPORT18_SET_TARIFF_MODE",
-	"PAY_CREATE",
-	"PAY_UPDATE_FOLLOWUP",
-	"PAY_SET_INVOICE_CORRECTION_PAUSE",
-	"PAY_SET_DUE_DATE",
-	"PAY_REFRESH_DUE_ALERTS",
-	"PAY_APPLY_REVOLVING_CREDIT",
-	"PAY_CREATE_REVOLVING_REPLENISHMENT",
-	"PAY_RECORD_DISBURSEMENT",
-	"PAY_CANCEL_REMAINDER",
-	"PAY_IMPORT_STATEMENT",
-	"PAY_SAVE_STATEMENT_PROJECTION",
-	"PAY_SAVE_SUPPLIER_PAYMENT_CONFIG",
 	"COMPRA_RECORD_PAYMENT_DIFFERENCE",
-	"PAY_RECORD_REVOLVING_CREDIT_NOTE",
-	"PAY_LINK_REVOLVING_CREDIT_NOTE",
-	"PAY_SAVE_RECORDED_ACCOUNT",
-	"PAY_UPDATE_RECORDED_PROJECTION",
-	"PAY_USE_SUPPLIER_PAYMENT_CONFIG",
-	"WAREHOUSE_UPDATE_ROWS",
-	"ADMIN_SAVE_SUPPLIER_PAYMENT_CONDITION",
-	"PAY_CREATE_STATEMENT_REQUEST"
+	"ADMIN_SAVE_SUPPLIER_PAYMENT_CONDITION"
 ]);
+var operationalDocumentActions = new Set([
+	"ADMIN_COST18_CONFIG",
+	"ADMIN_COST18_CORRECT_RATE",
+	"EXPEDIENTE_ATTACH_COMPLEMENT",
+	"IMPORT_RETURN_COMPRAS",
+	"WAREHOUSE_UPDATE_ROWS",
+	"WAREHOUSE_CONFIRM_SOURCE"
+]);
+function usesOnlyOperationalData(type) {
+	return /^(COST(?:18)?|PAY|ACCOUNT)_/.test(type) || operationalDocumentActions.has(type);
+}
 var knownImportActions = new Set([
 	"IMPORT_ATTACH_DOCUMENT",
 	"IMPORT_NOTIFY_AGENCY",
@@ -120488,7 +120544,7 @@ var knownImportActions = new Set([
 	"IMPORT_DELIVER_COSTEO"
 ]);
 function canReplayWithArticleFields(state, { type, payload }) {
-	if (catalogIndependentActions.has(type)) return true;
+	if (usesOnlyOperationalData(type) || catalogIndependentActions.has(type)) return true;
 	if (type === "IMPORT_SAVE_SHIPMENT_TRANSLATIONS") return payload?.mode === "manual";
 	if (type === "COMPRA_SEND_EXPEDIENTE_TRANSLATION") return Boolean(payload?.sharedMatches?.length);
 	if (!knownImportActions.has(type)) return false;
@@ -122179,12 +122235,10 @@ var independentOfArticleMaster = new Set([
 	"COMPRA_CREATE_EXPEDIENTE",
 	"COMPRA_ADD_INVOICE",
 	"COMPRA_UPDATE_INVOICE",
+	"COMPRA_CORRECT_CURRENCY",
 	"COMPRA_SELECT_INVOICE",
 	"EXPEDIENTE_UPDATE_DATES",
 	"IMPORT_SAVE_GENERAL",
-	"PAY_CREATE",
-	"PAY_SET_DUE_DATE",
-	"PAY_REFRESH_DUE_ALERTS",
 	"IMPORT_ADD_SHIPMENT_MEMBER",
 	"IMPORT_EDIT_SHIPMENT_NUMBERS",
 	"IMPORT_REPLACE_SHIPMENT_SUPPORT",
@@ -122195,29 +122249,10 @@ var independentOfArticleMaster = new Set([
 	"IMPORT18_SET_TARIFF_MODE",
 	"IMPORT_DELIVER_COSTEO",
 	"ADMIN_SAVE_DOCUMENT_TYPE",
-	"ACCOUNT_CLOSE_FOLDER",
-	"ACCOUNT_RETURN_FOLDER",
-	"ACCOUNT_RETURN",
-	"ACCOUNT_RESPOND",
-	"ACCOUNT_ACCEPT_CORRECTION",
-	"ACCOUNT_REJECT_CORRECTION",
-	"PAY_APPLY_REVOLVING_CREDIT",
-	"PAY_CREATE_REVOLVING_REPLENISHMENT",
-	"PAY_RECORD_DISBURSEMENT",
-	"PAY_CANCEL_REMAINDER",
-	"PAY_IMPORT_STATEMENT",
-	"PAY_SAVE_STATEMENT_PROJECTION",
-	"PAY_SAVE_SUPPLIER_PAYMENT_CONFIG",
 	"COMPRA_RECORD_PAYMENT_DIFFERENCE",
-	"PAY_RECORD_REVOLVING_CREDIT_NOTE",
-	"PAY_LINK_REVOLVING_CREDIT_NOTE",
-	"PAY_SAVE_RECORDED_ACCOUNT",
-	"PAY_UPDATE_RECORDED_PROJECTION",
-	"PAY_USE_SUPPLIER_PAYMENT_CONFIG",
-	"ADMIN_SAVE_SUPPLIER_PAYMENT_CONDITION",
-	"PAY_CREATE_STATEMENT_REQUEST"
+	"ADMIN_SAVE_SUPPLIER_PAYMENT_CONDITION"
 ]);
-var canRunWithoutPublishedMaster = (type, payload) => type.startsWith("TRANSPORT_") || independentOfArticleMaster.has(type) || type === "COMPRA_SEND_EXPEDIENTE_TRANSLATION" && Array.isArray(payload?.sharedMatches) && payload.sharedMatches.length > 0;
+var canRunWithoutPublishedMaster = (type, payload) => type.startsWith("TRANSPORT_") || usesOnlyOperationalData(type) || independentOfArticleMaster.has(type) || type === "COMPRA_SEND_EXPEDIENTE_TRANSLATION" && Array.isArray(payload?.sharedMatches) && payload.sharedMatches.length > 0;
 var openingConflict = (message) => Object.assign(Error(message), { status: 409 });
 var journalMetadata = new Set([
 	"ui",
@@ -122856,7 +122891,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 }
 async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false } = {}) {
 	const prior = state.checkpoint;
-	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "f347af93b280dd4387ead1959567c3a4848161375d814850de56c05a85df4ab4" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
+	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "044df84cf600c2598d4f26f86e3fbcd40bbd4fc495834d2b326192d36f48e065" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
 		designVersion: "v18",
 		deferArticleMaster: true,
