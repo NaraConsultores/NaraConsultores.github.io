@@ -48762,7 +48762,7 @@ var lookupKey = (value, kind = typeof value) => {
 	const cleaned = code(value);
 	return !cleaned ? "" : kind === "number" ? `number:${cleaned}` : `text:${cleaned}`;
 };
-var pending = (value) => !value || value === "0";
+var pending$1 = (value) => !value || value === "0";
 function excelTariffUnion(dai, isc) {
 	return [dai, isc].map((rate) => Number.isFinite(Number(rate)) ? Math.round(Number(rate)) : 0).join("");
 }
@@ -48809,11 +48809,11 @@ function resolveExcelTariffCorrection({ oiRows, siaRows, preliqRows, catalog, ma
 		const primary = byArticle.get(lookupKey(row.article, row.excelArticleKind));
 		const derived = byArticle.get(lookupKey(String(row.jdeArticle ?? "").slice(5)));
 		if (primary) claimed.add(primary.siaIndex);
-		if (derived && pending(primary?.rule)) claimed.add(derived.siaIndex);
-		const match = !pending(primary?.rule) ? primary : derived || primary;
+		if (derived && pending$1(primary?.rule)) claimed.add(derived.siaIndex);
+		const match = !pending$1(primary?.rule) ? primary : derived || primary;
 		return {
 			siaIndex: match?.siaIndex ?? null,
-			rule: pending(match?.rule) ? "" : match.rule,
+			rule: pending$1(match?.rule) ? "" : match.rule,
 			reason: match?.reason || (!match ? "Código de OI / JDE sin cruce en SIA." : ""),
 			method: match ? match === primary ? "supplier" : "jde-number" : ""
 		};
@@ -107767,14 +107767,14 @@ function deliverAccountingDocuments(state, exp, action, externalProcessCompletio
 		area: "Contabilidad",
 		expedienteId: exp.id,
 		title: "Documentación recibida para revisión",
-		body: `${exp.id} · OI ${exp.importaciones?.oiNumber || "—"}`,
+		body: action.handoffGroup ? `Embarque consolidado ${action.handoffGroup}` : `${exp.id} · OI ${exp.importaciones?.oiNumber || "—"}`,
 		recipients: ["Contabilidad"],
 		at: action.at,
 		status: "registrado_local",
 		simulated: true
 	};
 	return {
-		state: {
+		state: action.silentAccounting ? state : {
 			...state,
 			notifications: [...state.notifications || [], notification]
 		},
@@ -117398,11 +117398,56 @@ function compareJdeCosts(expected, actual) {
 	};
 }
 var closingLimitCents = 600;
-function costeoClosingProblem(comparison) {
+function absoluteCosteoDifference(comparison) {
 	const absolute = comparison?.absoluteDifference;
 	const cents = comparison?.absoluteDifferenceCents ?? (Number.isFinite(absolute) ? Math.round(absolute * 100) : NaN);
-	if (!Number.isSafeInteger(cents) || cents < 0) return "Comprueba el Excel vigente antes de cerrar el costeo.";
+	return Number.isSafeInteger(cents) && cents >= 0 ? cents : null;
+}
+function costeoClosingProblem(comparison) {
+	const cents = absoluteCosteoDifference(comparison);
+	if (cents === null) return "Comprueba el Excel vigente antes de cerrar el costeo.";
 	return cents < closingLimitCents ? "" : "Para cerrar, la diferencia absoluta debe ser menor a US$6.00.";
+}
+function costeoClosureReview(state, scope, observations = {}) {
+	const rows = [];
+	for (const id of scope.expedienteIds || [scope.id]) {
+		const member = state.expedientes.find((exp) => exp.id === id);
+		const cost = member?.costeo?.followup;
+		const version = current(cost), attempt = attemptFor(cost);
+		const oi = member && oiFor(member);
+		const delivered = member && accountingDeliveryVisibleCurrent(state, member);
+		const reviewed = attempt?.status === "reviewed" && attempt.review?.decision === "continue" && attempt.result?.acceptance === "accepted";
+		const absoluteCents = absoluteCosteoDifference(attempt?.result);
+		const requiresConfirmation = !delivered && absoluteCents >= closingLimitCents;
+		const observation = String(observations[id] ?? attempt?.comparisonNote?.text ?? attempt?.review?.observation ?? "").trim();
+		const prerequisites = [];
+		if (!delivered) {
+			if (!version || cost?.draft || cost?.pendingTaxSnapshot || cost?.pendingServiceSnapshot || scope.expedienteIds && (scope.draft || version.groupVersion !== current(scope)?.version)) prerequisites.push("Calcula la liquidación con las fuentes vigentes.");
+			if (cost?.returns?.some((entry) => entry.status !== "accepted")) prerequisites.push("Resuelve la devolución pendiente de Importaciones.");
+			if (cost?.releasedAt) prerequisites.push("La regla de esta OI ya fue liberada.");
+			if (!cost?.ruleId) prerequisites.push("Regla espejo pendiente para cerrar Costeo. Regístrala en «Aplicación en JDE».");
+			if (member) {
+				const warehouse = costeoWarehouseProblem(member);
+				if (warehouse) prerequisites.push(warehouse);
+			}
+			if (!attempt?.sourceDocumentId || absoluteCents === null || !attempt.fingerprint || attempt.version !== version?.version || attempt.oiNumber !== oi || !(reviewed || attempt.status === "imported")) prerequisites.push("Carga COSTOS JD vigente.");
+			else if (cost?.ruleId && attempt.ruleId !== cost.ruleId) prerequisites.push("Comprueba COSTOS JD con la regla registrada.");
+			else if (requiresConfirmation && !observation) prerequisites.push("Escribe el motivo de la diferencia.");
+		}
+		rows.push({
+			expedienteId: id,
+			oi,
+			delivered,
+			prerequisites,
+			requiresConfirmation,
+			absoluteCents,
+			observation,
+			version: version?.version,
+			attemptId: attempt?.id,
+			sourceFingerprint: attempt?.fingerprint
+		});
+	}
+	return rows;
 }
 function getMirrorRows(state) {
 	const externalByRule = /* @__PURE__ */ new Map();
@@ -117759,6 +117804,78 @@ function recordCosteoNotice(state, exp, followup, attempt, version, action, reci
 }
 function canStartJdeAttempt(previous, version) {
 	return Boolean(version) && (!previous || previous.status === "reviewed" && (previous.review?.decision === "revalidate" || version.groupId || version.sourceRefresh || version.accountingReturnId) && version.version > previous.version);
+}
+function finishCosteo(state, exp, action, p, { keepReview = false, confirmedDifference = null, notifyAccounting = true } = {}) {
+	const followup = exp.costeo.followup, version = current(followup), attempt = attemptFor(followup), notice = followup.notice;
+	const comparison = attempt.result, group = getCosteoGroup(state, exp.id), { at, actor } = action;
+	if (!keepReview) {
+		const observation = String(p.observation ?? attempt.comparisonNote?.text ?? attempt.review?.observation ?? "").trim();
+		if (observation) attempt.comparisonNote = {
+			text: observation,
+			actor,
+			at
+		};
+		attempt.review = {
+			decision: "continue",
+			observation: observation || (comparison.absoluteDifference === 0 ? "Resultado JDE sin diferencias." : "Resultado JDE dentro del límite de cierre."),
+			actor,
+			at,
+			...confirmedDifference === null ? {} : {
+				confirmedDifferenceCents: confirmedDifference,
+				sourceFingerprint: attempt.fingerprint
+			}
+		};
+		attempt.status = "reviewed";
+		comparison.acceptance = "accepted";
+	}
+	if (!(state.documents.find((row) => row.id === version.pdfDocumentId)?.versions.at(-1))?.blob?.size) version.pdfDocumentId = storeFile(state, p.file, {
+		id: `DOC-COST18-${exp.id}-V${version.version}`,
+		type: "Reporte de Liquidación",
+		expedienteIds: [exp.id],
+		metadata: {
+			version: version.version,
+			h1: clone$1(version),
+			groupId: exp.costeo.groupId || null,
+			meta: COSTEO_OPPORTUNITIES_META
+		}
+	}, action);
+	const document = state.documents.find((row) => row.id === version.pdfDocumentId);
+	const mother = group && current(group);
+	if (p.motherFile && mother && !state.documents.some((row) => row.id === mother.pdfDocumentId && row.versions.at(-1)?.blob?.size)) {
+		requireCondition(p.motherFile.version === mother.version && version.groupVersion === mother.version, "La versión consolidada cambió. Abre de nuevo la comprobación.");
+		mother.pdfDocumentId = storeFile(state, p.motherFile.file, {
+			id: `DOC-COST18-${group.id}-V${mother.version}`,
+			type: "Reporte de Liquidación",
+			expedienteIds: group.expedienteIds,
+			metadata: {
+				version: mother.version,
+				reportScope: "mother",
+				groupId: group.id,
+				meta: COSTEO_OPPORTUNITIES_META
+			}
+		}, action);
+	}
+	if (exp.accounting?.folderReturns?.at(-1)?.status === "pendiente" || notice?.attemptId !== attempt.id || notice.version !== version.version || notice.documentId !== document.id || notice.documentVersion !== document.versions.at(-1)?.version) recordCosteoNotice(state, exp, followup, attempt, version, {
+		...action,
+		at,
+		actor
+	}, NOTICE_RECIPIENTS);
+	const delivery = deliverAccountingDocuments(state, exp, {
+		...action,
+		at,
+		actor,
+		silentAccounting: !notifyAccounting,
+		...group && p.closeReview ? { handoffGroup: group.shipmentDocument } : {}
+	});
+	followup.finalizedAt ||= at;
+	followup.status = "finalized";
+	return {
+		...delivery.state,
+		expedientes: state.expedientes.map((item) => item.id === exp.id ? {
+			...delivery.exp,
+			stage: "Contabilidad"
+		} : item)
+	};
 }
 function reduceCosteoFollowup(source, action) {
 	if (!action.type?.startsWith("COST18_") && !["ADMIN_COST18_CONFIG", "ADMIN_COST18_CORRECT_RATE"].includes(action.type)) return null;
@@ -118945,8 +119062,43 @@ function reduceCosteoFollowup(source, action) {
 			break;
 		}
 		case "COST18_FINALIZE": {
-			const version = current(followup), attempt = attemptFor(followup), notice = followup.notice;
 			const group = getCosteoGroup(state, exp.id);
+			if (p.closeReview) {
+				const rows = costeoClosureReview(state, group || exp, Object.fromEntries(p.closeReview.map((row) => [row.expedienteId, row.observation])));
+				requireCondition((p.groupId || null) === (group?.id || null) && rows.length === p.closeReview.length && rows.every((row, index) => {
+					const captured = p.closeReview[index];
+					return captured.expedienteId === row.expedienteId && captured.version === row.version && captured.attemptId === row.attemptId && captured.sourceFingerprint === row.sourceFingerprint && captured.absoluteCents === row.absoluteCents;
+				}), "La versión, el alcance o el resultado cambiaron. Revisa la comprobación vigente.");
+				const pending = rows.filter((row) => !row.delivered);
+				if (!pending.length) return source;
+				for (const row of pending) {
+					requireCondition(!row.prerequisites.length, `${row.expedienteId} · ${row.prerequisites.join(" ")}`);
+					requireCondition(!row.requiresConfirmation || p.acceptDifference === true, "Confirma las diferencias fuera del límite antes de cerrar.");
+				}
+				if (group) storeCosteoReportBundle(state, group, p.groupReports, {
+					...action,
+					at,
+					actor
+				}, true);
+				let next = state;
+				for (const row of pending) {
+					const member = expFor(next, row.expedienteId);
+					next = finishCosteo(next, member, {
+						...action,
+						id: group ? `${action.id}:${member.id}` : action.id,
+						at,
+						actor
+					}, {
+						...p,
+						observation: row.observation
+					}, {
+						confirmedDifference: row.requiresConfirmation ? row.absoluteCents : null,
+						notifyAccounting: !group || row === pending[0]
+					});
+				}
+				return next;
+			}
+			const version = current(followup), attempt = attemptFor(followup);
 			requireCondition(version && version.version === p.version && attempt?.id === p.attemptId && attempt.version === version.version, "La versión o el resultado cambiaron. Revisa la comprobación vigente.");
 			if (accountingDeliveryCurrent(state, exp)) return source;
 			if (!action[REPLAY_BEFORE_WAREHOUSE_CLOSE]) {
@@ -118977,68 +119129,11 @@ function reduceCosteoFollowup(source, action) {
 					actor
 				}, true);
 			}
-			if (!historical || confirmsMatchingResult) {
-				const observation = String(p.observation ?? attempt.comparisonNote?.text ?? attempt.review?.observation ?? "").trim();
-				if (observation) attempt.comparisonNote = {
-					text: observation,
-					actor,
-					at
-				};
-				attempt.review = {
-					decision: "continue",
-					observation: observation || (comparison.absoluteDifference === 0 ? "Resultado JDE sin diferencias." : "Resultado JDE dentro del límite de cierre."),
-					actor,
-					at
-				};
-				attempt.status = "reviewed";
-				comparison.acceptance = "accepted";
-			}
-			if (!(state.documents.find((row) => row.id === version.pdfDocumentId)?.versions.at(-1))?.blob?.size) version.pdfDocumentId = storeFile(state, p.file, {
-				id: `DOC-COST18-${exp.id}-V${version.version}`,
-				type: "Reporte de Liquidación",
-				expedienteIds: [exp.id],
-				metadata: {
-					version: version.version,
-					h1: clone$1(version),
-					groupId: exp.costeo.groupId || null,
-					meta: COSTEO_OPPORTUNITIES_META
-				}
-			}, action);
-			const document = state.documents.find((row) => row.id === version.pdfDocumentId);
-			const mother = group && current(group);
-			if (p.motherFile && mother && !state.documents.some((row) => row.id === mother.pdfDocumentId && row.versions.at(-1)?.blob?.size)) {
-				requireCondition(p.motherFile.version === mother.version && version.groupVersion === mother.version, "La versión consolidada cambió. Abre de nuevo la comprobación.");
-				mother.pdfDocumentId = storeFile(state, p.motherFile.file, {
-					id: `DOC-COST18-${group.id}-V${mother.version}`,
-					type: "Reporte de Liquidación",
-					expedienteIds: group.expedienteIds,
-					metadata: {
-						version: mother.version,
-						reportScope: "mother",
-						groupId: group.id,
-						meta: COSTEO_OPPORTUNITIES_META
-					}
-				}, action);
-			}
-			if (exp.accounting?.folderReturns?.at(-1)?.status === "pendiente" || notice?.attemptId !== attempt.id || notice.version !== version.version || notice.documentId !== document.id || notice.documentVersion !== document.versions.at(-1)?.version) recordCosteoNotice(state, exp, followup, attempt, version, {
+			return finishCosteo(state, exp, {
 				...action,
 				at,
 				actor
-			}, NOTICE_RECIPIENTS);
-			const delivery = deliverAccountingDocuments(state, exp, {
-				...action,
-				at,
-				actor
-			});
-			followup.finalizedAt ||= at;
-			followup.status = "finalized";
-			return {
-				...delivery.state,
-				expedientes: state.expedientes.map((item) => item.id === exp.id ? {
-					...delivery.exp,
-					stage: "Contabilidad"
-				} : item)
-			};
+			}, p, { keepReview: historical && !confirmsMatchingResult });
 		}
 		case "COST18_APPLICATION": {
 			const attempt = attemptFor(followup);
@@ -120460,9 +120555,69 @@ async function prepareEntry(action, ui, storeAttachment, after, before) {
 	}
 	return entry;
 }
+async function prepareSharedCosteoClose(action, ui, storeAttachment, after, before) {
+	const { payload, type } = action;
+	const group = getCosteoGroup(before, payload.expedienteId);
+	const scope = group || before.expedientes.find((exp) => exp.id === payload.expedienteId);
+	const rows = costeoClosureReview(before, scope, Object.fromEntries(payload.closeReview.map((row) => [row.expedienteId, row.observation]))).filter((row) => !row.delivered);
+	const commands = [];
+	for (const row of rows) {
+		const id = group ? `${action.id}:${row.expedienteId}` : action.id;
+		const { expedienteId, version, attemptId, sourceFingerprint, observation } = row;
+		if (row.requiresConfirmation) {
+			const attempt = (scope.expedienteIds ? before.expedientes.find((item) => item.id === expedienteId) : scope).costeo.followup.attempts.find((item) => item.id === attemptId);
+			const confirmation = `Diferencia de US$${(row.absoluteCents / 100).toFixed(2)} confirmada. ${observation}`;
+			const review = attempt.status !== "reviewed";
+			commands.push({
+				...action,
+				type: review ? "COST18_REVIEW" : "COST18_NOTE_COMPARISON",
+				id: `${id}:confirmacion`,
+				payload: {
+					expedienteId,
+					attemptId,
+					sourceFingerprint,
+					observation: confirmation,
+					...review && { decision: "continue" }
+				}
+			});
+		}
+		commands.push({
+			...action,
+			type,
+			id,
+			legacyDifferenceConfirmed: row.requiresConfirmation,
+			payload: {
+				expedienteId,
+				version,
+				attemptId,
+				sourceFingerprint,
+				observation,
+				...group ? { groupReports: payload.groupReports } : payload.file ? { file: payload.file } : {}
+			}
+		});
+	}
+	if (!commands.length) return prepareEntry(action, ui, storeAttachment, after, before);
+	const [first, ...continuations] = await Promise.all(commands.map(async (command) => {
+		const entry = await prepareEntry(command, ui, storeAttachment);
+		if (command.legacyDifferenceConfirmed) delete entry.action.costeoClosingPolicy;
+		delete entry.action.legacyDifferenceConfirmed;
+		return entry;
+	}));
+	const canonical = await prepareEntry(action, ui, storeAttachment, after, before);
+	first.action.payload = {
+		...first.action.payload,
+		closure: canonical.action
+	};
+	first.atomicCosteoSteps = continuations.map((entry) => ({
+		...entry,
+		atomicCosteoContinuation: true
+	}));
+	return first;
+}
 function applyJournalEntries(state, entries) {
 	for (const entry of entries) {
 		if (entry.version !== 1) throw Error("La revisión guardada requiere una versión compatible de ATLAS.");
+		if (entry.atomicCosteoContinuation) continue;
 		const before = {
 			...state,
 			ui: {
@@ -120470,7 +120625,7 @@ function applyJournalEntries(state, entries) {
 				...entry.context
 			}
 		};
-		const action = decodeStoredValue(entry.action);
+		const action = decodeStoredValue(entry.action?.payload?.closure || entry.action);
 		if (action.type === "PAY_UPDATE_FOLLOWUP" && typeof action.payload?.invoiceCorrectionPaused === "boolean") {
 			action.type = "PAY_SET_INVOICE_CORRECTION_PAUSE";
 			action.payload = {
@@ -120527,7 +120682,7 @@ function restoreJournalUI(initial, state, { pendingReplay = false } = {}) {
 }
 //#endregion
 //#region src/adapters/web/startupRead.js
-var webCheckpointContract = "a6085a2ef678fe179901cbb730e4118c800c9cdd51fa47346208a67c7fe6b2fe";
+var webCheckpointContract = "c359380eaca352e8c42f5b074da1ef8a416019ef14aaff386df49625d23c7434";
 var webReaderContract = "operativas-2";
 var startupRequest;
 function stateReadPath(simple, contract, after, reader = "") {
@@ -122580,11 +122735,57 @@ var compras = {
 	destination: "consultar-compras",
 	destinationLabel: "Consultar Compras"
 };
+var pending = (step) => step.complete === void 0 ? !step.date : !step.complete;
+function releaseTabProblem(state, exp) {
+	const problem = releaseAccessProblem(state, exp);
+	if (!problem) return null;
+	const oiNumber = exp.importaciones?.oiNumber, awaiting = awaitingPurchaseTranslation(state, exp);
+	const steps = [
+		{
+			key: "translation",
+			label: "Traducción de Compras recibida",
+			complete: !awaiting
+		},
+		{
+			key: "oi",
+			label: "Referencia OI registrada",
+			complete: Boolean(oiNumber),
+			...oiNumber ? { detail: `OI ${oiNumber}` } : {}
+		},
+		...problem.steps
+	];
+	return {
+		...problem,
+		label: "Liberación",
+		steps: awaiting || !oiNumber ? steps : problem.steps,
+		missing: steps.find(pending)?.key,
+		...awaiting ? compras : general
+	};
+}
+function shipmentReleaseTabProblem(state, exp) {
+	const group = operationalShipment(state, exp);
+	if (!group) return releaseTabProblem(state, exp);
+	const members = operationalMembers(state, group).flatMap((member) => {
+		const problem = releaseTabProblem(state, member);
+		return problem ? [{
+			...problem,
+			expedienteId: member.id,
+			steps: problem.steps.filter(pending)
+		}] : [];
+	});
+	if (!members.length) return null;
+	return {
+		...members[0],
+		message: "Completa los requisitos indicados para cada expediente del embarque.",
+		members
+	};
+}
 /** Explains existing tab restrictions; it never writes data or advances a stage. */
 function importTabAccessProblem(state, exp, label, { summary = false } = {}) {
 	if (state.ui?.designVersion !== "v18" || !exp || !IMPORT_TABS.some((tab) => tab.label === label) || label === "General") return null;
 	const projected = state.projectedWarehouseRecord;
 	if (projected?.id === exp.id && Object.hasOwn(projected.tabProblems || {}, label)) return projected.tabProblems[label][summary ? "summary" : "operation"];
+	if (label === "Liberación") return shipmentReleaseTabProblem(state, exp);
 	const data = exp.importaciones || {}, awaiting = awaitingPurchaseTranslation(state, exp);
 	const oi = {
 		key: "oi",
@@ -122607,27 +122808,6 @@ function importTabAccessProblem(state, exp, label, { summary = false } = {}) {
 			...destination
 		} : null;
 	};
-	if (label === "Liberación") {
-		const problem = releaseAccessProblem(state, exp);
-		if (!problem) return null;
-		const commonMissing = awaiting || !data.oiNumber;
-		return {
-			...problem,
-			label,
-			...commonMissing ? {
-				steps: [
-					translation,
-					oi,
-					...problem.steps.map((step) => ({
-						...step,
-						complete: Boolean(step.date)
-					}))
-				],
-				missing: [translation, oi].find((step) => !step.complete)?.key || problem.missing
-			} : {},
-			...awaiting ? compras : general
-		};
-	}
 	if (label === "Aranceles") {
 		const review = purchaseStatusForTariffs(state, exp), delivered = review.delivered;
 		return finish([
@@ -125255,7 +125435,8 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 		}
 	}
 	async function write(action, ui, before, after, key, files, rememberFile, references, onProgress, expectedRevision, draftSource) {
-		const entry = await prepareEntry(action, ui, rememberFile, after, before);
+		const entry = await (shared && publishScreenQueries && action.type === "COST18_FINALIZE" && action.payload?.closeReview ? prepareSharedCosteoClose : prepareEntry)(action, ui, rememberFile, after, before);
+		const expectedAdvance = 1 + (entry.atomicCosteoSteps?.length || 0);
 		const referenced = /* @__PURE__ */ new Set();
 		attachmentPaths(entry.action, referenced);
 		if (draftSource && Array.from(referenced).some((path) => !path.startsWith(key + "/"))) entry.openingDraftSourceVersion = draftSource.version;
@@ -125335,7 +125516,7 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 					replace: true
 				});
 			}
-			if (confirmed?.queryRevision !== confirmed?.revision || confirmed?.revision !== expectedRevision + 1) throw Error("Supabase no devolvió la revisión consultable del guardado.");
+			if (confirmed?.queryRevision !== confirmed?.revision || confirmed?.revision !== expectedRevision + expectedAdvance) throw Error("Supabase no devolvió la revisión consultable del guardado.");
 			confirmedQueries = {
 				revision: confirmed.revision,
 				digests: projection?.digests ?? openingDigests
@@ -125395,7 +125576,7 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 				return {
 					state: save.after,
 					revision: savedRevision,
-					count: expectedCount + 1
+					count: expectedCount + savedRevision - expectedRevision
 				};
 			} catch (error) {
 				if (!rebase || error.status !== 409) throw error;
@@ -128108,7 +128289,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 }
 async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false } = {}) {
 	const prior = state.checkpoint;
-	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "a6085a2ef678fe179901cbb730e4118c800c9cdd51fa47346208a67c7fe6b2fe" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
+	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "c359380eaca352e8c42f5b074da1ef8a416019ef14aaff386df49625d23c7434" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
 		designVersion: "v18",
 		deferArticleMaster: true,
