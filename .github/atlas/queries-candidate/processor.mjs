@@ -44065,7 +44065,7 @@ function matchesCondition(condition, reference) {
 	const missing = missingPaymentReferences(condition?.requirements, reference);
 	return missing.length ? "Completa " + missing.join(" y ") + " para solicitar el pago." : "";
 }
-function paymentDocumentCatalog(state, { correctingDocuments, selectedIds } = {}) {
+function paymentDocumentCatalog(state, { correctingDocuments, selectedIds, onDocument } = {}) {
 	const stored = new Map((state.obligations || []).map((row) => [row.id, row]));
 	const documents = new Map((state.documents || []).map((row) => [row.id, row]));
 	const active = (state.expedientes || []).filter((exp) => !expedienteDeleted(exp));
@@ -44118,6 +44118,7 @@ function paymentDocumentCatalog(state, { correctingDocuments, selectedIds } = {}
 				...unavailable && { issue: unavailable }
 			}
 		});
+		onDocument?.(id, detail.expedienteId);
 	}
 	for (const exp of active) {
 		const purchase = exp.compras;
@@ -44140,6 +44141,7 @@ function paymentDocumentCatalog(state, { correctingDocuments, selectedIds } = {}
 					add(row.obligation, {
 						kind: "invoice",
 						origin: "Compras",
+						expedienteId: exp.id,
 						documentVersion: row.reference.documentVersion,
 						reference,
 						condition,
@@ -44170,6 +44172,7 @@ function paymentDocumentCatalog(state, { correctingDocuments, selectedIds } = {}
 			add(stored.get(id) || document, {
 				kind: "proforma",
 				origin: "Compras",
+				expedienteId: exp.id,
 				reference,
 				condition,
 				issue: purchasePaymentStartProblem(condition, exp, true) || (condition?.requirements?.oc ? "Registra las OC en la solicitud de proforma del expediente." : matchesCondition(condition, reference))
@@ -44198,6 +44201,7 @@ function paymentDocumentCatalog(state, { correctingDocuments, selectedIds } = {}
 			}, {
 				kind: "service",
 				origin: "Servicios de Importaciones",
+				expedienteId: exp.id,
 				reference,
 				condition,
 				issue
@@ -46453,7 +46457,7 @@ function paymentSearchContext(state, payment) {
 function filterPaymentRows(state, filters = {}) {
 	return state.payments.map((payment) => paymentSearchContext(state, payment)).filter(({ payment: p, expedienteIds, invoices, proformas }) => contains(p.id, filters.management) && contains(expedienteIds.join(" "), filters.expediente) && contains(invoices.join(" "), filters.invoice) && contains(proformas.join(" "), filters.proforma) && contains(p.getpay?.reference, filters.getpay) && matchesSupplierFilters(p.supplier, supplierFilterCode(state, p.supplier, p.company), filters.supplier, filters.supplierCode) && matchesCompany(p.company, filters.company) && (!filters.status || filters.status === "todas" || filters.status === "pendientes" && followupPending(p) || filters.status === p.getpay?.status || filters.status === getpayRegistration(p.getpay?.reference)));
 }
-function paymentBoardRows(state, filters, mode, asOf, canGroup = true, correctingDocuments) {
+function paymentBoardRows(state, filters, mode, asOf, canGroup = true, correctingDocuments, documentOptions) {
 	const payments = mode === "documentos" ? [] : filterPaymentRows(state, filters).flatMap((row) => {
 		const payment = row.payment, balances = getPaymentBalances(payment);
 		const date = payment.dueDate;
@@ -46476,7 +46480,10 @@ function paymentBoardRows(state, filters, mode, asOf, canGroup = true, correctin
 	});
 	if (!canGroup || !["todos", "documentos"].includes(mode) || filters.management || filters.getpay || filters.dueFrom || filters.dueTo || filters.dueScope || !["todas", "por_pagar"].includes(filters.status || "todas")) return payments;
 	correctingDocuments ??= paymentDocumentsUnderCorrection(state);
-	const open = paymentDocumentCatalog(state, { correctingDocuments }).flatMap(({ obligation, document, availableCents }) => {
+	const open = paymentDocumentCatalog(state, {
+		...documentOptions,
+		correctingDocuments
+	}).flatMap(({ obligation, document, availableCents }) => {
 		const legacyOpen = availableCents > 0 && !correctingDocuments.has(document.id) && !revolvingPaymentProfile(state, obligation);
 		if (mode === "todos" && !legacyOpen) return [];
 		const invoices = proforma(obligation) ? [] : [document.number || document.id];
@@ -121743,7 +121750,7 @@ async function packPaymentReaderState(state, storeFile) {
 }
 //#endregion
 //#region src/adapters/web/startupRead.js
-var webCheckpointContract = "b5563ec8240b285627d34a049b3fb88b1438eb5073a3bab55c7a8e32f235f4c7";
+var webCheckpointContract = "e8d1313423beba9bb55e1f0b0b0877b31023d35935075c5c25669a62e824b99c";
 var webReaderContract = "operativas-3";
 var startupRequest;
 function stateReadPath(simple, contract, after, reader = "") {
@@ -122234,6 +122241,59 @@ function groupedPaymentCapture(state, correctingDocuments) {
 	}
 	return orderedGroupedPaymentCapture(options, groups.values());
 }
+function paymentManagementRow(row, code, documentLookup) {
+	const { id, company, supplier, currency, amount, expedienteIds, invoices, proformas, payment, document, documentBoardOnly } = row;
+	const sourceDocument = document?.documentId && documentLookup?.get(document.documentId);
+	const version = sourceDocument?.versions?.find((item) => item.version === document.documentVersion);
+	const original = version?.stored && {
+		...sourceDocument,
+		versions: [version]
+	};
+	return {
+		id,
+		company,
+		supplier,
+		currency,
+		amount,
+		expedienteIds,
+		invoices,
+		proformas,
+		...payment ? {
+			payment: {
+				id,
+				kind: payment.kind,
+				fictitious: payment.fictitious,
+				dueDate: payment.dueDate,
+				getpay: {
+					reference: payment.getpay?.reference,
+					status: payment.getpay?.status
+				}
+			},
+			pending: followupPending(payment),
+			registration: getpayRegistration(payment.getpay?.reference),
+			pendingAmount: getPaymentBalances(payment).reserved
+		} : {
+			document: {
+				...document,
+				...original && {
+					hasSupport: true,
+					original
+				}
+			},
+			...documentBoardOnly && { documentBoardOnly }
+		},
+		search: Object.fromEntries(Object.entries({
+			management: payment?.id,
+			expediente: expedienteIds.join(" "),
+			invoice: invoices.join(" "),
+			proforma: proformas.join(" "),
+			supplier,
+			supplierCode: code,
+			getpay: payment?.getpay?.reference,
+			company
+		}).map(([key, value]) => [key, supplierFilterText(value)]))
+	};
+}
 function projectPaymentManagement(state, documentLookup) {
 	const payments = state.payments || [], obligations = state.obligations || [];
 	const source = {
@@ -122250,90 +122310,45 @@ function projectPaymentManagement(state, documentLookup) {
 		return supplierCodes.get(key);
 	}
 	const filtersEmpty = emptyPaymentFilters();
-	const documentRows = paymentBoardRows(source, filtersEmpty, "documentos", "", true, correctingDocuments);
+	const positions = new Map((source.expedientes || []).map(({ id }, index) => [id, index]));
+	const documentPositions = Object.create(null);
+	const documentRows = paymentBoardRows(source, filtersEmpty, "documentos", "", true, correctingDocuments, { onDocument: (id, expedienteId) => {
+		documentPositions[id] = positions.get(expedienteId) ?? null;
+	} });
 	const directory = [
 		...payments,
 		...obligations,
 		...documentRows
 	];
+	const filters = {
+		companies: [...new Set([...paymentCompanyOptions(source), ...documentRows.map((row) => row.company)])].sort(),
+		supplierNames: [...new Set(directory.map((row) => row.supplier).filter(Boolean))].sort(),
+		supplierCodes: [...new Set(directory.map(codeFor).filter(Boolean))].sort()
+	};
+	const rows = [...paymentBoardRows(source, filtersEmpty, "gestiones", "", true, correctingDocuments), ...documentRows].map((row) => paymentManagementRow(row, codeFor(row), documentLookup));
+	const creditNotes = creditNoteRows(state).map((note) => {
+		const document = documentLookup?.get(note.documentId);
+		const version = document?.versions?.find((item) => item.version === note.documentVersion);
+		const original = version?.stored && {
+			...document,
+			versions: [version]
+		};
+		return {
+			...note,
+			creditAccount: paymentAccountKey(state, note),
+			code: codeFor(note),
+			search: {
+				supplier: supplierFilterText(note.supplier),
+				code: supplierFilterText(codeFor(note))
+			},
+			...original && { original }
+		};
+	});
 	return {
-		filters: {
-			companies: [...new Set([...paymentCompanyOptions(source), ...documentRows.map((row) => row.company)])].sort(),
-			supplierNames: [...new Set(directory.map((row) => row.supplier).filter(Boolean))].sort(),
-			supplierCodes: [...new Set(directory.map(codeFor).filter(Boolean))].sort()
-		},
-		rows: [...paymentBoardRows(source, filtersEmpty, "gestiones", "", true, correctingDocuments), ...documentRows].map((row) => {
-			const { id, company, supplier, currency, amount, expedienteIds, invoices, proformas, payment, document, documentBoardOnly } = row;
-			const code = codeFor(row);
-			const sourceDocument = document?.documentId && documentLookup?.get(document.documentId);
-			const version = sourceDocument?.versions?.find((item) => item.version === document.documentVersion);
-			const original = version?.stored && {
-				...sourceDocument,
-				versions: [version]
-			};
-			return {
-				id,
-				company,
-				supplier,
-				currency,
-				amount,
-				expedienteIds,
-				invoices,
-				proformas,
-				...payment ? {
-					payment: {
-						id,
-						kind: payment.kind,
-						fictitious: payment.fictitious,
-						dueDate: payment.dueDate,
-						getpay: {
-							reference: payment.getpay?.reference,
-							status: payment.getpay?.status
-						}
-					},
-					pending: followupPending(payment),
-					registration: getpayRegistration(payment.getpay?.reference),
-					pendingAmount: getPaymentBalances(payment).reserved
-				} : {
-					document: {
-						...document,
-						...original && {
-							hasSupport: true,
-							original
-						}
-					},
-					...documentBoardOnly && { documentBoardOnly }
-				},
-				search: Object.fromEntries(Object.entries({
-					management: payment?.id,
-					expediente: expedienteIds.join(" "),
-					invoice: invoices.join(" "),
-					proforma: proformas.join(" "),
-					supplier,
-					supplierCode: code,
-					getpay: payment?.getpay?.reference,
-					company
-				}).map(([key, value]) => [key, supplierFilterText(value)]))
-			};
-		}),
-		creditNotes: creditNoteRows(state).map((note) => {
-			const document = documentLookup?.get(note.documentId);
-			const version = document?.versions?.find((item) => item.version === note.documentVersion);
-			const original = version?.stored && {
-				...document,
-				versions: [version]
-			};
-			return {
-				...note,
-				creditAccount: paymentAccountKey(state, note),
-				code: codeFor(note),
-				search: {
-					supplier: supplierFilterText(note.supplier),
-					code: supplierFilterText(codeFor(note))
-				},
-				...original && { original }
-			};
-		}),
+		filters,
+		rows,
+		documentPositions: { ...documentPositions },
+		creditNotes,
 		hasHistory: hasObservedPaymentRows(state),
 		independentCapture: independentPaymentOptions(state),
 		groupedCapture: groupedPaymentCapture(source, correctingDocuments)
@@ -122779,6 +122794,11 @@ function statementAccountBalance(rows, account, asOf) {
 }
 //#endregion
 //#region src/modules/pagos/statementAccountDirectory.js
+var collator = new Intl.Collator("es");
+var compareText = (left, right) => collator.compare(left ?? "", right ?? "");
+function compareStatementAccounts(left, right) {
+	return compareText(left.supplier, right.supplier) || compareText(left.currency, right.currency) || compareText(left.company, right.company) || compareText(left.id, right.id);
+}
 function statementAccountEntries(state, recorded = state.recordedPaymentAccounts, { includeSuppliers = true } = {}) {
 	const entries = new Map((recorded || []).map((item) => {
 		const account = {
@@ -122919,7 +122939,7 @@ function statementAccountDirectory(state, entries) {
 			condition: supplierPaymentCondition(state, account),
 			balance
 		};
-	}).sort((left, right) => left.supplier.localeCompare(right.supplier, "es"));
+	}).sort(compareStatementAccounts);
 }
 function statementAccountListRow(account) {
 	const { id, supplier, code, company, currency, condition, config, openingDate, projected, projectionDate, pending, support } = account;
@@ -123361,7 +123381,7 @@ function statementDirectoryRows(rows) {
 				unknown: rows.some((row) => !row[field])
 			}];
 		})),
-		rows: rows.map((row) => ({
+		rows: rows.toSorted(compareStatementAccounts).map((row) => ({
 			...row,
 			search: Object.fromEntries(accountFilterFields.map((field) => [field, String(row[field] ?? "").toLocaleLowerCase("es").trim()]))
 		}))
@@ -125506,6 +125526,10 @@ function projectServiceCaptureCatalogs(state) {
 		]))
 	} };
 }
+function serviceInvoiceMatchKey(supplier, invoiceNumber) {
+	const vendor = serviceIdentityKey(supplier), number = serviceIdentityKey(invoiceNumber);
+	return vendor && number && vendor.length + number.length < 1024 ? vendor + ":" + number : null;
+}
 function projectServiceInvoiceMatches(state) {
 	const matches = /* @__PURE__ */ new Map();
 	for (const exp of state.expedientes) {
@@ -125513,8 +125537,8 @@ function projectServiceInvoiceMatches(state) {
 		const keys = /* @__PURE__ */ new Set();
 		for (const service of exp.importaciones?.services || []) {
 			if (service.insurancePolicy || service.noAdditionalPayment) continue;
-			const vendor = serviceIdentityKey(service.supplier), number = serviceIdentityKey(service.number);
-			if (vendor && number && vendor.length + number.length < 1024) keys.add(vendor + ":" + number);
+			const key = serviceInvoiceMatchKey(service.supplier, service.number);
+			if (key) keys.add(key);
 		}
 		for (const key of keys) {
 			if (!matches.has(key)) matches.set(key, []);
@@ -125955,6 +125979,17 @@ function* projectCosteoWriteCases(state, referenceFor, groups, links, required) 
 //#region src/adapters/web/costeoDeliveryWriteContext.js
 var COSTEO_DELIVERY_CASE = "costeo-contexto-entrega";
 var COSTEO_DELIVERY_CONFIG = "costeo-configuracion-entrega";
+function servicePaymentContext(state) {
+	if (Object.hasOwn(state, "servicePaymentContext")) return state.servicePaymentContext;
+	return {
+		supplierMasters: state.supplierMasters || [],
+		supplierPaymentConditions: state.supplierPaymentConditions || [],
+		paymentSupplierConfig: state.paymentSupplierConfig || [],
+		revolvingConcepts: state.catalogs?.revolvingConcepts,
+		obligationIds: [...new Set((state.obligations || []).map((obligation) => obligation.id))].sort(),
+		orderSuppliers: [...new Set((state.comprasOrderSources || []).map((source) => paymentSupplierKey(state, source)))].sort()
+	};
+}
 function* projectCosteoDeliveryWriteContexts(state, referenceFor) {
 	if (state.ui?.dataProfile !== "REAL_LOCAL") return;
 	const groups = indexedByCase(state.costingGroups, (group) => group.expedienteIds);
@@ -126020,9 +126055,11 @@ function* projectCosteoDeliveryWriteContexts(state, referenceFor) {
 		return sequence >= documentSequence && !sequenceIsFree(sequence) ? [sequence] : [];
 	});
 	const groupIds = (state.costingGroups || []).map((group) => group.id);
+	const finance = servicePaymentContext(state);
 	const configuration = {
 		...costeoWriteConfiguration(state),
 		documentSequence,
+		servicePaymentContext: finance,
 		sequenceIsFree: sequenceIsFree(documentSequence),
 		nextSequenceIsFree: sequenceIsFree(documentSequence + 1),
 		occupiedDocumentSequences,
@@ -126043,6 +126080,7 @@ function* projectCosteoDeliveryWriteContexts(state, referenceFor) {
 				services: [...new Set(state.expedientes.flatMap((exp) => (exp.importaciones?.services || []).map((service) => service.id)))].filter((id) => typeof id === "string").sort(),
 				documents: [...usedDocumentIds].filter((id) => typeof id === "string" && /-document(?:-adjunto-\d+)?$/.test(id)).sort()
 			},
+			...finance && { servicePaymentProjection: 1 },
 			workspace: configuration
 		}
 	};
@@ -130467,7 +130505,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 }
 async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false } = {}) {
 	const prior = state.checkpoint;
-	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "b5563ec8240b285627d34a049b3fb88b1438eb5073a3bab55c7a8e32f235f4c7" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
+	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "e8d1313423beba9bb55e1f0b0b0877b31023d35935075c5c25669a62e824b99c" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
 		designVersion: "v18",
 		deferArticleMaster: true,
