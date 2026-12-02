@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { execFileSync } from 'node:child_process'
 import { resolve, sep } from 'node:path'
@@ -16,6 +16,7 @@ const temporaryConnectionErrors = new Set([
 ])
 const temporaryHttpStatuses = new Set([429, 500, 502, 503, 504])
 const retryDelays = [1000, 3000]
+const maxQueryPart = 8 * 1024 * 1024 - 1024
 
 async function request(label, url, options, timeout = 55_000) {
   for (let attempt = 0; ; attempt++) {
@@ -59,6 +60,37 @@ async function installBatch(endpoint, body) {
     await response.body?.cancel()
     await new Promise(resolve => setTimeout(resolve, retryDelays[attempt]))
   }
+}
+
+async function installQueryParts(endpoint, checkpoint, checkpoint_hash, pages) {
+  const parts = []
+  let pending = [], size = 0
+  for (const page of pages) {
+    const bytes = Buffer.byteLength(JSON.stringify(page)) + 1
+    if (bytes > maxQueryPart) throw Error('A screen query exceeds the maximum part size')
+    if (size + bytes > maxQueryPart) {
+      parts.push(pending)
+      pending = []
+      size = 0
+    }
+    pending.push(page)
+    size += bytes
+  }
+  if (pending.length) parts.push(pending)
+  if (parts.length === 1) return installBatch(endpoint, JSON.stringify({
+    checkpoint, target: checkpoint, checkpoint_hash, queries: pages,
+  }))
+  if (!parts.length || parts.length > 64) throw Error('Invalid number of screen query parts')
+  const batchEndpoint = endpoint + '&query_batch=' + randomUUID()
+  for (const [part, records] of parts.entries()) {
+    const accepted = await installBatch(batchEndpoint, JSON.stringify({
+      checkpoint, checkpoint_hash, part_count: parts.length, part, queries: records,
+    }))
+    if (!accepted.ok) return accepted
+    const { revision } = await accepted.json()
+    if (revision !== checkpoint) throw Error('The staged query revision differs from the checkpoint')
+  }
+  return installBatch(batchEndpoint, JSON.stringify({ checkpoint, checkpoint_hash, part_count: parts.length }))
 }
 
 async function refreshBatch({ contract, includeQueries, endpoint, loadProcessor }) {
@@ -122,12 +154,15 @@ async function refreshBatch({ contract, includeQueries, endpoint, loadProcessor 
   }
 
   if (refreshQueries) {
-    const accepted = await installBatch(endpoint, JSON.stringify({
-      checkpoint: next.revision, target: next.revision,
-      checkpoint_hash: sha256(snapshot.actions ? next.payload : state.checkpoint.payload),
-      ...(!bounded && { payload: snapshot.actions ? next.payload : state.checkpoint.payload }),
-      queries: next.queries,
-    }))
+    const checkpointHash = sha256(snapshot.actions ? next.payload : state.checkpoint.payload)
+    const accepted = snapshot.screen_query_parts === true
+      ? await installQueryParts(endpoint, next.revision, checkpointHash, next.queries)
+      : await installBatch(endpoint, JSON.stringify({
+        checkpoint: next.revision, target: next.revision,
+        checkpoint_hash: checkpointHash,
+        ...(!bounded && { payload: snapshot.actions ? next.payload : state.checkpoint.payload }),
+        queries: next.queries,
+      }))
     if (accepted.status === 409) {
       console.log('ATLAS: se confirmó otro guardado. Las consultas se prepararán para la revisión vigente.')
       return true
@@ -144,12 +179,19 @@ async function refreshBatch({ contract, includeQueries, endpoint, loadProcessor 
 
 async function main() {
   const deadline = Date.now() + 300_000
-  const { contract, entry, screenQueriesVersion } = JSON.parse(await readFile(resolve(processor, 'manifest.json'), 'utf8'))
+  const { contract, entry, screenQueriesVersion, screenQueryMarkers = [] } = JSON.parse(await readFile(resolve(processor, 'manifest.json'), 'utf8'))
   if (!/^[a-f0-9]{64}$/.test(contract) || entry !== 'processor.mjs') throw Error('Invalid checkpoint processor manifest')
   const queryVersion = screenQueriesVersion || (process.env.ATLAS_STARTUP_SCREEN_QUERIES === 'true' ? 1 : 0)
   if (!Number.isInteger(queryVersion) || queryVersion < 0 || queryVersion > 99) throw Error('Invalid screen query manifest')
+  if (!Array.isArray(screenQueryMarkers) || screenQueryMarkers.some(marker => !/^[A-Za-z]{1,60}$/.test(marker)))
+    throw Error('Invalid screen query markers')
   const includeQueries = queryVersion > 0
-  const endpoint = `${functions}atlas-startup-refresh?contract=${contract}${includeQueries ? `&screen_queries=${queryVersion}` : ''}`
+  const params = new URLSearchParams({ contract })
+  if (includeQueries) {
+    params.set('screen_queries', queryVersion)
+    if (screenQueryMarkers.length) params.set('screen_query_markers', screenQueryMarkers.join(','))
+  }
+  const endpoint = `${functions}atlas-startup-refresh?${params}`
   let loaded
   function loadProcessor() {
     if (!loaded) {
