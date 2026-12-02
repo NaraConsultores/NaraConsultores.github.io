@@ -43509,6 +43509,17 @@ function invoiceLineCents(quantity, unitCost) {
 	const scaled = Number((Math.abs(amount) * 100).toPrecision(15));
 	return Math.sign(amount) * Math.round(scaled);
 }
+function invoiceFobCents(lines = [], currency = "USD") {
+	let cents = 0;
+	for (const line of lines) {
+		const unitCost = currency === "USD" ? line.unitCost : line.unitCostUSD;
+		if (unitCost == null || unitCost === "" || line.quantity == null) return null;
+		const value = invoiceLineCents(line.quantity, unitCost);
+		if (!Number.isFinite(value) || value < 0) return null;
+		cents += value;
+	}
+	return cents;
+}
 function withConfirmedUsdPrice(line, currency) {
 	if (present(line.unitCostUSD) && line.unitCostUSDSource !== "invoice-price") return line;
 	if (currency === "USD" && present(line.unitCost) && Number.isFinite(Number(line.unitCost))) return {
@@ -115913,13 +115924,9 @@ function purchaseFobForCosteo(exp) {
 	let cents = 0;
 	for (const invoice of exp.compras?.invoices || []) {
 		const currency = invoice.currency || exp.compras.currency || "USD";
-		for (const line of invoice.lines || []) {
-			const unitCost = currency === "USD" ? line.unitCost : line.unitCostUSD;
-			if (unitCost == null || unitCost === "" || line.quantity == null) return 0;
-			const value = invoiceLineCents(line.quantity, unitCost);
-			if (!Number.isFinite(value) || value < 0) return 0;
-			cents += value;
-		}
+		const invoiceCents = invoiceFobCents(invoice.lines || [], currency);
+		if (invoiceCents == null) return 0;
+		cents += invoiceCents;
 	}
 	return fromCents(cents);
 }
@@ -120444,7 +120451,7 @@ function restoreJournalUI(initial, state, { pendingReplay = false } = {}) {
 }
 //#endregion
 //#region src/adapters/web/startupRead.js
-var webCheckpointContract = "3a20eb2474dab536e5fa888f2e9b02b1b74a66eac136a383f393153b8a3a3456";
+var webCheckpointContract = "9ec68c9caf37c1867c5d88ac8f1376c81c23e94700ff64e8697909606660be99";
 var webReaderContract = "operativas-2";
 var startupRequest;
 function stateReadPath(simple, contract, after, reader = "") {
@@ -120769,6 +120776,36 @@ function projectPurchaseReview(state, exp, capture, listings, documentLookup, ca
 				"expedienteId",
 				"invoiceId"
 			]) : { balanceOnly: true }
+		}))
+	};
+}
+//#endregion
+//#region src/modules/costeo/costOutputs.js
+function invoiceSupportAmounts(invoice, fallbackCurrency) {
+	const currency = invoice.currency || fallbackCurrency || "USD";
+	const fob = invoice.lines?.length ? invoiceFobCents(invoice.lines, currency) : null;
+	const charges = Object.fromEntries([
+		"freight",
+		"insurance",
+		"otherExpenses"
+	].flatMap((key) => {
+		const value = invoice.charges?.[key];
+		return value != null && value !== "" && Number.isFinite(Number(value)) ? [[key, Number(value)]] : [];
+	}));
+	return fob != null || Object.keys(charges).length ? {
+		currency,
+		fob: fob == null ? null : fob / 100,
+		...charges
+	} : null;
+}
+function projectInvoiceCosteoSupport(invoice, currency) {
+	return {
+		amounts: invoiceSupportAmounts(invoice, currency),
+		versions: (invoice.versions || []).map((version) => ({
+			documentId: version.documentId || invoice.documentId,
+			documentVersion: version.documentVersion,
+			at: version.at,
+			amounts: invoiceSupportAmounts(version, invoice.currency || currency)
 		}))
 	};
 }
@@ -124180,7 +124217,8 @@ function nativeCase(exp, light, includeCostFob) {
 					"charges",
 					"costeoChargeSource",
 					"documentVersion"
-				])
+				]),
+				...includeCostFob && { costeoSupport: projectInvoiceCosteoSupport(exp.compras.invoices[index], exp.compras.currency) }
 			}))
 		},
 		importaciones: {
@@ -124250,12 +124288,21 @@ function caseContext(state, exp, listings, cases, documents, group, purchase) {
 	const ids = new Set(group?.expedienteIds || [exp.id]);
 	const related = [...ids].filter((id) => id !== exp.id && cases.has(id)).map((id) => nativeCase(cases.get(id), listings.get(id), state.ui?.dataProfile === "REAL_LOCAL"));
 	const primary = nativeCase(exp, listings.get(exp.id));
+	const costeoCase = exp.stage === "Costeo" || exp.costeo?.entryReady || exp.costeo?.followup?.versions?.length;
+	const purchases = purchase.expediente.compras;
 	const serviceIds = group ? new Set([primary, ...related].flatMap((item) => item.importaciones.services || []).map((service) => service.id)) : null;
 	return {
 		...purchase,
 		expediente: {
 			...primary,
 			...purchase.expediente,
+			...costeoCase && { compras: {
+				...purchases,
+				invoices: purchases.invoices.map((invoice, index) => ({
+					...invoice,
+					costeoSupport: projectInvoiceCosteoSupport(exp.compras.invoices[index], exp.compras.currency)
+				}))
+			} },
 			...primary.warehouse && { warehouse: {
 				...primary.warehouse,
 				...purchase.expediente.warehouse
@@ -124346,6 +124393,7 @@ function* sharedQueryPages(state, attachmentReference, { paymentManagement = fal
 			importTariffProjection: 1,
 			adminOperationalProjection: 1,
 			adminAlertsProjection: 1,
+			costeoCommercialSupportProjection: 1,
 			openingDraftCount: (state.ui?.openingDrafts || []).length
 		},
 		ui: {
@@ -124481,7 +124529,7 @@ function* sharedQueryPages(state, attachmentReference, { paymentManagement = fal
 			yield {
 				resource: PAYMENT_MANAGEMENT_RESOURCE,
 				key: "",
-				data: projectPaymentManagement(state)
+				data: projectPaymentManagement(state, documentLookup)
 			};
 			yield* projectPaymentScreens(state, listings, documentLookup);
 			yield* projectTransportScreens(state, documentLookup);
@@ -127984,7 +128032,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 }
 async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false } = {}) {
 	const prior = state.checkpoint;
-	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "3a20eb2474dab536e5fa888f2e9b02b1b74a66eac136a383f393153b8a3a3456" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
+	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "9ec68c9caf37c1867c5d88ac8f1376c81c23e94700ff64e8697909606660be99" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
 		designVersion: "v18",
 		deferArticleMaster: true,
