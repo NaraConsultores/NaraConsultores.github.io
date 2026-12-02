@@ -1020,8 +1020,8 @@ function saveDocumentCatalogEntry(state, action) {
 }
 //#endregion
 //#region src/modules/administracion/supplierCatalog.js
-var text$10 = (value) => String(value ?? "").trim();
-var norm$8 = (value) => text$10(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+var text$11 = (value) => String(value ?? "").trim();
+var norm$8 = (value) => text$11(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 var meta$3 = {
 	decision_id: "DEC-060",
 	rule_id: "BR-DEMO-AIRTABLE-MAESTROS",
@@ -1036,7 +1036,7 @@ var privateMeta = {
 	status: "TO_BE_PROPUESTO",
 	fictitious: false
 };
-var globalSupplierMaster = (row) => ["AIRTABLE_SNAPSHOT", "AUTHORIZED_PUBLIC_NAMES"].includes(row?.source?.kind) && !text$10(row.company);
+var globalSupplierMaster = (row) => ["AIRTABLE_SNAPSHOT", "AUTHORIZED_PUBLIC_NAMES"].includes(row?.source?.kind) && !text$11(row.company);
 var observedGlobal = globalSupplierMaster;
 var realLocal = (state) => state.privateData?.enabled === true || state.ui?.dataProfile === "REAL_LOCAL";
 var DOCUMENT_FAMILIES = getDocumentRequirementFamilies();
@@ -1198,8 +1198,8 @@ function reduceSupplierMasters(state, action) {
 		const record = {
 			...item,
 			id: old?.id || `DOCREQ-DEMO-${(state.documentRequirements || []).length + 1}`,
-			company: text$10(item.company),
-			modality: text$10(item.modality),
+			company: text$11(item.company),
+			modality: text$11(item.modality),
 			required: item.required !== false,
 			active: item.active !== false,
 			version: (old?.version || 0) + 1,
@@ -1213,7 +1213,7 @@ function reduceSupplierMasters(state, action) {
 		};
 	}
 	const old = (state.supplierMasters || []).find((row) => row.id === item.id);
-	const label = text$10(item.label), company = text$10(item.company), buyer = text$10(item.buyer), importer = text$10(item.importer), jdeCode = text$10(item.jdeCode);
+	const label = text$11(item.label), company = text$11(item.company), buyer = text$11(item.buyer), importer = text$11(item.importer), jdeCode = text$11(item.jdeCode);
 	const global = observedGlobal(old) && !company;
 	if (observedGlobal(old) && company) throw new Error("La fuente de este maestro no indica compañía. Conserva el maestro global y selecciona la compañía en el expediente.");
 	if (!label || !company && !global || !buyer && !global || !importer) throw new Error("Proveedor, compañía, comprador e importador son obligatorios; un maestro global observado conserva compañía y principal pendientes.");
@@ -1235,12 +1235,12 @@ function reduceSupplierMasters(state, action) {
 			"Importador"
 		],
 		[
-			text$10(item.nationalizedIn),
+			text$11(item.nationalizedIn),
 			"nationalizedIn",
 			"Nacionalizado en"
 		]
 	]) if (value && !choices(key).includes(value)) throw new Error(`${label} no pertenece al catálogo vigente.`);
-	const authorizedBuyers = [...new Set((Array.isArray(item.authorizedBuyers) ? item.authorizedBuyers : text$10(item.authorizedBuyers).split(",")).map(text$10).filter((value) => value && value !== buyer))];
+	const authorizedBuyers = [...new Set((Array.isArray(item.authorizedBuyers) ? item.authorizedBuyers : text$11(item.authorizedBuyers).split(",")).map(text$11).filter((value) => value && value !== buyer))];
 	if (authorizedBuyers.some((value) => !choices("buyers").includes(value))) throw new Error("Un comprador autorizado no pertenece al catálogo vigente.");
 	const id = old?.id || `SUP-DEMO-${String((state.supplierMasters || []).length + 1).padStart(3, "0")}`;
 	const others = (state.supplierMasters || []).filter((row) => row.id !== id);
@@ -1259,10 +1259,10 @@ function reduceSupplierMasters(state, action) {
 		buyer,
 		importer,
 		jdeCode,
-		shortCode: text$10(item.shortCode),
+		shortCode: text$11(item.shortCode),
 		authorizedBuyers,
 		creditDays: optionalNumber(item.creditDays, "Días de crédito", true),
-		paymentTerm: text$10(item.paymentTerm),
+		paymentTerm: text$11(item.paymentTerm),
 		linesPerHour,
 		active: item.active == null && old?.source?.kind === "AIRTABLE_SNAPSHOT" ? null : item.active !== false,
 		version: (old?.version || 0) + 1,
@@ -1378,7 +1378,13 @@ async function materializeFile(blob) {
 }
 //#endregion
 //#region src/state/documents.js
+var SCOPED_DOCUMENT_SEQUENCE = Symbol("scopedDocumentSequence");
 function nextDocumentSequence(state) {
+	if (Object.hasOwn(state, SCOPED_DOCUMENT_SEQUENCE)) {
+		const sequence = state[SCOPED_DOCUMENT_SEQUENCE];
+		if (!Number.isSafeInteger(sequence) || sequence <= 0) throw Error("No se pudo confirmar el consecutivo del documento. Tu captura sigue abierta.");
+		return sequence;
+	}
 	return state.documents.filter((document) => !document.versions?.[0]?.metadata?.publishedPaymentExample).length + 1;
 }
 function appendDocument(state, details, action = {}) {
@@ -1414,10 +1420,12 @@ function appendDocument(state, details, action = {}) {
 		expedienteIds: [...new Set([...existing?.expedienteIds || [], ...details.expedienteIds || []])],
 		versions: [...existing?.versions || [], item]
 	};
+	const createdScopedDocument = !details.id && !existing && Number.isSafeInteger(state[SCOPED_DOCUMENT_SEQUENCE]);
 	return {
 		state: {
 			...state,
-			documents: existing ? state.documents.map((d) => d.id === id ? document : d) : [...state.documents, document]
+			documents: existing ? state.documents.map((d) => d.id === id ? document : d) : [...state.documents, document],
+			...createdScopedDocument && { [SCOPED_DOCUMENT_SEQUENCE]: state[SCOPED_DOCUMENT_SEQUENCE] + 1 }
 		},
 		documentId: id,
 		version
@@ -1683,18 +1691,20 @@ function getObligationBalances(state, obligationId) {
 	let paidCents = obligation.openingPaidCents ?? toCents(obligation.openingPaid || 0);
 	const predecessor = obligation.proformaObligationId && state.obligations.find((item) => item.id === obligation.proformaObligationId);
 	if (predecessor) paidCents += predecessor.openingPaidCents ?? toCents(predecessor.openingPaid || 0);
-	let reservedCents = 0;
+	let reservedCents = 0, creditCents = 0;
 	for (const payment of state.payments) for (const application of payment.applications || []) {
 		if (application.obligationId !== obligationId && application.obligationId !== predecessor?.id) continue;
 		paidCents += application.paidCents ?? toCents(application.paid || 0);
 		reservedCents += (application.amountCents ?? toCents(application.amount || 0)) - (application.paidCents ?? toCents(application.paid || 0)) - (application.cancelledCents ?? toCents(application.cancelled || 0));
+		if (application.creditStatus === "reservada") reservedCents += application.creditCents;
+		if (application.creditStatus === "aplicada") creditCents += application.creditCents;
 	}
 	const links = state.advanceLinks || [], outgoing = links.filter((item) => item.sourceObligationId === obligationId), incoming = links.filter((item) => item.targetObligationId === obligationId);
 	const sum = (items, field) => items.reduce((total, item) => total + (item[`${field}Cents`] ?? toCents(item[`${field}Amount`] || 0)), 0);
 	const coverageOutgoingCents = sum(outgoing, "coverage"), coverageIncomingCents = sum(incoming, "coverage"), advanceOutgoingCents = sum(outgoing, "advance"), advanceIncomingCents = sum(incoming, "advance"), ownPaidCents = paidCents;
 	const totalCents = faceTotalCents - coverageOutgoingCents;
 	const fundAppliedCents = (state.revolvingApplications || []).filter((item) => item.obligationId === obligationId).reduce((sum, item) => sum + item.amountCents, 0);
-	paidCents = ownPaidCents - advanceOutgoingCents + advanceIncomingCents + fundAppliedCents;
+	paidCents = ownPaidCents - advanceOutgoingCents + advanceIncomingCents + fundAppliedCents + creditCents;
 	const availableCents = obligation.supersededByInvoiceId ? 0 : totalCents - paidCents - reservedCents, unappliedAdvanceCents = ownPaidCents - advanceOutgoingCents;
 	return {
 		total: fromCents(totalCents),
@@ -2522,11 +2532,19 @@ var defaults = [
 		active: true
 	}
 ];
-var revolvingConceptCatalog = (state) => state.catalogs?.revolvingConcepts ?? [...defaults, ...recordedAdditionalCatalog.filter((item) => !defaults.some((row) => row.id === item.id)).map(({ id, label }) => ({
-	id,
-	label,
+var backorder = {
+	id: "backorder",
+	label: "B/O",
 	active: true
-}))];
+};
+function revolvingConceptCatalog(state) {
+	const configured = state.catalogs?.revolvingConcepts ?? [...defaults, ...recordedAdditionalCatalog.filter((item) => !defaults.some((row) => row.id === item.id)).map(({ id, label }) => ({
+		id,
+		label,
+		active: true
+	}))];
+	return configured.some((item) => item.id === backorder.id) ? configured : [...configured, backorder];
+}
 var PROJECTION_CONCEPT_STAGES = {
 	posterior: {
 		includedBefore: false,
@@ -38341,7 +38359,7 @@ function supplierIndex(rows) {
 	if (indexes$1.has(rows)) return indexes$1.get(rows);
 	const byId = /* @__PURE__ */ new Map(), codesByName = /* @__PURE__ */ new Map(), codes = /* @__PURE__ */ new Set(), groups = /* @__PURE__ */ new Map();
 	for (const row of rows) {
-		byId.set(row.id, row);
+		if (row.id) byId.set(row.id, row);
 		const code = jdeCode(row);
 		if (!code) continue;
 		const name = normalize$5(row.label);
@@ -38487,8 +38505,8 @@ function reduceSupplierPaymentCondition(state, action) {
 }
 //#endregion
 //#region src/modules/pagos/paymentContext.js
-var text$9 = (value) => String(value ?? "").trim();
-var norm$7 = (value) => text$9(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+var text$10 = (value) => String(value ?? "").trim();
+var norm$7 = (value) => text$10(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 function supplierPaymentProposal(state, scope) {
 	const master = getSupplierMaster(state, scope.supplier, scope.company);
 	const condition = scope.supplierCondition || supplierPaymentCondition(state, scope);
@@ -38517,7 +38535,7 @@ function supplierPaymentProposal(state, scope) {
 			"cuentas revolventes"
 		].includes(term) ? true : kind ? false : null,
 		creditDays: master.creditDays ?? "",
-		label: text$9(master.paymentTerm),
+		label: text$10(master.paymentTerm),
 		masterId: master.id,
 		masterVersion: master.version ?? null,
 		source: "Maestro del proveedor",
@@ -38796,6 +38814,25 @@ var REVOLVENT_PROJECTION_FIELDS = [...[
 ], ["unprocessedOrders", "Órdenes pendientes de procesar"]];
 function applyPaymentReviewAction(state, action) {
 	const p = action.payload || {}, actor = action.actor || "Administrador", at = action.at || "2026-10-06T10:00:00-06:00";
+	if (action.type === "PAY_REMOVE_STATEMENT_SUPPORT") {
+		const statement = state.paymentStatements?.find((item) => item.id === p.statementId && item.period === p.period);
+		requireCondition(statement, "No existe el estado de cuenta para este corte.");
+		if (action.id && statement.events.some((event) => event.id === action.id)) return true;
+		const attached = state.documents.find((item) => item.id === statement.documentId)?.versions.at(-1);
+		requireCondition(attached && statement.documentId === p.documentId && attached.version === p.documentVersion, "El adjunto cambió. Vuelve a abrir el corte antes de quitarlo.");
+		statement.events = [...statement.events, {
+			id: action.id || `${statement.id}-EV-${statement.events.length + 1}`,
+			action: "soporte_estado_cuenta_retirado",
+			actor,
+			at,
+			period: statement.period,
+			documentId: statement.documentId,
+			version: attached.version
+		}];
+		statement.documentId = null;
+		statement.supportRemoved = true;
+		return true;
+	}
 	if (action.type === "PAY_SAVE_STATEMENT_CONTROL_VALUES") {
 		const statement = state.paymentStatements?.find((item) => item.id === p.statementId);
 		requireCondition(statement, "Seleccione un estado de cuenta.");
@@ -38849,6 +38886,10 @@ function applyPaymentReviewAction(state, action) {
 			if (existing) requireCondition(existing.period === period, "Una nueva versión conserva el mismo corte. Cargue un nuevo estado de cuenta para otra fecha.");
 			requireCondition(!state.paymentStatements.some((item) => item !== existing && item.period === period && sameStatementAccount(state, item, scope)), "Ya existe un estado de cuenta para este corte. Adjunte una nueva versión al registro existente.");
 		}
+		if (p.supportOnly && existing) {
+			const oldVersion = state.documents.find((item) => item.id === existing.documentId)?.versions.at(-1)?.version ?? null;
+			requireCondition((existing.documentId || null) === (p.documentId || null) && oldVersion === (p.documentVersion ?? null), "El adjunto cambió. Vuelve a abrir el corte antes de reemplazarlo.");
+		}
 		const id = existing?.id || nextStatementId(state);
 		const stored = addFinanceDocument(state, {
 			id: existing?.documentId,
@@ -38862,6 +38903,24 @@ function applyPaymentReviewAction(state, action) {
 				currency
 			}
 		}, action);
+		if (p.supportOnly && existing) {
+			const event = {
+				id: action.id || `${id}-EV-${existing.events.length + 1}`,
+				action: "soporte_estado_cuenta_actualizado",
+				actor,
+				at,
+				period,
+				documentId: stored.documentId,
+				version: stored.version
+			};
+			Object.assign(existing, {
+				documentId: stored.documentId,
+				supportRemoved: false,
+				comments: String(p.comments || "").trim(),
+				events: [...existing.events, event]
+			});
+			return true;
+		}
 		const originalBalance = present$2(p.reportedBalance) ? signedMoney(p.reportedBalance, "Saldo informado") : p.file?.statementControl?.balance ?? existing?.originalBalance ?? null;
 		const input = {
 			inputProfile: p.documentOnly === true ? "original_only" : p.file?.statementInputProfile || "legacy_invoices",
@@ -38968,6 +39027,7 @@ function applyPaymentReviewAction(state, action) {
 			const value = p.conceptValues?.[item.id] ?? p[item.id];
 			return [item.id, present$2(value) ? money$3(value, { label: item.label }) : null];
 		}));
+		requireCondition(p.calculationBasis === void 0 || statement.supplierConfig?.operationalRevolving === true && p.calculationBasis === "saldo_disponible_v1", "La base de cálculo de la proyección no es válida.");
 		statement.projections = {
 			...projections,
 			reserve: statement.supplierConfig?.reserve ?? projections.reserve,
@@ -38977,6 +39037,7 @@ function applyPaymentReviewAction(state, action) {
 			observation,
 			actor,
 			at,
+			...p.calculationBasis && { calculationBasis: p.calculationBasis },
 			...(statement.supplierConfig?.operationalRevolving || statement.supplierConfig?.projectionConcepts) && { conceptValues }
 		};
 		statement.projections.calculationSnapshot = calculateStatementProjection(state, statement);
@@ -39059,6 +39120,20 @@ function applyPaymentReviewAction(state, action) {
 			requiredText(p.openingObservation, "Origen y alcance del saldo inicial");
 		}
 		const values = normalizeSupplierConfig(p, existing || {});
+		if (existing?.openingEvidence) values.openingEvidence = existing.openingEvidence;
+		if (existing?.transitionPaymentIds) values.transitionPaymentIds = existing.transitionPaymentIds;
+		if (p.openingEvidence !== void 0) {
+			const evidence = p.openingEvidence;
+			requireCondition(p.registerOpening && canonical && evidence && /^[0-9a-f]{64}$/.test(evidence.sha256) && typeof evidence.sheet === "string" && evidence.sheet.trim() && /^[A-Z]{1,3}[1-9]\d*$/.test(evidence.balanceCell) && /^[A-Z]{1,3}[1-9]\d*$/.test(evidence.pendingOrdersCell) && Number.isSafeInteger(evidence.pendingOrdersCents) && evidence.pendingOrdersCents >= 0, "El saldo inicial debe conservar la referencia del archivo, la hoja y las celdas confirmadas.");
+			const { sha256, sheet, balanceCell, pendingOrdersCell, pendingOrdersCents } = evidence;
+			values.openingEvidence = {
+				sha256,
+				sheet,
+				balanceCell,
+				pendingOrdersCell,
+				pendingOrdersCents
+			};
+		}
 		const settings = p.projectionConceptSettings;
 		const changeReason = existing && (!p.statementId || settings !== void 0 || p.expectedVersion !== void 0) ? requiredText(p.changeReason, "Motivo del cambio") : String(p.changeReason ?? "").trim();
 		if (settings !== void 0) {
@@ -39076,7 +39151,9 @@ function applyPaymentReviewAction(state, action) {
 		const sameAccount = (item) => sameStatementAccount(state, item, scope);
 		if (values.operationalRevolving && !existing?.operationalRevolving) {
 			requireCondition(values.openingBalance !== null && validPaymentDate(values.openingDate) && values.openingDate <= localDateKey(at), "Registre y concilie primero el saldo de apertura del fondo.");
-			requireCondition(!state.payments.some((item) => sameAccount(item) && getPaymentBalances(item).reservedCents > 0), "Revise las gestiones de pago abiertas de este proveedor antes de activar la cuenta revolvente.");
+			const inTransit = state.payments.filter((item) => sameAccount(item) && getPaymentBalances(item).reservedCents > 0);
+			requireCondition(!inTransit.length || values.openingEvidence && inTransit.every((item) => item.kind !== "revolving_replenishment"), "Revise las gestiones de pago abiertas de este proveedor antes de activar la cuenta revolvente.");
+			if (inTransit.length) values.transitionPaymentIds = inTransit.map((item) => item.id);
 		}
 		if (existing?.operationalRevolving) {
 			requireCondition(values.openingDate === existing.openingDate && values.openingBalance === existing.openingBalance, "El saldo inicial de una cuenta operativa se conserva. Las diferencias se resuelven con sus movimientos.");
@@ -39213,6 +39290,12 @@ var supplierScopeKey = (scope) => JSON.stringify([
 var sameSupplierScope = (left, right) => ["company", "supplier"].every((field) => scopeKey(left[field]) === scopeKey(right[field])) && currencyKey$1(left.currency) === currencyKey$1(right.currency);
 var sameStatementAccount = (state, left, right) => supplierCurrencyAccount(state, right) ? paymentAccountKey(state, left) === paymentAccountKey(state, right) : sameSupplierScope(left, right);
 function pendingPurchaseOrders(state, statement, asOf) {
+	const config = statementSupplierConfig(state, statement);
+	if (config?.openingDate === asOf && Number.isSafeInteger(config.openingEvidence?.pendingOrdersCents)) return {
+		amount: fromCents(config.openingEvidence.pendingOrdersCents),
+		count: 0,
+		openingSource: true
+	};
 	const summary = state.revolvingPendingOrders?.[statement.id];
 	if (summary?.period === asOf) return {
 		amount: summary.amount,
@@ -39371,23 +39454,42 @@ function supplierCreditLedger(state, statement, { asOf = statement.projections?.
 			documentId: null
 		});
 	}
-	for (const payment of state.payments || []) if (inScope(payment) && (!operational || payment.kind === "revolving_replenishment")) for (const disbursement of payment.disbursements || []) {
-		const cents = disbursement.amountCents ?? toCents(disbursement.amount);
-		const numbers = (disbursement.allocations || []).map((allocation) => state.obligations?.find((item) => item.id === allocation.obligationId)?.number || allocation.obligationId);
-		rows.push({
-			id: `PAY:${payment.id}:${disbursement.id}`,
-			invoiceNumber: [...new Set(numbers)].join(" · "),
-			date: validPaymentDate(disbursement.date) ? disbursement.date : "",
-			dateKind: "Fecha de desembolso",
-			at: disbursement.at,
-			movement: operational ? "Reposición confirmada" : "Desembolso registrado",
-			invoice: 0,
-			payment: cents,
-			deltaCents: cents,
-			paymentId: payment.id,
-			getpayReference: historicalGetpayReference(payment, disbursement),
-			documentId: disbursement.documentId
-		});
+	for (const payment of state.payments || []) if (inScope(payment) && (!operational || payment.kind === "revolving_replenishment" || config.transitionPaymentIds?.includes(payment.id))) {
+		if (operational && config.transitionPaymentIds?.includes(payment.id)) {
+			const pendingCents = getPaymentBalances(payment).reservedCents;
+			if (pendingCents > 0) rows.push({
+				id: `TRANSITO:${payment.id}`,
+				invoiceNumber: "",
+				expedienteIds: payment.expedienteIds,
+				date: localDateKey(payment.createdAt),
+				at: payment.createdAt,
+				movement: "Solicitud de pago en tránsito",
+				paymentId: payment.id,
+				invoice: 0,
+				payment: pendingCents,
+				deltaCents: 0,
+				pendingCents,
+				documentId: payment.documentId
+			});
+		}
+		for (const disbursement of payment.disbursements || []) {
+			const cents = disbursement.amountCents ?? toCents(disbursement.amount);
+			const numbers = (disbursement.allocations || []).map((allocation) => state.obligations?.find((item) => item.id === allocation.obligationId)?.number || allocation.obligationId);
+			rows.push({
+				id: `PAY:${payment.id}:${disbursement.id}`,
+				invoiceNumber: [...new Set(numbers)].join(" · "),
+				date: validPaymentDate(disbursement.date) ? disbursement.date : "",
+				dateKind: "Fecha de desembolso",
+				at: disbursement.at,
+				movement: payment.kind === "revolving_replenishment" ? "Reposición confirmada" : "Desembolso registrado",
+				invoice: 0,
+				payment: cents,
+				deltaCents: cents,
+				paymentId: payment.id,
+				getpayReference: historicalGetpayReference(payment, disbursement),
+				documentId: disbursement.documentId
+			});
+		}
 	}
 	const appliedInvoices = operational && (state.revolvingApplications || []).length ? new Map(paymentInvoiceSources(state).map((item) => [item.id, item])) : null;
 	for (const entry of operational ? state.revolvingApplications || [] : []) if (inScope(entry)) rows.push({
@@ -39408,7 +39510,7 @@ function supplierCreditLedger(state, statement, { asOf = statement.projections?.
 		getpayReference: "",
 		observation: entry.observation
 	});
-	for (const note of operational ? state.revolvingCreditNotes || [] : []) if (inScope(note)) rows.push({
+	for (const note of state.revolvingCreditNotes || []) if ((operational || note.source === "registro_atlas") && inScope(note)) rows.push({
 		id: note.id,
 		creditNoteId: note.id,
 		invoiceNumber: note.number,
@@ -39420,7 +39522,8 @@ function supplierCreditLedger(state, statement, { asOf = statement.projections?.
 		deltaCents: note.amountCents,
 		documentId: note.documentId,
 		documentVersion: note.documentVersion,
-		expedienteIds: note.expedienteId ? [note.expedienteId] : []
+		expedienteIds: note.expedienteId ? [note.expedienteId] : [],
+		observation: note.reason
 	});
 	for (const link of operational ? [] : state.advanceLinks || []) {
 		const source = state.obligations?.find((item) => item.id === link.sourceObligationId);
@@ -39548,7 +39651,9 @@ function calculateStatementProjection(state, statement, { projection = statement
 	const complete = missing.length === 0;
 	const additionalCents = components.filter((item) => item.included).reduce((sum, item) => sum + (item.amount === null ? 0 : toCents(item.amount)), 0);
 	const priorCents = components.filter((item) => item.includedBefore).reduce((sum, item) => sum + (item.amount === null ? 0 : toCents(item.amount)), 0);
-	const calculatedCents = complete ? toCents(projection.monthlyBudget) + toCents(reserve) - ledger.balanceCents + additionalCents : null;
+	const fromAvailable = operational && projection.calculationBasis === "saldo_disponible_v1";
+	const commitmentsCents = components.filter((item) => item.included || fromAvailable && item.includedBefore).reduce((sum, item) => sum + (item.amount === null ? 0 : toCents(item.amount)), 0);
+	const calculatedCents = complete ? toCents(projection.monthlyBudget) + toCents(reserve) - ledger.balanceCents + commitmentsCents : null;
 	const transferCents = calculatedCents === null ? null : Math.max(0, calculatedCents);
 	const manual = present$1(projection.requestAmount) ? money$3(projection.requestAmount, { label: "Monto solicitado manual" }) : null;
 	const effectiveAdjustment = transferCents === null ? null : manual !== null ? toCents(manual) - transferCents : toCents(adjustment ?? 0);
@@ -39556,7 +39661,7 @@ function calculateStatementProjection(state, statement, { projection = statement
 	if (effectiveAdjustment) requiredText(projection.adjustmentReason, "Motivo del ajuste de solicitud");
 	requireCondition(finalCents === null || finalCents >= 0, "El ajuste dejaría un monto solicitado negativo; revise el importe.");
 	const availableBefore = ledger.balanceCents === null || components.some((item) => item.includedBefore && item.amount === null) ? null : fromCents(ledger.balanceCents - priorCents);
-	const availableAfter = finalCents === null ? null : fromCents(ledger.balanceCents + finalCents - toCents(projection.monthlyBudget) - additionalCents);
+	const availableAfter = finalCents === null ? null : fromCents(ledger.balanceCents + finalCents - toCents(projection.monthlyBudget) - commitmentsCents);
 	return {
 		...ledger,
 		missing: [...new Set(missing)],
@@ -39576,9 +39681,13 @@ function calculateStatementProjection(state, statement, { projection = statement
 		finalRequest: finalCents === null ? null : fromCents(finalCents),
 		adjustmentReason: projection.adjustmentReason || "",
 		manualRequest: manual,
-		formula: "Presupuesto mensual + reserva − balance de crédito + adicionales incluidos",
+		...fromAvailable && {
+			calculationBasis: "saldo_disponible_v1",
+			commitments: fromCents(commitmentsCents)
+		},
+		formula: fromAvailable ? "Presupuesto + reserva + compromisos − saldo" : "Presupuesto mensual + reserva − balance de crédito + adicionales incluidos",
 		availabilityBeforeFormula: "Balance de crédito − conceptos que descuentan disponibilidad previa",
-		availabilityAfterFormula: "Balance de crédito + monto solicitado final − presupuesto − adicionales incluidos",
+		availabilityAfterFormula: fromAvailable ? "Saldo + transferencia − presupuesto − compromisos" : "Balance de crédito + monto solicitado final − presupuesto − adicionales incluidos",
 		configVersion: config?.version ?? null
 	};
 }
@@ -39667,6 +39776,77 @@ function replenishmentConflict(state, statement) {
 	if (open) return `La reposición ${open.id} sigue en trámite. Confirme o libere el remanente antes de solicitar otra.`;
 	if (requests.some((item) => item.disbursements.some((row) => row.date > statement.period))) return "Hay una reposición posterior al corte. Use un estado de cuenta que incluya ese desembolso.";
 	return "";
+}
+//#endregion
+//#region src/modules/pagos/paymentFollowup.js
+var FOLLOWUP_STATUSES = {
+	sin_id: "Por tramitar",
+	en_tramite: "En trámite",
+	devuelto: "Devuelto",
+	aprobado: "Aprobado",
+	pagado_parcial: "Pagado parcial",
+	pagado: "Pagado",
+	cancelado: "Cancelado"
+};
+var followupLabel = (status) => FOLLOWUP_STATUSES[status] || {
+	rechazado: "Rechazado",
+	liberado: "Liberado"
+}[status] || "Por tramitar";
+var getpayRegistration = (reference) => String(reference || "").trim() ? "registrado_getpay" : "registrado_atlas";
+var getpayRegistrationLabels = {
+	registrado_atlas: "Ingresado en ATLAS",
+	registrado_getpay: "Ingresado en Getpay"
+};
+var getpayRegistrationLabel = (reference) => getpayRegistrationLabels[getpayRegistration(reference)];
+var followupPending = (payment) => payment.status !== "cubierto_nota" && !["pagado", "cancelado"].includes(payment.getpay?.status);
+var paymentDueEvent = (payment) => payment.events?.findLast((event) => event.action === "vencimiento_actualizado");
+var followupPaused = (payment) => payment.followupPause?.status === "pausado";
+function followupPauseOwner(payment) {
+	if (!payment?.expedienteIds?.length) return null;
+	if (payment.source === "compras") return {
+		role: "JefeCompras",
+		label: "Jefe de Compras"
+	};
+	if (["importaciones", "servicio"].includes(payment.source)) return {
+		role: "JefeImportaciones",
+		label: "Jefe de Importaciones"
+	};
+	return null;
+}
+function paymentWithoutDueDetails(payment) {
+	const dueEvent = paymentDueEvent(payment);
+	if (payment.dueDate === void 0 && payment.dueTerms === void 0 && !dueEvent) return payment;
+	const record = { ...payment };
+	delete record.dueDate;
+	delete record.dueTerms;
+	if (dueEvent) record.events = record.events.filter((event) => event.action !== "vencimiento_actualizado");
+	return record;
+}
+function followupHistory(payment) {
+	const labels = {
+		reserva: payment.source === "estado_cuenta" ? "Solicitud creada desde estado de cuenta" : "Solicitud creada",
+		reposicion_solicitada: "Reposición solicitada",
+		desembolso_confirmado: "Desembolso confirmado",
+		remanente_cancelado: "Remanente cancelado",
+		servicio_seguimiento_cancelado: "Seguimiento cancelado para corregir",
+		servicio_devuelto: "Factura devuelta para corregir",
+		factura_servicio_actualizada: "Factura de servicio corregida",
+		servicio_seguimiento_reactivado: "Seguimiento reactivado",
+		seguimiento_factura_pausado: "Pausa para corregir factura",
+		seguimiento_factura_reactivado: "Seguimiento reactivado",
+		factura_seguimiento_ajustada: "Factura y seguimiento actualizados"
+	};
+	labels.cubierto_nota = "Solicitud cubierta por notas de crédito";
+	labels.vencimiento_actualizado = "Vencimiento actualizado";
+	labels.gestion_pausada = "Seguimiento pausado";
+	labels.gestion_reactivada = "Seguimiento reactivado";
+	return [...payment.events || []].reverse().map((event) => ({
+		...event,
+		label: event.action === "getpay_informado" ? event.data?.registrationOnly ? getpayRegistrationLabel(event.data.reference) : followupLabel(event.data?.status) : labels[event.action] || "Registro anterior",
+		observation: event.data?.observation || event.observation || "",
+		reference: event.data?.reference || event.transferReference || "",
+		documentId: event.data?.documentId || event.documentId
+	}));
 }
 //#endregion
 //#region src/state/warehouseFields.js
@@ -40029,15 +40209,23 @@ function validateJdeCrossReferences(table, catalog) {
 	} : table;
 }
 //#endregion
+//#region src/modules/administracion/companyCodes.js
+var codeText = (value) => String(value ?? "").trim();
+var confirmedCompanyCodes = {
+	"Casa Pellas": "10",
+	Velosa: "11",
+	"Velosa (AutoGo)": "11",
+	Kipesa: "12"
+};
+function companyJdeCode(company) {
+	const fallback = Object.hasOwn(confirmedCompanyCodes, company?.label) ? confirmedCompanyCodes[company.label] : "";
+	return codeText(company?.jdeCode) || codeText(company?.companyCode) || fallback;
+}
+//#endregion
 //#region src/modules/compras/articleReferences.js
 var clean$18 = (value) => String(value ?? "").trim();
 var orderProviderCode = (value) => clean$18(value).replace(/^0+(?=\d)/, "");
 var caches = /* @__PURE__ */ new WeakMap();
-var confirmedCompanies = {
-	"Casa Pellas": "10",
-	Velosa: "11",
-	Kipesa: "12"
-};
 var key$5 = (a, b) => JSON.stringify([a, b]);
 var nodeKey = (node) => node.shortArticle ? `short:${node.shortArticle}` : `code:${node.jdeArticle}`;
 var addIndex = (map, id, value) => {
@@ -40051,7 +40239,7 @@ function referenceContext(state, exp, invoice) {
 		referenceCatalog: catalog,
 		referenceCompanies: state?.catalogs?.companies || [],
 		referenceSupplierCode: clean$18(getSupplierMaster(state, exp?.supplier, exp?.company)?.jdeCode),
-		referenceCompanyCode: clean$18(company?.jdeCode || company?.companyCode || confirmedCompanies[exp?.company]),
+		referenceCompanyCode: companyJdeCode(company || { label: exp?.company }),
 		referenceDate: invoice?.date || invoice?.documentDate || "",
 		lineAttributes: exp?.compras?.lineAttributes || []
 	};
@@ -40220,7 +40408,7 @@ function resolveArticleReference(reference, context = {}, orderRows = null) {
 			otherCompany = true;
 			const code = jdeArticleClassification(catalog, item).companyCode;
 			if (code) {
-				const label = context.referenceCompanies?.find((row) => clean$18(row.jdeCode || row.companyCode || confirmedCompanies[row.label]) === code)?.label || Object.keys(confirmedCompanies).find((label) => confirmedCompanies[label] === code);
+				const label = context.referenceCompanies?.find((row) => companyJdeCode(row) === code)?.label || Object.keys(confirmedCompanyCodes).find((label) => confirmedCompanyCodes[label] === code);
 				linkedCompanies.set(code, {
 					code,
 					label: label || `Compañía JDE ${code}`
@@ -40394,14 +40582,19 @@ function referenceManifest(state, exp, invoices, sourceRows = [], orderRelations
 		}))
 	};
 }
+//#endregion
+//#region src/state/expedienteIdentity.js
+var EXPEDIENTE_ID_AUTHORITY = "INTERPRETACION_OBSERVADA / TO_BE_PROPUESTO";
+var SCOPED_LEGACY_OPENING_ID = Symbol("scopedLegacyOpeningId");
+var SCOPED_OPENING_INVOICE_IDS = Symbol("scoped opening invoice ids");
 var metadata = {
 	rule_id: "BR-DEMO-AIRTABLE-ID",
 	decision_id: "DEC-061",
 	test_id: "TST-DEMO-AIRTABLE-ID",
-	authority: "INTERPRETACION_OBSERVADA / TO_BE_PROPUESTO"
+	authority: EXPEDIENTE_ID_AUTHORITY
 };
-var text$8 = (value) => String(value ?? "").trim();
-var normalized$2 = (value) => text$8(value).replace(/^"|"$/g, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+var text$9 = (value) => String(value ?? "").trim();
+var normalized$2 = (value) => text$9(value).replace(/^"|"$/g, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 var ID_PATTERN = /^([A-Z]{3})([A-Z]{2})(\d{2})-([A-Z0-9]+)-(\d{3,})$/;
 var confirmedCompanyPrefixes = {
 	"casa pellas": "CP",
@@ -40410,7 +40603,7 @@ var confirmedCompanyPrefixes = {
 	"velosa (autogo)": "VE"
 };
 function parseExpedienteIdentity(id) {
-	const match = text$8(id).match(ID_PATTERN);
+	const match = text$9(id).match(ID_PATTERN);
 	return match ? {
 		transportPrefix: match[1],
 		companyPrefix: match[2],
@@ -40419,9 +40612,13 @@ function parseExpedienteIdentity(id) {
 		sequence: Number(match[5])
 	} : null;
 }
+function nextLegacyExpedienteId(ids) {
+	const maximum = ids.reduce((largest, id) => Math.max(largest, Number(id.split("-")[1]) || 0), 47);
+	return "EXP-" + String(maximum + 1).padStart(4, "0");
+}
 function prefixFor(mapping, value, label, length) {
 	const matches = Object.entries(mapping || {}).filter(([name]) => normalized$2(name) === normalized$2(value));
-	if (matches.length !== 1 || !new RegExp(`^[A-Z]{${length}}$`).test(matches[0][1])) throw new Error(`${label} «${text$8(value) || "Sin seleccionar"}» no tiene un código único confirmado en la nomenclatura cargada.`);
+	if (matches.length !== 1 || !new RegExp(`^[A-Z]{${length}}$`).test(matches[0][1])) throw new Error(`${label} «${text$9(value) || "Sin seleccionar"}» no tiene un código único confirmado en la nomenclatura cargada.`);
 	return matches[0][1];
 }
 function companyPrefixFor(mapping, value) {
@@ -40431,13 +40628,13 @@ function companyPrefixFor(mapping, value) {
 	for (const name of names) {
 		if (!Object.keys(mapping || {}).some((candidate) => normalized$2(candidate) === normalized$2(name))) continue;
 		const configured = prefixFor(mapping, name, "Compañía", 2);
-		if (configured !== expected) throw new Error(`Compañía «${text$8(value)}»: el código configurado para «${name}» (${configured}) no corresponde al código confirmado ${expected}.`);
+		if (configured !== expected) throw new Error(`Compañía «${text$9(value)}»: el código configurado para «${name}» (${configured}) no corresponde al código confirmado ${expected}.`);
 	}
 	return expected;
 }
 function openingYear(payload, action, config) {
 	if (config.yearPolicy !== "openingDate") throw new Error("La base del año de la nomenclatura está pendiente de configurar.");
-	const value = text$8(payload.openingDate || localDateKey(action.at));
+	const value = text$9(payload.openingDate || localDateKey(action.at));
 	const timestamp = Date.parse(`${value}T12:00:00Z`);
 	if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(timestamp) || new Date(timestamp).toISOString().slice(0, 10) !== value) throw new Error("La nomenclatura necesita una fecha de apertura válida para determinar el año.");
 	const year = Number(value.slice(0, 4));
@@ -40451,8 +40648,8 @@ function supplierCodeFor(state, payload, config) {
 	if (candidates.length && candidates.every((row) => row.active === false)) throw new Error("El proveedor está inactivo en el maestro aplicable a esta compañía.");
 	const active = candidates.filter((row) => row.active !== false);
 	const observed = (config.providerCodes || []).filter((row) => normalized$2(row.supplier || row.label) === normalized$2(payload.supplier));
-	const codes = [...new Set((active.length ? active : observed).map((row) => text$8(row.shortCode)))].filter(Boolean);
-	if (codes.length !== 1 || !/^[A-Z0-9]+$/.test(codes[0]) || active.length && active.some((row) => !text$8(row.shortCode))) throw new Error(`El proveedor «${text$8(payload.supplier)}» necesita un código corto único para «${text$8(payload.company)}». Solicita revisarlo en Administración → Catálogo de proveedores.`);
+	const codes = [...new Set((active.length ? active : observed).map((row) => text$9(row.shortCode)))].filter(Boolean);
+	if (codes.length !== 1 || !/^[A-Z0-9]+$/.test(codes[0]) || active.length && active.some((row) => !text$9(row.shortCode))) throw new Error(`El proveedor «${text$9(payload.supplier)}» necesita un código corto único para «${text$9(payload.company)}». Solicita revisarlo en Administración → Catálogo de proveedores.`);
 	return codes[0];
 }
 /** Pure reservation: returned counters become effective only when the opening succeeds. */
@@ -40476,7 +40673,7 @@ function reserveExpedienteIdentity(state, payload, action, yearOverride) {
 	let sequence = floor + 1;
 	const prefix = `${transport}${company}${yearSuffix}-${supplierCode}-`;
 	if (payload.newExpedienteId) {
-		const requested = text$8(payload.newExpedienteId), parsed = parseExpedienteIdentity(requested);
+		const requested = text$9(payload.newExpedienteId), parsed = parseExpedienteIdentity(requested);
 		if (used.has(requested)) throw new Error("El ID del expediente ya existe o está reservado; no se sobrescribió.");
 		if (!parsed || parsed.transportPrefix !== transport || parsed.companyPrefix !== company || parsed.yearSuffix !== yearSuffix || parsed.supplierCode !== supplierCode) throw new Error("El ID indicado no corresponde al proveedor, compañía, transporte y año de la apertura.");
 		if (requested !== `${prefix}${String(parsed.sequence).padStart(width, "0")}`) throw new Error("El ID indicado tiene un consecutivo que no corresponde al formato canónico cargado.");
@@ -41120,7 +41317,8 @@ function exactJdeMatch(line, rows, context = {}) {
 		relation,
 		order,
 		orderType,
-		resolution
+		resolution,
+		orderPresent: orderCandidates.length > 0
 	};
 }
 function matchedInvoiceQuantities(lines, rows, context = {}) {
@@ -41197,7 +41395,8 @@ function reviewInvoice(invoice, rows, context = {}) {
 		if (!context.captureOnly && line.supplierOrder && !line.order && !match.relation) add("Relación OC / OP", "supplierOrder", "Relaciona la OC del proveedor con la orden de esta compañía.");
 		if (!context.captureOnly && line.order && match.relation && clean$14(line.order) !== clean$14(match.relation.order)) add("Relación OC / OP", "order", "La orden asignada difiere de la equivalencia registrada. Revisa la relación.");
 		if (!context.captureOnly && rows?.length && match.order && line.article) {
-			if (match.resolution && !source) {
+			if (!source && context.requireMaster && match.orderPresent === false && rows.some((row) => row.nativeJde || row.supabaseOrderVersion)) add("Número de documento", "order", `La orden ${[match.orderType, match.order].filter(Boolean).join(" ")} no aparece en los Pedidos JDE consultados para este expediente.`, "Orden no encontrada en Pedidos JDE");
+			else if (match.resolution && !source) {
 				const finding = referenceFinding(match.resolution);
 				add(finding.type, finding.field, finding.message, finding.label);
 			} else if (match.ambiguous) add("Código JDE / referencia VN", "article", "Hay varias coincidencias. Completa el tipo y la línea de orden para identificar una sola.");
@@ -41651,7 +41850,7 @@ function normalizeTranslationObservations(exp, observations = {}) {
 //#endregion
 //#region src/modules/compras/expedienteReview.js
 function invoiceReviewManifest(data) {
-	return (data.invoices || []).map((invoice) => ({
+	return (data.invoices || []).filter((invoice) => invoice.requiresArticleDetail !== false).map((invoice) => ({
 		invoiceId: invoice.id,
 		number: invoice.number,
 		version: invoice.versions?.at(-1)?.version || 1,
@@ -41689,7 +41888,7 @@ function expedienteReviewManifest(state, exp, { articleEvidence = true } = {}) {
 	const data = exp?.compras || {}, source = data.jde?.versions?.at(-1);
 	const invoices = invoiceReviewManifest(data);
 	const sharedSource = source?.kind === "supabase-shared";
-	const references = sharedSource || !articleEvidence ? null : referenceManifest(state, exp, data.invoices, source?.rows, orderRelationsFor(state, exp));
+	const references = sharedSource || !articleEvidence ? null : referenceManifest(state, exp, data.invoices?.filter((invoice) => invoice.requiresArticleDetail !== false), source?.rows, orderRelationsFor(state, exp));
 	const masterItems = sharedSource || !articleEvidence ? [] : articleMasterReviewItems(state, exp, source?.rows);
 	const manifest = {
 		...references ? { references } : {},
@@ -41741,7 +41940,7 @@ function getExpedienteReviewState(state, exp, { sharedOrderMatches } = {}) {
 		invoiceCurrency: data.currency,
 		sharedOrderMatches
 	};
-	const reviews = (data.invoices || []).map((invoice) => ({
+	const reviews = (data.invoices || []).filter((invoice) => invoice.requiresArticleDetail !== false).map((invoice) => ({
 		invoice,
 		review: reviewInvoice(invoice, documentaryRows(state, exp, source, invoice), context)
 	}));
@@ -41964,7 +42163,7 @@ function assertTariffPurchase(state, exp) {
 	if (state.ui?.designVersion === "v18" && !comprasDeliveredForTariffs(state, exp)) throw Error(TARIFF_PURCHASE_PENDING);
 	if (state.ui?.designVersion === "v18" && !agencySentForTariffs(exp)) throw Error(TARIFF_AGENCY_PENDING);
 }
-var tariffCommands = new Set([
+var tariffCommands$1 = new Set([
 	"IMPORT18_LOAD_SOURCE",
 	"IMPORT18_SET_TARIFF_MODE",
 	"IMPORT18_SET_TARIFF_OPTIONS",
@@ -41978,7 +42177,7 @@ var tariffCommands = new Set([
 	"IMPORT_CONFIRM_TARIFFS",
 	"IMPORT_DELIVER_COSTEO"
 ]);
-var tariffPurchaseCommand = (type, p = {}) => tariffCommands.has(type) && !(type === "IMPORT18_LOAD_SOURCE" && p.kind === "oi" && p.forAgency);
+var tariffPurchaseCommand = (type, p = {}) => tariffCommands$1.has(type) && !(type === "IMPORT18_LOAD_SOURCE" && p.kind === "oi" && p.forAgency);
 function awaitingPurchaseTranslation(state, exp) {
 	if (exp && state.projectedWarehouseRecord?.id === exp.id) return state.projectedWarehouseRecord.awaitingTranslation;
 	const projected = projectedPurchase(state, exp)?.awaitingTranslation;
@@ -42255,8 +42454,8 @@ function accountingFolderSearch({ members, group }, state = {}) {
 }
 //#endregion
 //#region src/modules/administracion/openingCatalogs.js
-var text$7 = (value) => String(value ?? "").trim();
-var norm$6 = (value) => text$7(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+var text$8 = (value) => String(value ?? "").trim();
+var norm$6 = (value) => text$8(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 var cargoDefaults = {
 	"carga aerea": ["Aéreo"],
 	courier: ["Aéreo"],
@@ -42937,6 +43136,33 @@ function reportRowFor(charge) {
 	return REPORT_ROWS.some((row) => row.row === Number(charge.reportRow)) ? Number(charge.reportRow) : null;
 }
 //#endregion
+//#region src/modules/importaciones/generalDetails.js
+var nationalizationFields = {
+	"Nacionalizado en": "type",
+	"Lugar de nacionalización": "location",
+	Declaración: "declaration",
+	Aleatorio: "random"
+};
+Object.values(nationalizationFields);
+var GENERAL_DETAIL_FIELDS = {
+	...nationalizationFields,
+	"Documento de embarque": "reference",
+	"Número OI": "oiNumber",
+	"Cantidad de bultos": "packages",
+	Procedencia: "originCountry",
+	"Puerto de despacho": "departurePort",
+	"Tipo de carga": "cargoType",
+	"Tamaño de embarque": "shipmentSize",
+	CBM: "cbm",
+	"ID de contenedor": "containerId",
+	Transportista: "provider"
+};
+Object.values(GENERAL_DETAIL_FIELDS);
+function validateShipmentMeasures(shipment) {
+	if (shipment.packages !== "" && (!Number.isInteger(Number(shipment.packages)) || Number(shipment.packages) < 0)) throw Error("Cantidad de bultos debe ser un entero no negativo.");
+	if (shipment.cbm !== "" && (!Number.isFinite(Number(shipment.cbm)) || Number(shipment.cbm) < 0)) throw Error("CBM debe ser un número no negativo.");
+}
+//#endregion
 //#region src/modules/administracion/userCatalog.js
 var key$4 = (value) => String(value || "").trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 function userCatalog(state) {
@@ -43418,60 +43644,6 @@ function compareAdvanceOrders(payments, review) {
 	} : null;
 }
 //#endregion
-//#region src/modules/pagos/paymentFollowup.js
-var FOLLOWUP_STATUSES = {
-	sin_id: "Por tramitar",
-	en_tramite: "En trámite",
-	devuelto: "Devuelto",
-	aprobado: "Aprobado",
-	pagado_parcial: "Pagado parcial",
-	pagado: "Pagado",
-	cancelado: "Cancelado"
-};
-var followupLabel = (status) => FOLLOWUP_STATUSES[status] || {
-	rechazado: "Rechazado",
-	liberado: "Liberado"
-}[status] || "Por tramitar";
-var getpayRegistration = (reference) => String(reference || "").trim() ? "registrado_getpay" : "registrado_atlas";
-var getpayRegistrationLabels = {
-	registrado_atlas: "Ingresado en ATLAS",
-	registrado_getpay: "Ingresado en Getpay"
-};
-var getpayRegistrationLabel = (reference) => getpayRegistrationLabels[getpayRegistration(reference)];
-var followupPending = (payment) => !["pagado", "cancelado"].includes(payment.getpay?.status);
-var paymentDueEvent = (payment) => payment.events?.findLast((event) => event.action === "vencimiento_actualizado");
-function paymentWithoutDueDetails(payment) {
-	const dueEvent = paymentDueEvent(payment);
-	if (payment.dueDate === void 0 && payment.dueTerms === void 0 && !dueEvent) return payment;
-	const record = { ...payment };
-	delete record.dueDate;
-	delete record.dueTerms;
-	if (dueEvent) record.events = record.events.filter((event) => event.action !== "vencimiento_actualizado");
-	return record;
-}
-function followupHistory(payment) {
-	const labels = {
-		reserva: payment.source === "estado_cuenta" ? "Solicitud creada desde estado de cuenta" : "Solicitud creada",
-		reposicion_solicitada: "Reposición solicitada",
-		desembolso_confirmado: "Desembolso confirmado",
-		remanente_cancelado: "Remanente cancelado",
-		servicio_seguimiento_cancelado: "Seguimiento cancelado para corregir",
-		servicio_devuelto: "Factura devuelta para corregir",
-		factura_servicio_actualizada: "Factura de servicio corregida",
-		servicio_seguimiento_reactivado: "Seguimiento reactivado",
-		seguimiento_factura_pausado: "Pausa para corregir factura",
-		seguimiento_factura_reactivado: "Seguimiento reactivado",
-		factura_seguimiento_ajustada: "Factura y seguimiento actualizados"
-	};
-	return [...payment.events || []].reverse().map((event) => ({
-		...event,
-		label: event.action === "getpay_informado" ? event.data?.registrationOnly ? getpayRegistrationLabel(event.data.reference) : followupLabel(event.data?.status) : labels[event.action] || "Registro anterior",
-		observation: event.data?.observation || event.observation || "",
-		reference: event.data?.reference || event.transferReference || "",
-		documentId: event.data?.documentId || event.documentId
-	}));
-}
-//#endregion
 //#region src/modules/compras/proformaData.js
 function proformaDocument(data) {
 	if (!["op", "proforma"].includes(data?.openingType) || !data.orders?.length) return null;
@@ -43501,6 +43673,87 @@ function validateProformas(rows, currency) {
 			file: row.file
 		};
 	});
+}
+//#endregion
+//#region src/modules/compras/purchasePaymentRequirements.js
+var clean$11 = (value) => String(value ?? "").trim();
+function orderLabels(lines = []) {
+	return [...new Set(lines.flatMap((line) => {
+		const order = clean$11(line.resolvedOrder || line.order).toUpperCase();
+		const type = clean$11(line.resolvedOrderType || line.orderType).toUpperCase();
+		if (!order) return [];
+		const match = /^(OP|0S|OS)[ -]+(.+)$/.exec(order);
+		if (match) return [match[1] + " " + match[2].trim()];
+		return advanceOrderTypes.includes(type) ? [type + " " + order] : [];
+	}))];
+}
+function invoicePaymentReference(exp, invoice) {
+	const comparison = exp?.compras?.comparison;
+	const version = invoice?.versions?.at(-1)?.version || 1;
+	const reviewed = comparison?.invoiceId === invoice?.id && comparison?.invoiceVersion === version && comparison?.jdeVersion === exp.compras.jde?.versions?.at(-1)?.version ? comparison?.review?.rows?.filter((row) => row.matched) : null;
+	return {
+		expedienteId: exp?.id || "",
+		oc: invoice?.orderedReferences ?? orderLabels(reviewed?.length ? reviewed : invoice?.lines),
+		oi: clean$11(exp?.importaciones?.oiNumber)
+	};
+}
+function recordedInvoiceReference(state, source) {
+	const exp = state.expedientes?.find((item) => source.expedienteIds?.includes(item.id) && item.compras?.invoices?.some((invoice) => invoice.id === (source.invoiceId || source.id) || invoice.documentId && invoice.documentId === source.documentId));
+	const invoice = exp?.compras.invoices.find((item) => item.id === (source.invoiceId || source.id) || item.documentId && item.documentId === source.documentId);
+	return {
+		id: source.id,
+		number: source.number,
+		documentId: source.documentId,
+		totalCents: source.totalCents,
+		documentVersion: invoice?.documentVersion || state.documents?.find((item) => item.id === source.documentId)?.versions?.at(-1)?.version,
+		...invoicePaymentReference(exp, invoice)
+	};
+}
+function missingPaymentReferences(requirements, { oc, oi }) {
+	return [...requirements?.oc && !oc.length ? ["OC"] : [], ...requirements?.oi && !oi ? ["OI"] : []];
+}
+var INVOICE_PRIORITY_POLICY = "invoice-priority";
+function purchasePaymentStartProblem(condition, exp, advance, invoicePriority = true) {
+	if (!condition) return "Administración debe confirmar la condición de pago del proveedor.";
+	if (condition.documents === "corte") return "Pago contra estado de cuenta. Prepara la solicitud desde el corte en Pagos.";
+	if (condition.documents === "cuenta") return "Pago por cuenta revolvente. Consulta el saldo de la cuenta en Pagos.";
+	if (advance && condition.documents === "facturas") return "Confirma al menos una factura para solicitar seguimiento de pago.";
+	if (invoicePriority && advance && exp.compras.invoices?.length) return "El expediente ya tiene factura. Solicita el seguimiento sobre la factura.";
+	if (!invoicePriority && !advance && condition.documents === "proformas") return "Esta condición de pago se tramita con las proformas del expediente.";
+	if (advance && !(proformaDocument(exp.compras)?.total > 0)) return "Confirma al menos una proforma para solicitar seguimiento de pago.";
+	if (!advance && !exp.compras.invoices?.length) return "Confirma al menos una factura para solicitar seguimiento de pago.";
+	return "";
+}
+function purchasePaymentRequirements(state, exp, { advance, orders = [], invoicePriority = true } = {}) {
+	const condition = supplierPaymentCondition(state, exp);
+	const conditionProblem = purchasePaymentStartProblem(condition, exp, advance, invoicePriority);
+	const invoices = advance ? [] : (exp.compras.invoices || []).map((invoice) => ({
+		id: invoice.id,
+		number: invoice.number,
+		...invoicePaymentReference(exp, invoice)
+	}));
+	let orderProblem = "";
+	let validOrders = [];
+	if (advance) try {
+		validOrders = normalizeAdvanceOrders(orders);
+	} catch (cause) {
+		orderProblem = cause.message;
+	}
+	const reference = {
+		expedienteId: exp.id,
+		oc: advance ? validOrders.map((order) => order.type + " " + order.number) : [...new Set(invoices.flatMap((item) => item.oc))],
+		oi: clean$11(exp.importaciones?.oiNumber),
+		invoices
+	};
+	const missing = missingPaymentReferences(condition?.requirements, reference);
+	const message = conditionProblem || orderProblem || (advance && missing.includes("OC") ? "Agrega al menos una OC con tipo y número." : missing.length ? "Completa " + missing.join(" y ") + " antes de enviar la solicitud." : "");
+	return {
+		condition,
+		snapshot: paymentConditionSnapshot(condition),
+		reference,
+		missing,
+		message
+	};
 }
 //#endregion
 //#region src/modules/compras/captureAmounts.js
@@ -43720,109 +43973,6 @@ function reservePurchaseInvoices(plan, value) {
 	return allocations;
 }
 //#endregion
-//#region src/modules/compras/purchasePaymentRequirements.js
-var clean$11 = (value) => String(value ?? "").trim();
-function orderLabels(lines = []) {
-	return [...new Set(lines.flatMap((line) => {
-		const order = clean$11(line.resolvedOrder || line.order).toUpperCase();
-		const type = clean$11(line.resolvedOrderType || line.orderType).toUpperCase();
-		if (!order) return [];
-		const match = /^(OP|0S|OS)[ -]+(.+)$/.exec(order);
-		if (match) return [match[1] + " " + match[2].trim()];
-		return advanceOrderTypes.includes(type) ? [type + " " + order] : [];
-	}))];
-}
-function invoicePaymentReference(exp, invoice) {
-	const comparison = exp?.compras?.comparison;
-	const version = invoice?.versions?.at(-1)?.version || 1;
-	const reviewed = comparison?.invoiceId === invoice?.id && comparison?.invoiceVersion === version && comparison?.jdeVersion === exp.compras.jde?.versions?.at(-1)?.version ? comparison?.review?.rows?.filter((row) => row.matched) : null;
-	return {
-		expedienteId: exp?.id || "",
-		oc: invoice?.orderedReferences ?? orderLabels(reviewed?.length ? reviewed : invoice?.lines),
-		oi: clean$11(exp?.importaciones?.oiNumber)
-	};
-}
-function recordedInvoiceReference(state, source) {
-	const exp = state.expedientes?.find((item) => source.expedienteIds?.includes(item.id) && item.compras?.invoices?.some((invoice) => invoice.id === (source.invoiceId || source.id) || invoice.documentId && invoice.documentId === source.documentId));
-	const invoice = exp?.compras.invoices.find((item) => item.id === (source.invoiceId || source.id) || item.documentId && item.documentId === source.documentId);
-	return {
-		id: source.id,
-		number: source.number,
-		documentId: source.documentId,
-		totalCents: source.totalCents,
-		documentVersion: invoice?.documentVersion || state.documents?.find((item) => item.id === source.documentId)?.versions?.at(-1)?.version,
-		...invoicePaymentReference(exp, invoice)
-	};
-}
-function missingPaymentReferences(requirements, { oc, oi }) {
-	return [...requirements?.oc && !oc.length ? ["OC"] : [], ...requirements?.oi && !oi ? ["OI"] : []];
-}
-function purchasePaymentStartProblem(condition, exp, advance) {
-	if (!condition) return "Administración debe confirmar la condición de pago del proveedor.";
-	if (condition.documents === "corte") return "Pago contra estado de cuenta. Prepara la solicitud desde el corte en Pagos.";
-	if (condition.documents === "cuenta") return "Pago por cuenta revolvente. Consulta el saldo de la cuenta en Pagos.";
-	if (advance && condition.documents === "facturas") return "Confirma al menos una factura para solicitar seguimiento de pago.";
-	if (!advance && condition.documents === "proformas") return "Esta condición de pago se tramita con las proformas del expediente.";
-	if (advance && !(proformaDocument(exp.compras)?.total > 0)) return "Confirma al menos una proforma para solicitar seguimiento de pago.";
-	if (!advance && !exp.compras.invoices?.length) return "Confirma al menos una factura para solicitar seguimiento de pago.";
-	return "";
-}
-function purchasePaymentRequirements(state, exp, { advance, orders = [] } = {}) {
-	const condition = supplierPaymentCondition(state, exp);
-	const conditionProblem = purchasePaymentStartProblem(condition, exp, advance);
-	const invoices = advance ? [] : (exp.compras.invoices || []).map((invoice) => ({
-		id: invoice.id,
-		number: invoice.number,
-		...invoicePaymentReference(exp, invoice)
-	}));
-	let orderProblem = "";
-	let validOrders = [];
-	if (advance) try {
-		validOrders = normalizeAdvanceOrders(orders);
-	} catch (cause) {
-		orderProblem = cause.message;
-	}
-	const reference = {
-		expedienteId: exp.id,
-		oc: advance ? validOrders.map((order) => order.type + " " + order.number) : [...new Set(invoices.flatMap((item) => item.oc))],
-		oi: clean$11(exp.importaciones?.oiNumber),
-		invoices
-	};
-	const missing = missingPaymentReferences(condition?.requirements, reference);
-	const message = conditionProblem || orderProblem || (advance && missing.includes("OC") ? "Agrega al menos una OC con tipo y número." : missing.length ? "Completa " + missing.join(" y ") + " antes de enviar la solicitud." : "");
-	return {
-		condition,
-		snapshot: paymentConditionSnapshot(condition),
-		reference,
-		missing,
-		message
-	};
-}
-//#endregion
-//#region src/modules/pagos/statementPayment.js
-function statementPaymentRows(state, statement, ledger) {
-	const condition = supplierPaymentCondition(state, statement);
-	const movements = ledger && new Map(ledger.rows.filter((row) => row.invoiceId && !row.coveredByOpening && !row.afterCutoff).map((row) => [row.invoiceId, row]));
-	const rows = [];
-	for (const source of paymentInvoiceSources(state)) {
-		if (!sameStatementAccount(state, source, statement)) continue;
-		const movement = movements?.get(source.id) || movements?.get(source.invoiceId);
-		if (movements ? !movement : !validPaymentDate(source.date) || source.date > statement.period) continue;
-		const reference = recordedInvoiceReference(state, source);
-		if (!reference.expedienteId) continue;
-		const available = source.obligationId ? getObligationBalances(state, source.obligationId).availableCents : source.totalCents ?? toCents(source.total);
-		const amountCents = movement ? toCents(movement.invoice) : available;
-		if (!(amountCents > 0)) continue;
-		rows.push({
-			source,
-			reference,
-			amountCents,
-			missing: missingPaymentReferences(condition?.requirements, reference)
-		});
-	}
-	return rows;
-}
-//#endregion
 //#region src/modules/pagos/servicePaymentCorrection.js
 var REPLAY_LEGACY_SERVICE_PAYMENT_EDIT = Symbol("replayLegacyServicePaymentEdit");
 function servicePayment(state, service) {
@@ -43830,7 +43980,7 @@ function servicePayment(state, service) {
 	return state.payments?.find((payment) => payment.id === service.paymentId) || state.payments?.find((payment) => payment.applications?.some((row) => row.obligationId === service.id)) || null;
 }
 function servicePaymentForCorrection(state, payment) {
-	if (payment?.applications?.length !== 1 || payment.disbursements?.length || payment.jde?.status && payment.jde.status !== "pendiente") return null;
+	if (payment?.applications?.length !== 1 || payment.disbursements?.length || payment.creditStatus === "reservada" || payment.jde?.status && payment.jde.status !== "pendiente") return null;
 	const balance = getPaymentBalances(payment);
 	if (balance.paidCents || balance.cancelledCents || balance.reservedCents <= 0) return null;
 	const [{ obligationId }] = payment.applications;
@@ -43882,6 +44032,348 @@ function pauseServicePayment(state, payment, action, { fromPagos = false, observ
 	};
 }
 //#endregion
+//#region src/modules/pagos/paymentRequestDocuments.js
+var text$7 = (value) => String(value ?? "").trim();
+var proformaId = (expedienteId) => "PROFORMA-" + expedienteId;
+function relatedPaymentLedger(state) {
+	const byExpediente = Map.groupBy((state.obligations || []).flatMap((obligation) => (obligation.expedienteIds || []).map((id) => ({
+		id,
+		obligation
+	}))), (row) => row.id);
+	const byId = new Map((state.obligations || []).map((obligation) => [obligation.id, obligation]));
+	const applications = Map.groupBy((state.payments || []).flatMap((payment) => payment.applications || []), (row) => row.obligationId);
+	return (exp) => {
+		const obligations = [...new Map([...(byExpediente.get(exp.id) || []).map((row) => [row.obligation.id, row.obligation]), ...[proformaId(exp.id), ...(exp.compras?.invoices || []).map((invoice) => invoice.id)].flatMap((id) => byId.has(id) ? [[id, byId.get(id)]] : [])]).values()];
+		for (const row of [...obligations]) {
+			const previous = byId.get(row.proformaObligationId);
+			if (previous && !obligations.includes(previous)) obligations.push(previous);
+		}
+		const ids = new Set([
+			...obligations.map((row) => row.id),
+			proformaId(exp.id),
+			...(exp.compras?.invoices || []).map((row) => row.id)
+		]);
+		return {
+			...state,
+			obligations,
+			payments: [{ applications: [...ids].flatMap((id) => applications.get(id) || []) }]
+		};
+	};
+}
+function matchesCondition(condition, reference) {
+	const missing = missingPaymentReferences(condition?.requirements, reference);
+	return missing.length ? "Completa " + missing.join(" y ") + " para solicitar el pago." : "";
+}
+function paymentDocumentCatalog(state, { correctingDocuments, selectedIds } = {}) {
+	const stored = new Map((state.obligations || []).map((row) => [row.id, row]));
+	const documents = new Map((state.documents || []).map((row) => [row.id, row]));
+	const active = (state.expedientes || []).filter((exp) => !expedienteDeleted(exp));
+	const expedientes = new Map(active.map((exp) => [exp.id, exp]));
+	const ledgerFor = relatedPaymentLedger(state);
+	const rows = /* @__PURE__ */ new Map(), known = /* @__PURE__ */ new Set();
+	correctingDocuments ??= new Set((state.payments || []).filter(serviceCorrectionPending).flatMap((payment) => (payment.applications || []).map((row) => row.obligationId)));
+	function add(obligation, detail) {
+		if (!obligation?.id) return;
+		known.add(obligation.id);
+		if (selectedIds && !selectedIds.has(obligation.id) || rows.has(obligation.id)) return;
+		const { id, number, documentId, company, supplier, currency } = obligation;
+		if (!company || !supplier || !currency) return;
+		const old = stored.get(id);
+		const totalCents = obligation.totalCents ?? toCents(obligation.total);
+		if (!Number.isSafeInteger(totalCents) || totalCents < 0) return;
+		const fromPlan = Number.isSafeInteger(detail.availableCents) ? detail.availableCents : void 0;
+		const availableCents = Math.max(0, fromPlan ?? (old ? getObligationBalances(state, id).availableCents : totalCents));
+		const condition = detail.condition;
+		const version = detail.documentVersion || obligation.documentVersion || documents.get(documentId)?.versions?.at(-1)?.version;
+		const unavailable = correctingDocuments.has(id) ? "La factura está en corrección. Revisa el seguimiento vigente." : detail.issue || (old?.supersededByInvoiceId ? "La proforma ya tiene factura. Solicita el pago sobre la factura." : "");
+		rows.set(id, {
+			id,
+			obligation: {
+				...obligation,
+				total: fromCents(totalCents),
+				totalCents
+			},
+			totalCents,
+			availableCents,
+			issue: unavailable,
+			reference: detail.reference,
+			condition,
+			budget: detail.budget,
+			document: {
+				id,
+				number,
+				origin: detail.origin,
+				documentId,
+				documentVersion: version,
+				total: fromCents(totalCents),
+				kind: detail.kind,
+				condition: paymentConditionSnapshot(condition),
+				creditAccount: paymentAccountKey(state, obligation),
+				...detail.reference && {
+					oc: detail.reference.oc,
+					oi: detail.reference.oi
+				},
+				...detail.budget && { budget: detail.budget },
+				...unavailable && { issue: unavailable }
+			}
+		});
+	}
+	for (const exp of active) {
+		const purchase = exp.compras;
+		const invoices = purchase?.invoices || [];
+		if (invoices.length) {
+			const scoped = ledgerFor(exp);
+			if (!selectedIds || invoices.some((invoice) => selectedIds.has(invoice.id) || scoped.obligations.some((obligation) => selectedIds.has(obligation.id)))) {
+				const condition = supplierPaymentCondition(state, exp);
+				const accepted = invoices.filter((invoice) => !invoice.sourceOnly);
+				const plan = accepted.length ? purchaseInvoicePayment(scoped, {
+					...exp,
+					compras: {
+						...purchase,
+						invoices: accepted
+					}
+				}, () => false) : null;
+				for (const row of plan?.rows || []) {
+					const reference = invoicePaymentReference(exp, accepted.find((item) => item.id === row.reference.id));
+					const issue = revolvingPaymentProfile(state, row.obligation) ? "Prepara la reposición desde Estados de cuenta." : plan.issue || purchasePaymentStartProblem(condition, exp, false) || matchesCondition(condition, reference);
+					add(row.obligation, {
+						kind: "invoice",
+						origin: "Compras",
+						documentVersion: row.reference.documentVersion,
+						reference,
+						condition,
+						issue,
+						availableCents: Math.min(plan.availableCents ?? row.totalCents, row.availableCents),
+						...plan.availableCents != null && { budget: {
+							expedienteId: exp.id,
+							cents: plan.availableCents
+						} }
+					});
+				}
+			}
+		}
+		const advance = proformaDocument(purchase);
+		const id = proformaId(exp.id);
+		if (advance?.total > 0 && (!selectedIds || selectedIds.has(id))) {
+			const condition = supplierPaymentCondition(state, exp);
+			const reference = invoicePaymentReference(exp);
+			const document = {
+				...advance,
+				id,
+				type: "proforma",
+				company: exp.company,
+				supplier: exp.supplier,
+				currency: purchase.currency,
+				expedienteIds: [exp.id]
+			};
+			add(stored.get(id) || document, {
+				kind: "proforma",
+				origin: "Compras",
+				reference,
+				condition,
+				issue: purchasePaymentStartProblem(condition, exp, true) || (condition?.requirements?.oc ? "Registra las OC en la solicitud de proforma del expediente." : matchesCondition(condition, reference))
+			});
+		}
+		for (const service of exp.importaciones?.services || []) {
+			if (selectedIds && !selectedIds.has(service.id) || known.has(service.id)) continue;
+			if (service.noAdditionalPayment) {
+				known.add(service.id);
+				continue;
+			}
+			const condition = supplierPaymentCondition(state, service);
+			const ids = [...new Set([...service.expedienteIds || [], exp.id])].filter((id) => expedientes.has(id));
+			const orders = Array.isArray(service.orderedReferences) ? service.orderedReferences : [];
+			const oi = ids.map((id) => text$7(expedientes.get(id)?.importaciones?.oiNumber));
+			const reference = {
+				expedienteId: ids[0],
+				oc: orders,
+				oi: oi.every(Boolean) ? [...new Set(oi)].join(" · ") : ""
+			};
+			const original = stored.get(service.id);
+			const issue = original && (original.totalCents ?? toCents(original.total)) !== toCents(service.total) ? "Revisa el importe de la factura de servicio en su expediente." : condition?.documents === "corte" ? "Prepara el pago desde el corte del estado de cuenta." : revolvingPaymentProfile(state, service) ? "Prepara la reposición desde Estados de cuenta." : matchesCondition(condition, reference);
+			add({
+				...original || service,
+				expedienteIds: ids
+			}, {
+				kind: "service",
+				origin: "Servicios de Importaciones",
+				reference,
+				condition,
+				issue
+			});
+		}
+	}
+	for (const obligation of stored.values()) {
+		if (known.has(obligation.id) || (obligation.expedienteIds || []).some((id) => !expedientes.has(id) && (state.expedientes || []).some((exp) => exp.id === id))) continue;
+		const condition = supplierPaymentCondition(state, obligation);
+		if (revolvingPaymentProfile(state, obligation)) continue;
+		add(obligation, {
+			kind: /^PROFORMA[-:]/i.test(obligation.id) || obligation.type === "proforma" ? "proforma" : "legacy",
+			condition,
+			issue: condition?.documents === "corte" ? "Prepara el pago desde el corte del estado de cuenta." : ""
+		});
+	}
+	return [...rows.values()];
+}
+function validateDocumentAmounts(rows, amounts) {
+	const problems = Object.create(null), byExpediente = /* @__PURE__ */ new Map();
+	let totalCents = 0, issue = "";
+	for (const row of rows) {
+		const cents = /^(?:[0-9]+(?:\.[0-9]{1,2})?|\.[0-9]{1,2})$/.test(text$7(amounts?.[row.id])) ? toCents(amounts[row.id]) : 0;
+		if (!Number.isSafeInteger(cents) || cents <= 0) problems[row.id] = "Ingresa un importe mayor que cero, con hasta dos decimales.";
+		else if (cents > row.availableCents) problems[row.id] = "El importe supera el saldo disponible.";
+		if (Number.isSafeInteger(cents) && cents > 0) totalCents += cents;
+		if (Object.hasOwn(problems, row.id)) continue;
+		if (row.budget) {
+			const { expedienteId, cents: available } = row.budget;
+			const requested = (byExpediente.get(expedienteId) || 0) + cents;
+			byExpediente.set(expedienteId, requested);
+			if (requested > available) issue ||= "El importe supera el saldo conjunto disponible de " + expedienteId + ".";
+		}
+	}
+	return {
+		totalCents,
+		problems,
+		issue,
+		valid: !Object.keys(problems).length && !issue && totalCents > 0
+	};
+}
+function prepareDocumentPayment(state, selections) {
+	requireCondition(Array.isArray(selections) && selections.length && new Set(selections.map((row) => row.id)).size === selections.length, "Selecciona al menos un documento. Cada documento se agrega una sola vez.");
+	const documents = new Map(paymentDocumentCatalog(state, { selectedIds: new Set(selections.map((row) => row.id)) }).map((row) => [row.id, row]));
+	const selected = selections.map((selection) => {
+		const record = documents.get(selection.id);
+		requireCondition(record, "Un documento seleccionado ya no está disponible. Vuelve a abrir la solicitud.");
+		requireCondition(!record.issue, record.issue);
+		requireCondition(selection.documentVersion === void 0 || selection.documentVersion === record.document.documentVersion, "El soporte de un documento cambió. Vuelve a abrir la solicitud.");
+		return record;
+	});
+	const amounts = Object.fromEntries(selections.map((row) => [row.id, row.amount]));
+	const byAmount = validateDocumentAmounts(selected, amounts);
+	requireCondition(byAmount.valid, byAmount.issue || Object.values(byAmount.problems)[0]);
+	return selected.map(({ obligation, document, condition, reference }) => ({
+		obligation,
+		document,
+		condition,
+		reference,
+		amount: money$3(amounts[obligation.id], { positive: true })
+	}));
+}
+//#endregion
+//#region src/modules/pagos/paymentCreditNotes.js
+function creditNoteRows(state, { account, availableOnly = false } = {}) {
+	const notes = new Map((state.revolvingCreditNotes || []).filter((note) => !account || paymentAccountKey(state, note) === account).map((note) => [note.id, {
+		...note,
+		appliedCents: 0,
+		reservedCents: 0,
+		availableCents: note.amountCents,
+		applications: []
+	}]));
+	if (!notes.size) return [];
+	for (const payment of state.payments || []) for (const application of payment.creditNoteApplications || []) {
+		const note = notes.get(application.noteId);
+		if (!note) continue;
+		const status = payment.creditStatus;
+		if (status === "aplicada") note.appliedCents += application.amountCents;
+		if (status === "reservada") note.reservedCents += application.amountCents;
+		note.applications.push({
+			obligationId: application.obligationId,
+			number: application.documentNumber,
+			amountCents: application.amountCents,
+			paymentId: payment.id,
+			expedienteIds: application.expedienteIds,
+			status,
+			date: payment.creditDate || payment.createdAt
+		});
+	}
+	for (const note of notes.values()) {
+		note.availableCents -= note.appliedCents + note.reservedCents;
+		note.status = note.reservedCents ? "Reservada" : !note.availableCents ? "Aplicada" : note.appliedCents ? "Aplicada parcialmente" : "Disponible";
+	}
+	return [...notes.values()].filter((note) => !availableOnly || note.availableCents > 0).sort((left, right) => right.date.localeCompare(left.date) || left.number.localeCompare(right.number, "es"));
+}
+function creditRequestAmounts(selections = []) {
+	requireCondition(Array.isArray(selections), "Seleccione notas de crédito e importes válidos.");
+	return selections.map((selection) => {
+		requireCondition(selection && typeof selection.id === "string" && selection.id, "Seleccione una nota de crédito válida.");
+		const cents = toCents(money$3(selection.amount, {
+			label: "Importe de la nota de crédito",
+			positive: true
+		}));
+		requireCondition(cents > 0, "Ingrese un importe válido para la nota de crédito.");
+		return [selection.id, cents];
+	});
+}
+function reserveCreditNotes(state, creditRequest, allocations, obligations) {
+	if (!creditRequest.length) return [];
+	requireCondition(new Set(creditRequest.map(([id]) => id)).size === creditRequest.length, "Cada nota de crédito puede seleccionarse una sola vez.");
+	const account = paymentAccountKey(state, obligations[0]);
+	const available = new Map(creditNoteRows(state, {
+		account,
+		availableOnly: true
+	}).map((note) => [note.id, note]));
+	const total = allocations.reduce((sum, row) => sum + row.amountCents, 0);
+	requireCondition(creditRequest.reduce((sum, [, cents]) => sum + cents, 0) <= total, "Las notas de crédito superan el importe de los documentos seleccionados.");
+	const applications = [];
+	let allocationIndex = 0;
+	for (const [id, cents] of creditRequest) {
+		const note = available.get(id);
+		requireCondition(note && cents <= note.availableCents, "Revisa el saldo disponible de las notas de crédito del proveedor.");
+		let remaining = cents;
+		while (remaining > 0) {
+			const allocation = allocations[allocationIndex];
+			const obligation = obligations[allocationIndex];
+			const amountCents = Math.min(allocation.amountCents, remaining);
+			applications.push({
+				noteId: id,
+				number: note.number,
+				documentId: note.documentId,
+				documentVersion: note.documentVersion,
+				obligationId: obligation.id,
+				documentNumber: obligation.number || obligation.id,
+				expedienteIds: obligation.expedienteIds || [],
+				amountCents
+			});
+			allocation.creditCents = (allocation.creditCents || 0) + amountCents;
+			allocation.amountCents -= amountCents;
+			allocation.amount = fromCents(allocation.amountCents);
+			remaining -= amountCents;
+			if (allocation.amountCents === 0) allocationIndex++;
+		}
+	}
+	return applications;
+}
+function setCreditApplicationStatus(payment, status, date) {
+	if (!payment.creditNoteApplications?.length) return;
+	payment.creditStatus = status;
+	if (date) payment.creditDate = date;
+	for (const application of payment.applications) if (application.creditCents) application.creditStatus = status;
+}
+//#endregion
+//#region src/modules/pagos/statementPayment.js
+function statementPaymentRows(state, statement, ledger) {
+	const condition = supplierPaymentCondition(state, statement);
+	const movements = ledger && new Map(ledger.rows.filter((row) => row.invoiceId && !row.coveredByOpening && !row.afterCutoff).map((row) => [row.invoiceId, row]));
+	const rows = [];
+	for (const source of paymentInvoiceSources(state)) {
+		if (!sameStatementAccount(state, source, statement)) continue;
+		const movement = movements?.get(source.id) || movements?.get(source.invoiceId);
+		if (movements ? !movement : !validPaymentDate(source.date) || source.date > statement.period) continue;
+		const reference = recordedInvoiceReference(state, source);
+		if (!reference.expedienteId) continue;
+		const available = source.obligationId ? getObligationBalances(state, source.obligationId).availableCents : source.totalCents ?? toCents(source.total);
+		const amountCents = movement ? toCents(movement.invoice) : available;
+		if (!(amountCents > 0)) continue;
+		rows.push({
+			source,
+			reference,
+			amountCents,
+			missing: missingPaymentReferences(condition?.requirements, reference)
+		});
+	}
+	return rows;
+}
+//#endregion
 //#region src/modules/pagos/invoicePaymentCorrection.js
 var invoicePaymentPaused = (payment) => payment?.invoiceCorrection?.status === "pausado";
 var amountOf = (row) => row.amountCents ?? toCents(row.amount);
@@ -43898,18 +44390,21 @@ function mayPauseInvoicePayment(state, payment) {
 	return hasGetPayId(payment) && invoicePaymentPauseEligible(state, payment);
 }
 function getPayInvoiceEditMessage(payment) {
-	return `El seguimiento ${payment.id} está en GetPay (ID ${payment.getpay.reference}). Pide a Pagos que lo pause para editar la factura.`;
+	const owner = followupPauseOwner(payment)?.label || "Pagos";
+	return `El seguimiento ${payment.id} está en GetPay (ID ${payment.getpay.reference}). Pide a ${owner} que lo pause para editar la factura.`;
 }
 var locksInvoiceEdit = (payment) => hasGetPayId(payment) && !invoicePaymentPaused(payment);
 var getPayEditDetails = (payment) => ({
 	paymentId: payment.id,
-	reference: payment.getpay.reference
+	reference: payment.getpay.reference,
+	pauseOwner: followupPauseOwner(payment)?.label || "Pagos"
 });
 function reviewInvoicePaymentEdit(state, exp, invoice, obligation, total, action) {
 	const confirmations = action.payload.paymentEditConfirmations;
 	const isPreview = Boolean(action.collectInvoicePaymentEdit);
 	if (!isPreview && confirmations === void 0) return null;
 	if (!obligation) return null;
+	if (toCents(invoice.total) !== toCents(total) && (state.payments || []).some((payment) => payment.applications?.some((row) => row.obligationId === obligation.id && row.creditCents > 0 && row.creditStatus !== "liberada"))) throw Error("La factura tiene notas de crédito reservadas o aplicadas. Pide a Pagos que revise el seguimiento vinculado.");
 	const linked = (state.payments || []).flatMap((payment) => (payment.applications || []).filter((application) => application.obligationId === obligation.id && active$1(application)).map((application) => ({
 		payment,
 		application
@@ -44074,14 +44569,14 @@ function recordReplenishment(state, payment, action, event) {
 	const pending = getPaymentBalances(payment).reservedCents;
 	requireCondition(amountCents > 0 && amountCents <= pending, "El desembolso debe estar dentro del importe pendiente de la reposición.");
 	const transferReference = assertTransferReference(state, p.transferReference, true);
-	const proof = addFinanceDocument(state, {
+	const proof = p.file || !p.confirmedInFollowup ? addFinanceDocument(state, {
 		type: "comprobante-pago",
 		file: p.file,
 		metadata: {
 			paymentId: payment.id,
 			transferReference
 		}
-	}, action);
+	}, action) : null;
 	const row = {
 		...event,
 		date: p.date,
@@ -44089,7 +44584,7 @@ function recordReplenishment(state, payment, action, event) {
 		amountCents,
 		allocations: [],
 		transferReference,
-		documentId: proof.documentId,
+		documentId: proof?.documentId,
 		exchangeRate: bookedPaymentRate(state, payment.currency, event.at),
 		getpayReference: payment.getpay?.reference || "",
 		observation: String(p.observation || "").trim()
@@ -44156,11 +44651,83 @@ function recordRevolvingCreditNote(state, action, at, actor) {
 		at
 	});
 }
+function recordCreditNote(state, action, at, actor) {
+	const { number, date, amount, file, expedienteId, sourceDocumentId, sourceVersion, reason } = action.payload || {};
+	const { supplier, company, currency } = action.payload || {};
+	requireCondition(!action.role || ["Admin", "Pagos"].includes(action.role) || ["Compras", "JefeCompras"].includes(action.role) && expedienteId, "Registre la nota desde Pagos o desde su expediente.");
+	if (action.id && state.revolvingCreditNotes?.some((item) => item.id === action.id)) return;
+	const scope = {
+		supplier: requiredText(supplier, "Proveedor"),
+		company: requiredText(company, "Compañía"),
+		currency
+	};
+	const master = getSupplierMaster(state, scope.supplier, scope.company);
+	if (master?.id) scope.supplierMasterId = master.id;
+	requireCondition(acceptsRecordedCurrency(state, currency), "Seleccione una moneda del catálogo.");
+	const folio = requiredText(number, "Número de nota de crédito");
+	const reasonText = requiredText(reason, "Motivo");
+	requireCondition(validPaymentDate(date) && date <= localDateKey(at), "Ingrese una fecha válida de la nota de crédito, hasta hoy.");
+	const opening = revolvingAccount(state, scope)?.openingDate;
+	requireCondition(!opening || date > opening, "Ingrese una fecha posterior al saldo inicial de la cuenta.");
+	const identity = normalizedInvoiceNumber(folio);
+	requireCondition(identity && !state.revolvingCreditNotes?.some((item) => item.identity === identity && revolvingSupplierCurrencyKey(state, item) === revolvingSupplierCurrencyKey(state, scope)), "Esta nota de crédito ya está registrada para este proveedor y moneda.");
+	const amountCents = toCents(money$3(amount, {
+		positive: true,
+		label: "Importe de la nota de crédito"
+	}));
+	requireCondition(amountCents > 0, "Ingrese un importe válido para la nota de crédito.");
+	const linkedId = creditNoteExpediente(state, scope, expedienteId);
+	const caseRecord = state.expedientes.find((item) => item.id === linkedId);
+	requireCondition(!linkedId || caseRecord.company === company, "La compañía debe coincidir con la del expediente de origen.");
+	let documentId, documentVersion;
+	if (sourceDocumentId) {
+		const known = state.documents.find((item) => item.id === sourceDocumentId);
+		requireCondition(caseRecord?.compras?.paymentDifference?.documentId === sourceDocumentId && known?.versions?.some((item) => item.version === sourceVersion) && !file, "Seleccione un soporte de la gestión del comprador de este expediente.");
+		requireCondition(!state.revolvingCreditNotes?.some((item) => item.documentId === sourceDocumentId && item.documentVersion === sourceVersion), "Este soporte ya está vinculado a una nota de crédito registrada.");
+		documentId = sourceDocumentId;
+		documentVersion = sourceVersion;
+	} else {
+		const saved = appendDocument(state, {
+			type: "Nota de crédito",
+			title: folio,
+			file,
+			expedienteIds: linkedId ? [linkedId] : [],
+			metadata: {
+				supplier,
+				currency,
+				date,
+				amountCents
+			}
+		}, action);
+		state.documents = saved.state.documents;
+		documentId = saved.documentId;
+		documentVersion = saved.version;
+	}
+	state.revolvingCreditNotes = [...state.revolvingCreditNotes || [], {
+		...scope,
+		id: action.id || "NC-" + documentId,
+		number: folio,
+		identity,
+		date,
+		amountCents,
+		reason: reasonText,
+		documentId,
+		documentVersion,
+		expedienteId: linkedId,
+		source: "registro_atlas",
+		actor,
+		at
+	}];
+}
 function applyPaymentAction(state, action) {
 	const p = action.payload || {};
 	const at = action.at || "2026-07-22T10:00:00-06:00";
 	const actor = action.actor || "Administrador";
 	if (applyPaymentReviewAction(state, action)) return true;
+	if (action.type === "PAY_RECORD_CREDIT_NOTE") {
+		recordCreditNote(state, action, at, actor);
+		return true;
+	}
 	if (action.type === "PAY_RECORD_REVOLVING_CREDIT_NOTE") {
 		recordRevolvingCreditNote(state, action, at, actor);
 		return true;
@@ -44235,23 +44802,52 @@ function applyPaymentAction(state, action) {
 		const statement = state.paymentStatements?.find((item) => item.id === p.statementId);
 		const condition = statement && supplierPaymentCondition(state, statement);
 		requireCondition(condition?.conditionId === "estado_cuenta", "La condición vigente del proveedor debe ser Pago contra estado de cuenta.");
-		if (state.payments.find((item) => item.source === "estado_cuenta" && item.statementId === statement.id)) return true;
+		const flexible = Array.isArray(p.documentSelections);
+		if (flexible) requiredText(p.sourceKey, "Referencia de la solicitud del corte");
+		if (state.payments.find((item) => item.source === "estado_cuenta" && item.statementId === statement.id && (!flexible || item.sourceKey === p.sourceKey))) return true;
 		const doc = state.documents.find((item) => item.id === statement.documentId)?.versions?.at(-1);
 		requireCondition(doc?.version === p.statementVersion && doc, "Adjunta o revisa el estado de cuenta del corte.");
-		const rows = statementPaymentRows(state, statement);
+		const available = statementPaymentRows(state, statement);
+		let rows = available;
+		if (flexible) {
+			requireCondition(p.documentSelections.length && new Set(p.documentSelections.map((row) => row.id)).size === p.documentSelections.length, "Selecciona cada documento del corte una sola vez.");
+			const byId = new Map(available.map((row) => [row.source.id, row]));
+			rows = p.documentSelections.map((selection) => {
+				const current = byId.get(selection.id);
+				requireCondition(current && (selection.documentVersion === void 0 || selection.documentVersion === current.reference.documentVersion), "Cambió un documento del corte. Revisa la solicitud.");
+				const amountCents = toCents(money$3(selection.amount, { positive: true }));
+				requireCondition(amountCents > 0 && amountCents <= current.amountCents, "El importe supera el saldo disponible de una factura.");
+				return {
+					...current,
+					amountCents
+				};
+			});
+		}
 		requireCondition(rows.length && rows.every((row) => !row.missing.length), "Completa las OC y OI requeridas de las facturas del corte.");
 		const totalCents = rows.reduce((sum, row) => sum + row.amountCents, 0);
-		requireCondition(condition.version === p.conditionVersion && totalCents === p.expectedCents && JSON.stringify(rows.map((row) => row.source.id)) === JSON.stringify(p.invoiceIds), "El corte o la condición de pago cambiaron. Revisa la solicitud.");
+		requireCondition(condition.version === p.conditionVersion && totalCents === p.expectedCents && (flexible || JSON.stringify(rows.map((row) => row.source.id)) === JSON.stringify(p.invoiceIds)), "El corte o la condición de pago cambiaron. Revisa la solicitud.");
 		for (const { source } of rows) if (!source.obligationId) registerPaymentObligation(state, {
 			...source,
 			type: "factura"
 		});
 		const id = nextPaymentId(state);
+		const reference = flexible ? String(p.getpayReference || "").trim() : "";
+		if (reference) {
+			const duplicate = state.payments.find((item) => String(item.getpay?.reference || "").trim().toUpperCase() === reference.toUpperCase());
+			requireCondition(!duplicate, "El ID GetPay ya está registrado en " + duplicate?.id + ".");
+		}
 		const payment = paymentRecord({
 			id,
 			obligation: statement,
 			amount: fromCents(totalCents),
-			source: "estado_cuenta"
+			source: "estado_cuenta",
+			sourceKey: p.sourceKey,
+			...reference && { getpay: {
+				status: "sin_id",
+				reference,
+				date: at,
+				documentId: null
+			} }
 		});
 		payment.expedienteIds = [...new Set(rows.map((row) => row.reference.expedienteId))];
 		const companies = [...new Set(rows.map((row) => row.source.company))];
@@ -44279,6 +44875,32 @@ function applyPaymentAction(state, action) {
 			createdBy: actor,
 			createdAt: at
 		});
+		if (flexible) {
+			const creditRequest = creditRequestAmounts(p.creditNotes);
+			const applications = reserveCreditNotes(state, creditRequest, payment.applications, rows.map((row) => row.source));
+			if (applications.length) {
+				const creditOnly = payment.applications.every((row) => row.amountCents === 0);
+				requireCondition(!creditOnly || !reference, "La nota de crédito cubre la solicitud. Retire el ID GetPay.");
+				Object.assign(payment, {
+					creditRequest,
+					creditNoteApplications: applications
+				});
+				setCreditApplicationStatus(payment, creditOnly ? "aplicada" : "reservada", creditOnly ? localDateKey(at) : void 0);
+				if (creditOnly) payment.status = "cubierto_nota";
+			}
+			if (p.dueDate) {
+				requireCondition(validPaymentDate(p.dueDate), "Ingresa un vencimiento válido.");
+				payment.dueDate = payment.initialDueDate = p.dueDate;
+				payment.dueTerms = { kind: "informado" };
+			}
+			payment.comments = String(p.comments || "").trim();
+			payment.supportDocumentIds = (p.files || []).map((file) => addFinanceDocument(state, {
+				type: "soporte-pago",
+				file,
+				expedienteIds: payment.expedienteIds,
+				metadata: { paymentId: id }
+			}, action).documentId);
+		}
 		payment.events.push({
 			id: action.id || id + "-creation",
 			action: "reserva",
@@ -44347,6 +44969,33 @@ function applyPaymentAction(state, action) {
 		payment.exchangeRate = bookedPaymentRate(state, statement.currency, at);
 		payment.createdAt = at;
 		payment.createdBy = actor;
+		if (p.followup) {
+			const { dueDate, getpayReference, comments, files = [] } = p.followup;
+			const reference = String(getpayReference || "").trim();
+			if (reference) {
+				const duplicate = state.payments.find((item) => String(item.getpay?.reference || "").trim().toUpperCase() === reference.toUpperCase());
+				requireCondition(!duplicate, "El ID GetPay ya está registrado en " + duplicate?.id + ".");
+				payment.getpay = {
+					status: "sin_id",
+					reference,
+					date: at,
+					documentId: null
+				};
+				payment.initialGetpay = clone$1(payment.getpay);
+			}
+			if (dueDate) {
+				requireCondition(validPaymentDate(dueDate), "Ingresa un vencimiento válido.");
+				payment.dueDate = payment.initialDueDate = dueDate;
+				payment.dueTerms = { kind: "informado" };
+			}
+			payment.comments = String(comments || "").trim();
+			payment.supportDocumentIds = files.map((file) => addFinanceDocument(state, {
+				type: "soporte-pago",
+				file,
+				expedienteIds: payment.expedienteIds,
+				metadata: { paymentId: id }
+			}, action).documentId);
+		}
 		payment.projection = {
 			...clone$1(statement.projections),
 			calculationSnapshot: projection
@@ -44439,14 +45088,36 @@ function applyPaymentAction(state, action) {
 		return true;
 	}
 	if (action.type === "PAY_CREATE") {
+		const fromBoard = p.source === "documentos";
+		const purchaseSelections = p.purchaseSelections;
+		const purchaseAdvanceForm = p.purchaseAdvanceForm === true;
+		const serviceRequest = p.standardServiceRequest === true;
+		const independentRequest = p.independentRequest === true;
+		const standardRequest = fromBoard || purchaseSelections !== void 0 || purchaseAdvanceForm || serviceRequest || independentRequest;
+		const creditRequest = creditRequestAmounts(p.creditNotes);
+		if (fromBoard) requireCondition((!action.role || ["Admin", "Pagos"].includes(action.role)) && !p.obligation && !p.allocations && !p.purchaseInvoiceIds && p.sourceKey && Array.isArray(p.documentSelections) && p.documentSelections.every((row) => typeof row?.id === "string" && row.id) && (p.files === void 0 || Array.isArray(p.files) && p.files.every((file) => file?.name)), "Usa Documentos del módulo de Pagos para reservar ese saldo.");
 		const consolidated = p.purchaseInvoiceIds !== void 0;
 		if (consolidated) requireCondition(p.source === "compras" && p.expedienteId && Array.isArray(p.purchaseInvoiceIds) && !p.obligation && !p.allocations && !p.revolvingException, "La solicitud conjunta debe corresponder a las facturas de un expediente de Compras.");
+		if (purchaseSelections !== void 0) requireCondition(consolidated && p.useSupplierCondition && p.sourceKey && Array.isArray(purchaseSelections) && purchaseSelections.length && purchaseSelections.every((row) => typeof row?.id === "string" && row.id) && new Set(purchaseSelections.map((row) => row.id)).size === purchaseSelections.length && (p.files === void 0 || Array.isArray(p.files) && p.files.every((file) => file?.name)), "Selecciona los documentos de la solicitud de Compras.");
+		if (purchaseAdvanceForm) requireCondition(p.source === "compras" && p.expedienteId && p.useSupplierCondition && !consolidated && p.sourceKey && Array.isArray(p.allocations) && p.allocations.length === 1 && p.allocations[0]?.obligationId === "PROFORMA-" + p.expedienteId && (p.files === void 0 || Array.isArray(p.files) && p.files.every((file) => file?.name)), "Selecciona la proforma del expediente de Compras.");
+		if (serviceRequest) requireCondition(p.source === "importaciones" && p.sourceKey && p.obligation && p.allocations?.length === 1 && p.allocations[0]?.obligationId === p.obligation.id && (p.files === void 0 || Array.isArray(p.files) && p.files.every((file) => file?.name)), "Selecciona una factura de Servicios de Importaciones.");
+		if (independentRequest) requireCondition(p.source === "independiente" && (!action.role || ["Admin", "Pagos"].includes(action.role)) && p.sourceKey && p.obligation && p.obligation.expedienteIds?.length === 0 && p.allocations?.length === 1 && p.allocations[0]?.obligationId === p.obligation.id && Array.isArray(p.files) && p.files.length && p.files.every((file) => file?.name), "El seguimiento independiente requiere una referencia y su soporte.");
 		const previous = p.sourceKey && state.payments.find((item) => item.sourceKey === p.sourceKey);
 		if (previous) {
-			if (consolidated) requireCondition(previous.expedienteIds?.[0] === p.expedienteId && JSON.stringify(previous.invoiceReferences?.map((item) => item.id)) === JSON.stringify(p.purchaseInvoiceIds) && getPaymentBalances(previous).amountCents === toCents(money$3(p.amount, { positive: true })), "La solicitud ya existe con otros datos. Abra la gestión registrada.");
+			if (fromBoard) requireCondition(previous.source === p.source && JSON.stringify(previous.documentRequestAmounts) === JSON.stringify(p.documentSelections.map((row) => [row.id, toCents(row.amount)])) && (previous.initialGetpay?.reference || "") === String(p.getpayReference || "").trim() && (previous.initialDueDate || "") === (p.dueDate || "") && (previous.comments || "") === String(p.comments || "").trim() && JSON.stringify(previous.documentRequestSupports || []) === JSON.stringify((p.files || []).map((file) => [
+				file.name,
+				file.blob?.size,
+				file.type
+			])), "La solicitud ya existe con otros datos. Abre la gestión registrada.");
+			requireCondition(JSON.stringify(previous.creditRequest || []) === JSON.stringify(creditRequest), "La solicitud ya existe con otras notas de crédito. Abre la gestión registrada.");
+			if (independentRequest) requireCondition(previous.source === "independiente" && previous.applications?.[0]?.obligationId === p.obligation.id && previous.company === p.obligation.company && previous.supplier === p.obligation.supplier && previous.currency === p.obligation.currency && getPaymentBalances(previous).amountCents + creditRequest.reduce((sum, [, cents]) => sum + cents, 0) === toCents(p.allocations[0].amount) && (previous.initialGetpay?.reference || "") === String(p.getpayReference || "").trim() && (previous.initialDueDate || "") === (p.dueDate || ""), "La solicitud ya existe con otros datos. Abre la gestión registrada.");
+			if (purchaseAdvanceForm) requireCondition(previous.source === "compras" && previous.expedienteIds?.[0] === p.expedienteId && previous.applications?.[0]?.obligationId === p.allocations[0].obligationId && getPaymentBalances(previous).amountCents + creditRequest.reduce((sum, [, cents]) => sum + cents, 0) === toCents(p.allocations[0].amount) && JSON.stringify(previous.purchaseOrders || []) === JSON.stringify(normalizeAdvanceOrders(p.purchaseOrders)) && (previous.initialGetpay?.reference || "") === String(p.getpayReference || "").trim() && (previous.initialDueDate || "") === (p.dueDate || ""), "La solicitud ya existe con otros datos. Abre la gestión registrada.");
+			if (purchaseSelections) requireCondition(previous.expedienteIds?.[0] === p.expedienteId && JSON.stringify(previous.purchaseRequestAmounts) === JSON.stringify(purchaseSelections.map((row) => [row.id, toCents(row.amount)])) && previous.initialGetpay?.reference === String(p.getpayReference || "").trim() && (previous.initialDueDate || "") === (p.dueDate || ""), "La solicitud ya existe con otros datos. Abre la gestión registrada.");
+			else if (consolidated) requireCondition(previous.expedienteIds?.[0] === p.expedienteId && JSON.stringify(previous.invoiceReferences?.map((item) => item.id)) === JSON.stringify(p.purchaseInvoiceIds) && getPaymentBalances(previous).amountCents === toCents(money$3(p.amount, { positive: true })), "La solicitud ya existe con otros datos. Abra la gestión registrada.");
 			if (previous.revolvingException || p.revolvingException) requireCondition(previous.revolvingException && p.revolvingException && previous.revolvingException.reason === String(p.revolvingException.reason || "").trim() && previous.applications.length === p.allocations?.length && previous.applications.every((item, index) => item.obligationId === p.allocations[index].obligationId && item.amountCents === toCents(money$3(p.allocations[index].amount))), "La solicitud ya existe con otros datos. Abra la gestión registrada.");
 			return true;
 		}
+		const invoicePriority = p.purchaseDocumentPolicy === INVOICE_PRIORITY_POLICY;
 		let requested = p.allocations, invoiceReferences, purchaseContext, proformaReferences, invoicePaymentPlan;
 		if (p.useSupplierCondition && p.source === "compras") {
 			const exp = state.expedientes.find((item) => item.id === (p.expedienteId || p.expedienteIds?.[0]) && !expedienteDeleted(item));
@@ -44469,7 +45140,8 @@ function applyPaymentAction(state, action) {
 			}
 			purchaseContext = purchasePaymentRequirements(state, exp, {
 				advance,
-				orders: p.purchaseOrders
+				orders: p.purchaseOrders,
+				invoicePriority
 			});
 			requireCondition(!purchaseContext.message, purchaseContext.message);
 			if (p.expectedConditionVersion !== void 0) requireCondition(p.expectedConditionVersion === purchaseContext.condition.version, "La condición de pago cambió. Vuelve a abrir la solicitud.");
@@ -44479,12 +45151,44 @@ function applyPaymentAction(state, action) {
 			requireCondition(exp?.compras?.invoices && exp.compras.invoices.length >= (purchaseContext ? 1 : 2) && JSON.stringify(exp.compras.invoices.map((item) => item.id)) === JSON.stringify(p.purchaseInvoiceIds), "Las facturas del expediente cambiaron. Vuelve a abrir la solicitud para revisar el detalle.");
 			const plan = purchaseInvoicePayment(state, exp, revolvingPaymentRule(action));
 			invoicePaymentPlan = plan;
-			requested = reservePurchaseInvoices(plan, p.amount);
+			if (purchaseSelections) {
+				requireCondition(!plan.issue, plan.issue);
+				const lines = new Map(plan.rows.map((row) => [row.reference.id, row]));
+				requested = purchaseSelections.map((selection) => {
+					const row = lines.get(selection.id);
+					requireCondition(row && (selection.documentVersion === void 0 || selection.documentVersion === row.reference.documentVersion), "Cambió una factura de Compras. Vuelve a abrir la solicitud.");
+					const amount = money$3(selection.amount, { positive: true });
+					requireCondition(toCents(amount) <= row.availableCents, "El importe supera el saldo disponible de una factura.");
+					return {
+						obligationId: row.obligation.id,
+						amount
+					};
+				});
+				requireCondition(requested.reduce((sum, row) => sum + toCents(row.amount), 0) <= plan.availableCents, "El importe supera el saldo conjunto disponible del expediente.");
+			} else requested = reservePurchaseInvoices(plan, p.amount);
 			const reservedIds = new Set(requested.map((item) => item.obligationId));
 			for (const row of plan.rows) if (!row.existing && reservedIds.has(row.obligation.id)) registerPaymentObligation(state, row.obligation);
-			invoiceReferences = plan.rows.map(({ reference }) => ({
+			invoiceReferences = plan.rows.filter((row) => !purchaseSelections || reservedIds.has(row.obligation.id)).map(({ reference }) => ({
 				...reference,
 				documentVersion: reference.documentVersion || state.documents.find((item) => item.id === reference.documentId)?.versions?.at(-1)?.version
+			}));
+		}
+		const preparedDocuments = fromBoard ? prepareDocumentPayment(state, p.documentSelections) : null;
+		if (preparedDocuments) {
+			requested = preparedDocuments.map((row) => ({
+				obligationId: row.obligation.id,
+				amount: row.amount
+			}));
+			const registered = new Set(state.obligations.map((item) => item.id));
+			for (const row of preparedDocuments) if (!registered.has(row.obligation.id)) registerPaymentObligation(state, row.obligation);
+			invoiceReferences = preparedDocuments.filter((row) => row.document.kind !== "proforma").map(({ obligation, document, reference }) => ({
+				id: obligation.id,
+				obligationId: obligation.id,
+				number: obligation.number,
+				totalCents: obligation.totalCents,
+				documentId: document.documentId,
+				documentVersion: document.documentVersion,
+				...reference
 			}));
 		}
 		if (p.obligation) registerPaymentObligation(state, p.obligation);
@@ -44496,6 +45200,8 @@ function applyPaymentAction(state, action) {
 		requireCondition(obligations.every(Boolean), "Una factura seleccionada no existe.");
 		requireCondition(obligations.every((item) => !item.supersededByInvoiceId), "La proforma ya tiene factura vinculada; solicita el pago sobre la factura.");
 		const first = obligations[0];
+		const independentCondition = independentRequest ? supplierPaymentCondition(state, first) : null;
+		if (independentRequest) requireCondition((independentCondition?.version ?? null) === p.expectedConditionVersion, "La condición de pago cambió. Vuelve a abrir la solicitud.");
 		requireCondition(obligations.every((item) => item.company === first.company && item.supplier === first.supplier && item.currency === first.currency), "Agrupe documentos de la misma compañía, proveedor y moneda.");
 		const originals = obligations.map((item) => operationalPaymentDocument(state, item));
 		const accountForPayment = revolvingPaymentRule(action);
@@ -44521,7 +45227,9 @@ function applyPaymentAction(state, action) {
 			for (const source of sources) {
 				const inheritedInExpediente = invoiceReferences?.some((item) => item.obligationId === source.supersededByInvoiceId) && state.obligations.some((item) => item.id === source.supersededByInvoiceId && item.proformaObligationId === source.id);
 				const explicitlyLinked = (state.advanceLinks || []).some((item) => item.sourceObligationId === source.id && item.targetObligationId === obligation.id && item.coverageCents > 0);
-				requireCondition(inheritedInExpediente || explicitlyLinked, "La factura corresponde a una proforma con seguimiento. Registre explícitamente la cobertura y el anticipo pagado antes de reservar otra gestión; no se duplicará la deuda automáticamente.");
+				const coveredByInvoicePlan = invoicePriority && invoicePaymentPlan && purchaseContext && source.id === `PROFORMA-${purchaseContext.reference.expedienteId}`;
+				const coveredByDocumentPlan = preparedDocuments?.some((row) => row.obligation.id === obligation.id && row.document.budget && source.id === `PROFORMA-${row.document.budget.expedienteId}`);
+				requireCondition(inheritedInExpediente || explicitlyLinked || coveredByInvoicePlan || coveredByDocumentPlan, "La factura corresponde a una proforma con seguimiento. Registre explícitamente la cobertura y el anticipo pagado antes de reservar otra gestión; no se duplicará la deuda automáticamente.");
 			}
 		}
 		const allocations = requested.map((item) => {
@@ -44540,13 +45248,32 @@ function applyPaymentAction(state, action) {
 		});
 		const id = p.id || nextPaymentId(state);
 		requireCondition(!state.payments.some((item) => item.id === id), `La gestión ${id} ya existe.`);
+		const creditApplications = reserveCreditNotes(state, creditRequest, allocations, obligations);
+		const creditOnly = creditApplications.length > 0 && allocations.every((row) => row.amountCents === 0);
+		const reference = standardRequest ? String(p.getpayReference || "").trim() : "";
+		requireCondition(!creditOnly || !reference, "La nota de crédito cubre la solicitud. Retire el ID GetPay.");
+		if (reference) {
+			const duplicate = state.payments.find((item) => String(item.getpay?.reference || "").trim().toUpperCase() === reference.toUpperCase());
+			requireCondition(!duplicate, "El ID GetPay ya está registrado en " + duplicate?.id + ".");
+		}
 		const payment = paymentRecord({
 			id,
 			obligation: first,
 			amount: allocations[0].amount,
 			source: p.source || "independiente",
-			sourceKey: p.sourceKey
+			sourceKey: p.sourceKey,
+			...reference && { getpay: {
+				status: "sin_id",
+				reference,
+				date: at,
+				documentId: null
+			} }
 		});
+		if (standardRequest && p.dueDate) {
+			requireCondition(validPaymentDate(p.dueDate), "Ingresa un vencimiento válido.");
+			payment.dueDate = payment.initialDueDate = p.dueDate;
+			payment.dueTerms = { kind: "informado" };
+		}
 		if (revolving) {
 			payment.revolvingException = {
 				reason: p.revolvingException.reason.trim(),
@@ -44563,10 +45290,49 @@ function applyPaymentAction(state, action) {
 		payment.applications = allocations;
 		payment.createdAt = at;
 		payment.createdBy = actor;
+		if (creditApplications.length) {
+			payment.creditRequest = creditRequest;
+			payment.creditNoteApplications = creditApplications;
+			setCreditApplicationStatus(payment, creditOnly ? "aplicada" : "reservada", creditOnly ? localDateKey(at) : void 0);
+			if (creditOnly) payment.status = "cubierto_nota";
+		}
 		payment.responsible = p.responsible || "Área de Pagos";
 		payment.comments = String(p.comments || "").trim();
+		if (independentCondition) payment.supplierCondition = paymentConditionSnapshot(independentCondition);
 		payment.expedienteIds = [...new Set(obligations.flatMap((item) => item.expedienteIds || []))];
-		if (invoiceReferences) payment.invoiceReferences = invoiceReferences;
+		if (invoiceReferences?.length) payment.invoiceReferences = invoiceReferences;
+		if (purchaseSelections) payment.purchaseRequestAmounts = purchaseSelections.map((row) => [row.id, toCents(row.amount)]);
+		if (preparedDocuments) {
+			payment.documentRequestAmounts = p.documentSelections.map((row) => [row.id, toCents(row.amount)]);
+			const references = preparedDocuments.flatMap(({ document, reference }) => reference ? [{
+				id: document.id,
+				...reference
+			}] : []);
+			payment.paymentReferences = {
+				oc: [...new Set(references.flatMap((row) => row.oc))],
+				oi: [...new Set(references.map((row) => row.oi).filter(Boolean))].join(" · "),
+				invoices: references
+			};
+			payment.documentRequestSupports = (p.files || []).map((file) => [
+				file.name,
+				file.blob?.size,
+				file.type
+			]);
+			payment.supplierCondition = paymentConditionSnapshot(preparedDocuments[0].condition);
+			const proformas = preparedDocuments.filter((row) => row.document.kind === "proforma");
+			if (proformas.length) payment.proformaReferences = proformas.flatMap(({ obligation, document }) => {
+				const documents = (obligation.documentIds || []).map((id) => state.documents.find((item) => item.id === id)).filter(Boolean);
+				return documents.length ? documents.map((row) => ({
+					number: row.title || document.number,
+					documentId: row.id,
+					documentVersion: row.versions?.at(-1)?.version
+				})) : [{
+					number: document.number,
+					documentId: document.documentId,
+					documentVersion: document.documentVersion
+				}];
+			});
+		}
 		if (purchaseContext) {
 			payment.supplierCondition = purchaseContext.snapshot;
 			payment.paymentReferences = purchaseContext.reference;
@@ -44583,7 +45349,7 @@ function applyPaymentAction(state, action) {
 		}
 		payment.events.push({
 			id: action.id || `${id}-creation`,
-			action: "reserva",
+			action: creditOnly ? "cubierto_nota" : "reserva",
 			at,
 			actor,
 			observation: payment.comments,
@@ -44595,13 +45361,73 @@ function applyPaymentAction(state, action) {
 			expedienteIds: payment.expedienteIds,
 			metadata: { paymentId: id }
 		}, action).documentId;
+		if (standardRequest && p.files?.length) {
+			payment.supportDocumentIds = p.files.map((file) => addFinanceDocument(state, {
+				type: "soporte-pago",
+				file,
+				expedienteIds: payment.expedienteIds,
+				metadata: { paymentId: id }
+			}, action).documentId);
+			payment.documentId = payment.supportDocumentIds[0];
+		}
+		if (preparedDocuments) {
+			const services = new Set(preparedDocuments.filter((row) => row.document.kind === "service").map((row) => row.obligation.id));
+			if (services.size) state.expedientes = state.expedientes.map((exp) => {
+				const originals = exp.importaciones?.services;
+				if (!originals?.some((service) => services.has(service.id))) return exp;
+				return {
+					...exp,
+					importaciones: {
+						...exp.importaciones,
+						services: originals.map((service) => services.has(service.id) && !state.payments.some((row) => row.id === service.paymentId && getPaymentBalances(row).reservedCents > 0) ? {
+							...service,
+							paymentId: payment.id
+						} : service)
+					}
+				};
+			});
+		}
 		state.payments.push(payment);
 		return true;
 	}
 	const payment = getPayment(state, p.paymentId);
 	const eventId = action.id || `${payment.id}-EV-${payment.events.length + 1}`;
-	if (action.id && payment.events.some((item) => item.id === action.id)) return true;
+	if (action.id && payment.events.some((item) => item.id === action.id || p.inlineTracking && item.id === action.id + ":vencimiento")) return true;
+	if (action.type === "PAY_SET_FOLLOWUP_PAUSE") {
+		const owner = followupPauseOwner(payment);
+		requireCondition(owner && action.role === owner.role, "La jefatura del área de origen debe gestionar la pausa.");
+		const originPaused = followupPaused(payment);
+		const correctionViaOrigin = originPaused && payment.invoiceCorrection?.id === payment.followupPause.id;
+		requireCondition(getPaymentBalances(payment).reservedCents > 0 && (!invoicePaymentPaused(payment) || correctionViaOrigin) && !serviceCorrectionPending(payment), "El seguimiento ya no admite cambios de pausa.");
+		requireCondition(typeof p.paused === "boolean" && p.paused !== originPaused && (p.expectedPauseEvent || null) === (payment.followupPause?.id || null), "El estado de la pausa cambió. Vuelve a abrir el seguimiento.");
+		const observation = requiredText(p.observation, "Motivo");
+		if (p.paused ? mayPauseInvoicePayment(state, payment) : correctionViaOrigin) {
+			requireCondition(p.confirmedExternal === true && p.reference === payment.getpay?.reference, "Confirma la gestión en GetPay con el mismo ID antes de continuar.");
+			payment.invoiceCorrection = {
+				status: p.paused ? "pausado" : "reactivado",
+				id: eventId,
+				actor,
+				at
+			};
+		}
+		payment.followupPause = {
+			id: eventId,
+			status: p.paused ? "pausado" : "reactivado",
+			actor,
+			at,
+			observation
+		};
+		payment.events.push({
+			id: eventId,
+			actor,
+			at,
+			action: p.paused ? "gestion_pausada" : "gestion_reactivada",
+			observation
+		});
+		return true;
+	}
 	if (action.type === "PAY_SET_INVOICE_CORRECTION_PAUSE") {
+		requireCondition(!followupPaused(payment), "La pausa activa corresponde a la jefatura del área de origen.");
 		requireCondition(mayPauseInvoicePayment(state, payment) && payment.getpay.reference === p.reference, "El seguimiento cambió o ya no admite corrección. Abre la solicitud vigente.");
 		requireCondition(p.confirmed === true, "Confirma primero la gestión en GetPay.");
 		requireCondition(typeof p.paused === "boolean" && p.paused !== invoicePaymentPaused(payment), "El estado de la pausa cambió. Abre el seguimiento de nuevo.");
@@ -44623,13 +45449,20 @@ function applyPaymentAction(state, action) {
 		});
 		return true;
 	}
-	if (invoicePaymentPaused(payment) && [
+	const posting = [
 		"PAY_UPDATE_FOLLOWUP",
 		"PAY_UPDATE_GETPAY",
 		"PAY_UPDATE_JDE",
 		"PAY_RECORD_DISBURSEMENT",
 		"PAY_CANCEL_REMAINDER"
-	].includes(action.type)) throw Error("El seguimiento está en pausa. Reactívalo después de verificar el importe y los documentos en GetPay.");
+	];
+	if (payment.status === "cubierto_nota" && posting.includes(action.type)) throw Error("La solicitud quedó cubierta con notas de crédito y no tiene importe para tramitar.");
+	if (invoicePaymentPaused(payment) && posting.includes(action.type)) throw Error("El seguimiento está en pausa. Reactívalo después de verificar el importe y los documentos en GetPay.");
+	if (followupPaused(payment) && [
+		...posting,
+		"PAY_SET_DUE_DATE",
+		"PAY_RETURN_SERVICE"
+	].includes(action.type)) throw Error("El seguimiento está en pausa. Solicita la reactivación a la jefatura del área de origen.");
 	if (p.protectInvoiceCorrection && ["PAY_UPDATE_FOLLOWUP", "PAY_UPDATE_GETPAY"].includes(action.type) && mayPauseInvoicePayment(state, payment) && !String(p.reference || "").trim()) throw Error("Conserva el ID de GetPay. Usa Pausar para corregir factura.");
 	if (serviceCorrectionPending(payment) && [
 		"PAY_UPDATE_FOLLOWUP",
@@ -44677,6 +45510,35 @@ function applyPaymentAction(state, action) {
 		case "PAY_UPDATE_FOLLOWUP": {
 			const registrationOnly = p.status === void 0;
 			if (!registrationOnly) requireCondition(Object.hasOwn(FOLLOWUP_STATUSES, p.status), "Seleccione un estado informado válido.");
+			const reference = String(p.reference || "").trim();
+			const observation = String(p.observation || "").trim();
+			if (p.inlineTracking) {
+				requireCondition(registrationOnly && !p.file && !p.returnServiceReference, "La edición de la ficha solo guarda el seguimiento.");
+				requireCondition(!payment.getpay?.reference || reference, "Conserva el ID de GetPay ya registrado.");
+				const duplicate = reference && state.payments.find((item) => item.id !== payment.id && String(item.getpay?.reference || "").trim().toUpperCase() === reference.toUpperCase());
+				requireCondition(!duplicate || reference === payment.getpay?.reference, "El ID GetPay ya está registrado en " + duplicate?.id + ".");
+				if (p.expected) {
+					requireCondition(JSON.stringify(p.expected.getpay || {}) === JSON.stringify(payment.getpay || {}) && (p.expected.eventId ?? null) === (payment.events?.findLast((row) => row.action === "getpay_informado")?.id ?? null), "Otra persona actualizó este seguimiento. Tu captura sigue en pantalla.");
+					if (p.dueDate !== void 0) requireCondition((p.expected.dueDate || null) === (payment.dueDate || null) && (p.expected.dueEventId ?? null) === (paymentDueEvent(payment)?.id ?? null), "Otra persona actualizó el vencimiento. Tu captura sigue en pantalla.");
+				}
+				if (p.dueDate !== void 0 && p.dueDate !== payment.dueDate) {
+					requireCondition(validPaymentDate(p.dueDate), "Ingresa un vencimiento válido.");
+					const due = {
+						dueDate: p.dueDate,
+						dueTerms: { kind: "informado" }
+					};
+					Object.assign(payment, due);
+					payment.events.push({
+						id: eventId + ":vencimiento",
+						action: "vencimiento_actualizado",
+						...due,
+						observation: observation || "Fecha informada en la ficha.",
+						actor,
+						at
+					});
+				}
+				if (reference === (payment.getpay?.reference || "") && !observation) return true;
+			}
 			let documentId = payment.getpay?.documentId;
 			if (p.file) documentId = addFinanceDocument(state, {
 				type: "resultado-getpay",
@@ -44700,9 +45562,9 @@ function applyPaymentAction(state, action) {
 			payment.getpay = {
 				...payment.getpay,
 				...registrationOnly ? {} : { status: p.status },
-				reference: String(p.reference || "").trim(),
+				reference,
 				date: at,
-				observation: String(p.observation || "").trim(),
+				observation,
 				documentId
 			};
 			payment.events.push({
@@ -44781,6 +45643,13 @@ function applyPaymentAction(state, action) {
 			break;
 		}
 		case "PAY_RECORD_DISBURSEMENT": {
+			const confirmed = p.confirmedInFollowup === true;
+			if (confirmed) {
+				requireCondition(hasGetPayId(payment) && p.reference === payment.getpay.reference, "Registra el ID GetPay vigente antes de confirmar el pago.");
+				const pending = getPaymentBalances(payment).reservedCents;
+				requireCondition(pending > 0 && p.expectedPendingCents === pending && toCents(p.amount) === pending, "El importe pendiente cambió. Vuelve a abrir la gestión antes de confirmar.");
+				requireCondition(validPaymentDate(p.date) && p.date <= localDateKey(at), "Ingresa una fecha efectiva válida, hasta hoy.");
+			}
 			requireCondition(payment.status !== "remanente_cancelado", "Cree una nueva gestión para pagar el saldo liberado; no reabra esta reserva.");
 			if (revolvingPayment(payment)) {
 				recordReplenishment(state, payment, action, {
@@ -44791,21 +45660,26 @@ function applyPaymentAction(state, action) {
 				break;
 			}
 			const accountForPayment = revolvingPaymentRule(action);
-			requireCondition(!(accountForPayment(state, payment) || accountForPayment !== revolvingAccount && payment.applications.some((application) => {
+			const restricted = accountForPayment(state, payment) || accountForPayment !== revolvingAccount && payment.applications.some((application) => {
 				const obligation = state.obligations.find((item) => item.id === application.obligationId);
 				if (!obligation) return false;
 				const original = operationalPaymentDocument(state, obligation);
 				return accountForPayment(state, obligation) || original && accountForPayment(state, original.document);
-			})) || payment.revolvingException, "Esta gestión ordinaria pertenece a una cuenta revolvente. Coordine con Pagos la revisión del importe pendiente.");
+			});
+			const transitioned = restricted && revolvingAccount(state, payment)?.transitionPaymentIds?.includes(payment.id);
+			requireCondition(!restricted || payment.revolvingException || transitioned, "Esta gestión ordinaria pertenece a una cuenta revolvente. Coordine con Pagos la revisión del importe pendiente.");
 			const needsCheck = Boolean(payment.revolvingException);
 			if (needsCheck) requireCondition(p.verifiedOutsideFund === true, "Verifique que el importe siga pendiente y que no se haya aplicado al fondo.");
 			if (needsCheck) requireCondition(validPaymentDate(p.date) && p.date <= localDateKey(at), "Indique una fecha de desembolso válida y hasta hoy.");
 			const transferReference = assertTransferReference(state, p.transferReference, Boolean(needsCheck));
 			requiredText(p.date, "Fecha del desembolso");
 			requireCondition(Number.isFinite(Date.parse(p.date)), "La fecha del desembolso no es válida.");
-			const observation = requiredText(p.observation);
-			requireCondition(p.file, "Adjunte el comprobante del desembolso.");
-			const allocations = p.allocations || (payment.applications.length === 1 ? [{
+			const observation = confirmed ? String(p.observation || "").trim() : requiredText(p.observation);
+			requireCondition(confirmed || p.file, "Adjunte el comprobante del desembolso.");
+			const allocations = confirmed ? payment.applications.map((item) => ({
+				obligationId: item.obligationId,
+				amount: fromCents((item.amountCents ?? toCents(item.amount)) - (item.paidCents ?? toCents(item.paid || 0)) - (item.cancelledCents ?? toCents(item.cancelled || 0)))
+			})).filter((item) => item.amount > 0) : p.allocations || (payment.applications.length === 1 ? [{
 				obligationId: payment.applications[0].obligationId,
 				amount: p.amount
 			}] : null);
@@ -44842,7 +45716,7 @@ function applyPaymentAction(state, action) {
 			const totalCents = applied.reduce((sum, item) => sum + item.amountCents, 0);
 			const total = fromCents(totalCents);
 			if (p.amount !== void 0) requireCondition(toCents(money$3(p.amount, { positive: true })) === totalCents, "Las aplicaciones deben sumar el importe de este desembolso.");
-			const proof = addFinanceDocument(state, {
+			const proof = p.file ? addFinanceDocument(state, {
 				type: "comprobante-pago",
 				file: p.file,
 				expedienteIds: payment.expedienteIds,
@@ -44851,7 +45725,7 @@ function applyPaymentAction(state, action) {
 					amount: total,
 					allocations: applied
 				}
-			}, action);
+			}, action) : null;
 			applied.forEach((item) => {
 				const application = payment.applications.find((row) => row.obligationId === item.obligationId);
 				application.paidCents = (application.paidCents ?? toCents(application.paid)) + item.amountCents;
@@ -44863,7 +45737,7 @@ function applyPaymentAction(state, action) {
 				amountCents: totalCents,
 				allocations: applied,
 				date: p.date,
-				documentId: proof.documentId,
+				documentId: proof?.documentId,
 				observation,
 				actor,
 				at
@@ -44876,10 +45750,15 @@ function applyPaymentAction(state, action) {
 				...clone$1(disbursement),
 				action: "desembolso_confirmado"
 			});
+			if (payment.creditStatus === "reservada") setCreditApplicationStatus(payment, "aplicada", p.date);
 			payment.status = getPaymentBalances(payment).reserved === 0 ? "pagado" : "parcial";
 			break;
 		}
 		case "PAY_CANCEL_REMAINDER": {
+			if (p.fromFollowup) {
+				requireCondition(!hasGetPayId(payment), "La gestión ya tiene ID GetPay y no se puede cancelar desde ATLAS.");
+				if (p.expectedPendingCents !== void 0) requireCondition(p.expectedPendingCents === getPaymentBalances(payment).reservedCents, "El importe pendiente cambió. Vuelve a abrir la gestión antes de cancelar.");
+			}
 			const observation = requiredText(p.observation, "Motivo");
 			requireCondition(getPaymentBalances(payment).reserved > 0, "No queda reserva impaga para cancelar.");
 			if (revolvingPayment(payment) || payment.revolvingException) requireCondition(p.verifiedCancellation === true, "Confirme que el remanente no se desembolsará.");
@@ -44907,6 +45786,7 @@ function applyPaymentAction(state, action) {
 				item.cancelledCents = (item.amountCents ?? toCents(item.amount)) - (item.paidCents ?? toCents(item.paid));
 				item.cancelled = fromCents(item.cancelledCents);
 			});
+			if (payment.creditStatus === "reservada") setCreditApplicationStatus(payment, "liberada");
 			payment.status = "remanente_cancelado";
 			payment.events.push({
 				id: eventId,
@@ -45519,7 +46399,9 @@ function paymentDocuments(state, payment) {
 	for (const invoice of invoices) add(invoice.documentId, `Factura ${invoice.number}`, invoice.documentVersion);
 	for (const proforma of payment?.proformaReferences || []) add(proforma.documentId, `Proforma ${proforma.number}`, proforma.documentVersion);
 	for (const item of payment?.applications || []) obligation(item.obligationId);
+	for (const item of payment?.creditNoteApplications || []) add(item.documentId, `Nota de crédito ${item.number}`, item.documentVersion);
 	add(payment?.documentId, payment?.statementId ? "Estado de cuenta del corte" : "Soporte de la solicitud", payment?.statementVersion);
+	for (const id of payment?.supportDocumentIds || []) add(id, "Soporte de la solicitud");
 	add(payment?.getpay?.documentId, "Soporte Getpay");
 	for (const item of payment?.disbursements || []) add(item.documentId, "Comprobante de pago");
 	for (const item of payment?.supportRequests || []) add(item.response?.documentId, "Soporte recibido");
@@ -45538,7 +46420,11 @@ var emptyPaymentFilters = () => ({
 	supplierCode: "",
 	getpay: "",
 	company: "",
-	status: "todas"
+	status: "todas",
+	dueFrom: "",
+	dueTo: "",
+	dueScope: "",
+	dueOrder: ""
 });
 var proforma = (ob) => /^PROFORMA[-:]/i.test(ob.id) || ob.type === "proforma" || ob.kind === "proforma";
 var contains = (value, term) => norm$3(value).includes(norm$3(term));
@@ -45569,7 +46455,10 @@ function filterPaymentRows(state, filters = {}) {
 function paymentBoardRows(state, filters, mode, asOf, canGroup = true, correctingDocuments) {
 	const payments = mode === "documentos" ? [] : filterPaymentRows(state, filters).flatMap((row) => {
 		const payment = row.payment, balances = getPaymentBalances(payment);
-		if (mode === "vencimientos" && (!payment.dueDate || payment.dueDate > asOf || balances.reservedCents <= 0 || payment.getpay?.status === "cancelado")) return [];
+		const date = payment.dueDate;
+		const scope = filters.dueScope;
+		if (mode === "vencimientos" && (!date || !scope && date > asOf || balances.reservedCents <= 0 || payment.getpay?.status === "cancelado")) return [];
+		if (filters.dueFrom && (!date || date < filters.dueFrom) || filters.dueTo && (!date || date > filters.dueTo) || scope === "proximos" && (!date || date < asOf) || scope === "vencidos" && (!date || date >= asOf) || scope === "todos" && !date) return [];
 		return [{
 			...row,
 			id: payment.id,
@@ -45579,24 +46468,31 @@ function paymentBoardRows(state, filters, mode, asOf, canGroup = true, correctin
 			amount: mode === "vencimientos" ? balances.reserved : balances.amount
 		}];
 	});
-	if (!canGroup || !["todos", "documentos"].includes(mode) || filters.management || filters.getpay || !["todas", "por_pagar"].includes(filters.status || "todas")) return payments;
+	if (mode === "vencimientos" || filters.dueOrder) payments.sort((left, right) => {
+		const a = left.payment.dueDate, b = right.payment.dueDate;
+		if (!a || !b) return Number(!a) - Number(!b);
+		return (filters.dueOrder === "desc" ? -1 : 1) * a.localeCompare(b);
+	});
+	if (!canGroup || !["todos", "documentos"].includes(mode) || filters.management || filters.getpay || filters.dueFrom || filters.dueTo || filters.dueScope || !["todas", "por_pagar"].includes(filters.status || "todas")) return payments;
 	correctingDocuments ??= paymentDocumentsUnderCorrection(state);
-	const open = state.obligations.flatMap((document) => {
-		const available = getObligationBalances(state, document.id).available;
-		if (available <= 0 || revolvingPaymentProfile(state, document) || correctingDocuments.has(document.id)) return [];
-		const invoices = proforma(document) ? [] : [document.number || document.id], proformas = invoices.length ? [] : [document.number || document.id];
-		const expedienteIds = document.expedienteIds || [];
-		if (!contains(expedienteIds.join(" "), filters.expediente) || !contains(invoices.join(" "), filters.invoice) || !contains(proformas.join(" "), filters.proforma) || !matchesSupplierFilters(document.supplier, supplierFilterCode(state, document.supplier, document.company), filters.supplier, filters.supplierCode) || !matchesCompany(document.company, filters.company)) return [];
+	const open = paymentDocumentCatalog(state, { correctingDocuments }).flatMap(({ obligation, document, availableCents }) => {
+		const legacyOpen = availableCents > 0 && !correctingDocuments.has(document.id) && !revolvingPaymentProfile(state, obligation);
+		if (mode === "todos" && !legacyOpen) return [];
+		const invoices = proforma(obligation) ? [] : [document.number || document.id];
+		const proformas = invoices.length ? [] : [document.number || document.id];
+		const { expedienteIds = [], company, supplier, currency } = obligation;
+		if (!contains(expedienteIds.join(" "), filters.expediente) || !contains(invoices.join(" "), filters.invoice) || !contains(proformas.join(" "), filters.proforma) || !matchesSupplierFilters(supplier, supplierFilterCode(state, supplier, company), filters.supplier, filters.supplierCode) || !matchesCompany(company, filters.company)) return [];
 		return [{
 			id: document.id,
 			document,
 			invoices,
 			proformas,
 			expedienteIds,
-			company: document.company,
-			supplier: document.supplier,
-			currency: document.currency,
-			amount: available
+			company,
+			supplier,
+			currency,
+			amount: availableCents / 100,
+			...legacyOpen ? {} : { documentBoardOnly: true }
 		}];
 	});
 	return [...payments, ...open];
@@ -45607,7 +46503,18 @@ function independentPaymentOptions(state) {
 	return {
 		companies: companyDirectoryOptions(state),
 		suppliers: supplierDirectoryOptions(state),
-		currencies: currencyOptions(state)
+		currencies: currencyOptions(state),
+		supplierMasters: (state.supplierMasters || []).map(({ id, label, company, jdeCode, paymentTerm, active, fictitious, source }) => Object.fromEntries(Object.entries({
+			id,
+			label,
+			company,
+			jdeCode,
+			paymentTerm,
+			active,
+			fictitious,
+			...source?.kind && { source: { kind: source.kind } }
+		}).filter(([, value]) => value !== void 0))),
+		supplierPaymentConditions: (state.supplierPaymentConditions || []).map(paymentConditionSnapshot)
 	};
 }
 //#endregion
@@ -45694,7 +46601,8 @@ var singlePaymentCommands = new Set([
 	"PAY_CANCEL_REMAINDER",
 	"PAY_REQUEST_SUPPORT",
 	"PAY_RESPOND_SUPPORT",
-	"PAY_ACCEPT_SUPPORT"
+	"PAY_ACCEPT_SUPPORT",
+	"PAY_SET_FOLLOWUP_PAUSE"
 ]);
 var costeoFields = Object.keys(emptyCosteo());
 var accountingFields = Object.keys(emptyAccounting());
@@ -45714,9 +46622,11 @@ function reduceFinance(state, action) {
 			"PAY_CREATE"
 		].includes(action.type);
 		const canApplyAdvance = action.type === "PAY_LINK_INVOICE_AND_ADVANCE" && ["compras", "comprador"].includes(role);
+		const canRegisterCreditNote = action.type === "PAY_RECORD_CREDIT_NOTE" && role === "compras" && action.payload?.expedienteId;
 		const canEditPaymentProfile = action.role === "JefeCompras" && ["PAY_SAVE_SUPPLIER_PAYMENT_CONFIG", "PAY_SAVE_RECORDED_ACCOUNT"].includes(action.type) && !action.payload?.statementId;
 		const canReplyToAccounting = action.type === "ACCOUNT_RESPOND_FOLDER_RETURN" && role === "costeo";
-		requireCondition(/admin/.test(role) || role === area && action.type !== "ACCOUNT_RESPOND_FOLDER_RETURN" || canReplyToAccounting || canEditPaymentProfile || canApplyAdvance || isResponse && [
+		const canManageOriginPause = action.type === "PAY_SET_FOLLOWUP_PAUSE" && ["JefeCompras", "JefeImportaciones"].includes(action.role);
+		requireCondition(/admin/.test(role) || role === area && action.type !== "ACCOUNT_RESPOND_FOLDER_RETURN" || canReplyToAccounting || canEditPaymentProfile || canApplyAdvance || canRegisterCreditNote || canManageOriginPause || isResponse && [
 			"importaciones",
 			"compras",
 			"comprador"
@@ -45726,7 +46636,12 @@ function reduceFinance(state, action) {
 	const paymentId = action.payload?.paymentId;
 	const singlePayment = paymentId && singlePaymentCommands.has(action.type);
 	const addsPayment = action.type === "PAY_CREATE";
-	const next = singlePayment || addsPayment ? {
+	const appendsCreditNote = action.type === "PAY_RECORD_CREDIT_NOTE";
+	const editsStatementSupport = action.type === "PAY_REMOVE_STATEMENT_SUPPORT" || action.type === "PAY_IMPORT_STATEMENT" && action.payload?.supportOnly === true;
+	const next = editsStatementSupport ? {
+		...operationalState,
+		paymentStatements: (state.paymentStatements || []).map((statement) => statement.id === action.payload.statementId ? { ...statement } : statement)
+	} : appendsCreditNote ? { ...operationalState } : singlePayment || addsPayment ? {
 		...operationalState,
 		payments: addsPayment ? [...state.payments || []] : (state.payments || []).map((payment) => payment.id === paymentId ? clone$1(payment) : payment),
 		...addsPayment && { obligations: [...state.obligations || []] },
@@ -45745,7 +46660,7 @@ function reduceFinance(state, action) {
 	]) next[key] ||= [];
 	const historicalDefaults = action[REPLAY_LEGACY_COSTEO_SOURCES] === true;
 	next.expedientes = next.expedientes.map((exp) => {
-		if ((singlePayment || addsPayment) && hasFinanceDefaults(exp.costeo, costeoFields) && hasFinanceDefaults(exp.accounting, accountingFields)) return exp;
+		if ((singlePayment || addsPayment || appendsCreditNote || editsStatementSupport) && hasFinanceDefaults(exp.costeo, costeoFields) && hasFinanceDefaults(exp.accounting, accountingFields)) return exp;
 		return {
 			...exp,
 			costeo: {
@@ -46604,8 +47519,7 @@ function reduceImportaciones(state, action) {
 				reference,
 				bl: reference
 			};
-			if (shipment.packages !== "" && (!Number.isInteger(Number(shipment.packages)) || Number(shipment.packages) < 0)) throw new Error("Cantidad de bultos debe ser un entero no negativo.");
-			if (shipment.cbm !== "" && (!Number.isFinite(Number(shipment.cbm)) || Number(shipment.cbm) < 0)) throw new Error("CBM debe ser un número no negativo.");
+			validateShipmentMeasures(shipment);
 			if (agencyOiLock(exp) && number !== data.oiNumber) throw Error("El número de OI ya fue enviado a Agencia y queda asociado al expediente.");
 			const changed = number !== data.oiNumber;
 			const reason = changed && data.oiNumber ? required$2(p.reason, "Observación del cambio") : text$6(p.reason);
@@ -47229,6 +48143,7 @@ function reduceImportaciones(state, action) {
 			if (service.noAdditionalPayment) throw new Error("El documento está registrado sin pago adicional; no permite solicitar seguimiento de pago mientras esa opción esté marcada.");
 			const previous = next.payments.find((item) => item.id === service.paymentId);
 			const reactivating = serviceCorrectionPending(previous);
+			if (p.followup && reactivating) throw new Error("La factura cambió. Abre la reactivación del seguimiento.");
 			if (reactivating && (!canCorrectService(previous, action.role, stamp.actor) || p.reactivatePaymentId !== previous.id)) throw new Error("Abre la solicitud de nuevo con el usuario que originó el seguimiento.");
 			if (!reactivating && p.reactivatePaymentId) return state;
 			const revolving = revolvingPaymentRule(action)(next, service);
@@ -47249,16 +48164,18 @@ function reduceImportaciones(state, action) {
 			let n = 1011;
 			while (next.payments.some((item) => item.id === `PAG-${n}`)) n++;
 			const paymentId = reactivating ? previous.id : `PAG-${n}`;
-			next = reduceFinance(reactivating ? {
+			const creationState = reactivating ? {
 				...next,
 				payments: next.payments.filter((item) => item.id !== paymentId)
-			} : next, {
+			} : next;
+			const sourceKey = p.followup?.sourceKey || (reactivating ? previous.sourceKey : `service:${service.id}${previous ? ":" + previous.id : ""}`);
+			next = reduceFinance(creationState, {
 				...action,
 				type: "PAY_CREATE",
 				payload: {
 					id: paymentId,
 					source: "importaciones",
-					sourceKey: reactivating ? previous.sourceKey : `service:${service.id}${previous ? ":" + previous.id : ""}`,
+					sourceKey,
 					obligation,
 					allocations: [{
 						obligationId: service.id,
@@ -47267,7 +48184,14 @@ function reduceImportaciones(state, action) {
 					responsible: required$2(p.responsible, "Responsable de seguimiento"),
 					comments: p.comments,
 					file: p.file,
-					revolvingException: p.revolvingException
+					revolvingException: p.revolvingException,
+					...p.followup && {
+						standardServiceRequest: true,
+						dueDate: p.followup.dueDate,
+						getpayReference: p.followup.getpayReference,
+						files: p.followup.files,
+						creditNotes: p.followup.creditNotes
+					}
 				}
 			});
 			if (reactivating) next = {
@@ -108910,6 +109834,29 @@ var DATE_FIELDS = [
 		editable: false
 	}
 ];
+function syncExpedienteShipmentDates(expediente, dates) {
+	const imports = expediente.importaciones || {};
+	return {
+		...expediente,
+		followupDates: dates,
+		importaciones: {
+			...imports,
+			shipment: {
+				...imports.shipment,
+				etd: dates.etd,
+				embarked: dates.embarked,
+				eta: dates.eta,
+				arrivalDate: dates.eta,
+				nicaraguaArrival: dates.nicaraguaArrival,
+				fiscalArrival: dates.fiscalArrival
+			},
+			release: {
+				...imports.release,
+				date: dates.customsReleased
+			}
+		}
+	};
+}
 function validateV18Date(value, label = "Fecha") {
 	const result = String(value ?? "").trim();
 	if (!result) return "";
@@ -109562,29 +110509,6 @@ function normalizedRows(state, rows) {
 		};
 	});
 }
-function syncDates(exp, dates) {
-	const imp = exp.importaciones || {};
-	return {
-		...exp,
-		followupDates: dates,
-		importaciones: {
-			...imp,
-			shipment: {
-				...imp.shipment,
-				etd: dates.etd,
-				embarked: dates.embarked,
-				eta: dates.eta,
-				arrivalDate: dates.eta,
-				nicaraguaArrival: dates.nicaraguaArrival,
-				fiscalArrival: dates.fiscalArrival
-			},
-			release: {
-				...imp.release,
-				date: dates.customsReleased
-			}
-		}
-	};
-}
 /** Atomic multi-row commands: validation completes before any record is replaced. */
 function reduceV18(state, action) {
 	const p = action.payload || {};
@@ -109624,7 +110548,7 @@ function reduceV18(state, action) {
 			const changed = Object.fromEntries(Object.entries(dates).filter(([key, value]) => before[key] !== value));
 			if (!Object.keys(changed).length) continue;
 			validateShipmentDateOrder(dates, changed, exp.id);
-			changes.set(exp.id, syncDates(exp, dates));
+			changes.set(exp.id, syncExpedienteShipmentDates(exp, dates));
 			events.push(eventFor(action, exp.id, "FECHAS", changeText(before, changed, DATE_FIELDS), exp.importaciones?.oiNumber ? `OI ${exp.importaciones.oiNumber}` : exp.id));
 		}
 		if (!events.length) throw new Error("No hay cambios de fechas para guardar.");
@@ -109996,7 +110920,8 @@ function v18HistoryEvent(event, action, state) {
 }
 function enrichV18Opening(previous, next, action) {
 	if (action.type !== "COMPRA_CREATE_EXPEDIENTE" || previous.ui?.designVersion !== "v18") return next;
-	const exp = next.expedientes.find((item) => !previous.expedientes.some((before) => before.id === item.id)), p = action.payload || {};
+	const existingIds = new Set(previous.expedientes.map((item) => item.id));
+	const exp = next.expedientes.find((item) => !existingIds.has(item.id)), p = action.payload || {};
 	if (!exp) return next;
 	const master = getSupplierMaster(previous, exp.supplier, exp.company);
 	if ((previous.supplierMasters || []).some((row) => norm$2(row.label) === norm$2(exp.supplier) && norm$2(row.company) === norm$2(exp.company) && row.active === false) && !master) throw new Error("El proveedor está inactivo para esta compañía en el maestro de la demo.");
@@ -110551,7 +111476,7 @@ function applyV18Fixtures(state, initialCompras, initialImportaciones, emptyCost
 			}[row.article] || row.description;
 			row.supplierOrder ||= row.order === "OP-4502" ? "OC-9002" : "OC-9001";
 		}
-		return syncDates({
+		return syncExpedienteShipmentDates({
 			...exp,
 			compras,
 			importaciones: imp,
@@ -110978,7 +111903,7 @@ function canReadDocument(state, doc) {
 	if (isAdmin(state)) return true;
 	if (doc.type?.startsWith("transportista-")) return (state.transportRequests || []).some((request) => request.key === doc.versions.at(-1)?.metadata?.requestKey && canSeeRequest(state, request));
 	const role = roleOf(state);
-	if (doc.type === "estado-cuenta") return role === "Pagos" && Boolean(state.paymentStatements?.some((statement) => statement.documentId === doc.id) || state.paymentSupplierConfig?.some((account) => account.openingDocumentId === doc.id));
+	if (doc.type === "estado-cuenta") return role === "Pagos" && Boolean(state.paymentStatements?.some((statement) => statement.documentId === doc.id || statement.events?.some((event) => event.documentId === doc.id)) || state.paymentSupplierConfig?.some((account) => account.openingDocumentId === doc.id));
 	if (role === "Pagos" && state.revolvingCreditNotes?.some((note) => note.documentId === doc.id)) return true;
 	const scoped = doc.expedienteIds?.some((id) => canReadExpediente(state, state.expedientes.find((exp) => exp.id === id)));
 	if (role === "Contabilidad") return Boolean(scoped && (relevantDocument(state, role, doc) || canOpenAccountingFile(state, doc)));
@@ -110986,7 +111911,7 @@ function canReadDocument(state, doc) {
 	if (role === "Pagos" && scoped && state.expedientes.some((exp) => exp.compras?.invoices?.some((invoice) => invoice.documentId === doc.id))) return true;
 	if (role !== "Pagos" && scoped && relevantDocument(state, role, doc)) return true;
 	if (["Costeo", "Contabilidad"].includes(role) && !relevantDocument(state, role, doc)) return false;
-	return state.payments.filter((pay) => canReadPayment(state, pay)).some((pay) => pay.documentId === doc.id || pay.invoiceReferences?.some((item) => item.documentId === doc.id) || role === "Pagos" && pay.proformaReferences?.some((item) => item.documentId === doc.id) || pay.applications?.some((app) => state.obligations.some((ob) => ob.id === app.obligationId && ob.documentId === doc.id)) || pay.getpay?.documentId === doc.id || pay.disbursements?.some((item) => item.documentId === doc.id) || pay.supportRequests?.some((request) => request.response?.documentId === doc.id));
+	return state.payments.filter((pay) => canReadPayment(state, pay)).some((pay) => pay.documentId === doc.id || pay.supportDocumentIds?.includes(doc.id) || pay.creditNoteApplications?.some((item) => item.documentId === doc.id) || pay.invoiceReferences?.some((item) => item.documentId === doc.id) || role === "Pagos" && pay.proformaReferences?.some((item) => item.documentId === doc.id) || pay.applications?.some((app) => state.obligations.some((ob) => ob.id === app.obligationId && ob.documentId === doc.id)) || pay.getpay?.documentId === doc.id || pay.disbursements?.some((item) => item.documentId === doc.id) || pay.supportRequests?.some((request) => request.response?.documentId === doc.id));
 }
 function visibleSession(state) {
 	state = projectEarlyOpenings(state);
@@ -111326,6 +112251,8 @@ function assertRoleCommand(state, action) {
 	].includes(type)) allowed = role === "Importaciones";
 	if (type === "ACCOUNT_RESPOND_FOLDER_RETURN") allowed = role === "Costeo";
 	if (type === "PAY_CREATE") allowed ||= ["Compras", "Importaciones"].includes(role);
+	if (type === "PAY_RECORD_CREDIT_NOTE") allowed ||= role === "Compras" && Boolean(p.expedienteId);
+	if (type === "PAY_SET_FOLLOWUP_PAUSE") allowed = followupPauseOwner(state.payments.find((item) => item.id === p.paymentId))?.role === roleOf(effective);
 	if (type === "PAY_RESPOND_SUPPORT") {
 		const request = state.payments.find((pay) => pay.id === p.paymentId)?.supportRequests?.find((item) => item.id === p.requestId);
 		allowed = !!request && normalize$3(request.area) === normalize$3(role);
@@ -111498,6 +112425,7 @@ function reduceOperationalShipment(state, action) {
 	for (const row of p.rows) {
 		const exp = state.expedientes.find((item) => item.id === row.expedienteId);
 		if (!eligibleShipmentExpediente(state, exp) || shipmentGroup(state, exp)) throw Error("El número de embarque de este expediente no se puede editar desde la bandeja.");
+		if (row.expected !== void 0 && row.expected !== shipmentReference(exp)) throw Error(`${row.expedienteId}: otra persona modificó el documento de embarque. Tu captura sigue abierta.`);
 		const reference = text$1(row.reference);
 		if (reference && state.costingGroups?.some((group) => group.operationalShipment && group.agencyNotice && group.shipmentDocument === reference)) throw Error("El número pertenece a un embarque cuya composición quedó fija con el envío a Agencia.");
 		if (reference !== shipmentReference(exp)) changes.set(exp.id, reference);
@@ -113719,7 +114647,9 @@ var ensureFile = (file) => {
 	if (!(file?.blob instanceof Blob) && !Array.isArray(file?.rows)) throw new Error("Selecciona un archivo real antes de continuar.");
 	return file;
 };
-var uniqueInvoiceId = (state, expedienteId, number) => state.expedientes.some((exp) => exp.compras?.invoices?.some((invoice) => invoice.id === number)) ? `${expedienteId}:${number}` : number;
+function uniqueInvoiceId(state, expedienteId, number) {
+	return state[SCOPED_OPENING_INVOICE_IDS]?.has(number) || state.expedientes.some((exp) => exp.compras?.invoices?.some((invoice) => invoice.id === number)) ? expedienteId + ":" + number : number;
+}
 function invoiceDate(value) {
 	const date = clean$3(value);
 	if (date && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(`${date}T00:00:00Z`)) || (/* @__PURE__ */ new Date(`${date}T00:00:00Z`)).toISOString().slice(0, 10) !== date)) throw new Error("Completa una fecha documental válida en formato año-mes-día.");
@@ -114108,7 +115038,7 @@ function validateInvoiceFinancialEdit(state, exp, invoice, lines, currency, acti
 		paymentEdit
 	};
 }
-function record(state, exp, data, action, result, documentId) {
+function record(state, exp, data, action, result, documentId, details = {}) {
 	const event = {
 		id: action.id || `${action.type}-${exp.history?.length || 0}`,
 		at: action.at,
@@ -114117,7 +115047,8 @@ function record(state, exp, data, action, result, documentId) {
 		result,
 		area: action.type.startsWith("ADMIN_") ? "Administración" : "Compras",
 		tipo: action.type.startsWith("ADMIN_") ? "Asignación" : "Operación",
-		documentId
+		documentId,
+		...details
 	};
 	return {
 		...state,
@@ -114380,9 +115311,10 @@ function reduceCompras(state, action) {
 			company,
 			supplier
 		}, action);
-		const id = identity?.id || p.newExpedienteId || `EXP-${String(Math.max(47, ...state.expedientes.map((item) => Number(item.id.split("-")[1]) || 0)) + 1).padStart(4, "0")}`;
+		const id = identity?.id || p.newExpedienteId || state[SCOPED_LEGACY_OPENING_ID] || nextLegacyExpedienteId(state.expedientes.map((item) => item.id));
 		if (state.expedientes.some((item) => item.id === id)) throw new Error("El expediente ya existe; no se sobrescribió.");
-		const date = invoiceDate(p.documentDate ?? p.date), invoiceId = uniqueInvoiceId(state, id, reference), charges = normalizeInvoiceCharges(p.charges), total = invoiceFinancialTotal(lines, charges);
+		const date = invoiceDate(p.documentDate ?? p.date), charges = normalizeInvoiceCharges(p.charges), total = invoiceFinancialTotal(lines, charges);
+		const invoiceId = type === "factura" ? uniqueInvoiceId(state, id, reference) : null;
 		if (proformaDocumentOnly && p.proformaTotal !== void 0 && (!Number.isFinite(p.proformaTotal) || p.proformaTotal <= 0 || Math.round(p.proformaTotal * 100) / 100 !== p.proformaTotal)) throw new Error("Importe total de la proforma inválido.");
 		const compras = {
 			...initialCompras({ invoices: false }),
@@ -114691,7 +115623,7 @@ function reduceCompras(state, action) {
 	if (action.type === "COMPRA_COMPARE_EXPEDIENTE") {
 		const review = getExpedienteReviewState(state, exp);
 		if (!review.source) throw new Error("Carga una exportación JDE antes de comparar.");
-		if (!data.invoices.length) throw new Error("Agrega una factura antes de comparar.");
+		if (!review.reviews.length) throw Error("Agrega una factura con detalle de artículos antes de comparar.");
 		return record(state, exp, { compras: {
 			...data,
 			expedienteReview: {
@@ -114700,7 +115632,7 @@ function reduceCompras(state, action) {
 				at: action.at,
 				actor: action.actor
 			}
-		} }, action, `Comparación del expediente: ${data.invoices.length} factura(s), ${review.reviewed.lineCount} línea(s), JDE v${review.source.version}`);
+		} }, action, `Comparación del expediente: ${review.reviews.length} factura(s), ${review.reviewed.lineCount} línea(s), JDE v${review.source.version}`);
 	}
 	if (action.type === "COMPRA_SEND_EXPEDIENTE_TRANSLATION") {
 		const prepared = p.sharedMatches ? prepareSharedOrderReview(state, exp, p.sharedMatches, action) : null;
@@ -114778,7 +115710,9 @@ function reduceCompras(state, action) {
 			rows: finalArticleRows(review)
 		};
 		let detailOffset = 0;
-		const invoices = review.reviews.map(({ invoice, review: { rows } }) => {
+		const invoices = data.invoices.map((invoice) => {
+			if (invoice.requiresArticleDetail === false) return invoice;
+			const { review: { rows } } = review.reviews.find((item) => item.invoice.id === invoice.id);
 			const translatedLines = rows.map((row, index) => ({
 				...copy$1(invoice.lines[index]),
 				description: row.description,
@@ -114823,7 +115757,7 @@ function reduceCompras(state, action) {
 		if (!review.canDeliver) throw new Error(review.reason);
 		let applied = state;
 		const deliveries = data.invoices.map((invoice) => {
-			applied = applyInvoiceToOrders(applied, exp, invoice, review.source, {
+			if (invoice.requiresArticleDetail !== false) applied = applyInvoiceToOrders(applied, exp, invoice, review.source, {
 				company: exp.company,
 				supplier: exp.supplier,
 				orderRelations: orderRelationsFor(state, exp),
@@ -114995,13 +115929,20 @@ function reduceCompras(state, action) {
 			actor: action.actor,
 			at: action.at
 		};
+		const reference = [...new Set(data.invoices.map((invoice) => invoice.number).filter(Boolean))].join(" · ");
 		return record(state, exp, { compras: {
 			...data,
 			paymentDifference
-		} }, action, "Gestión de diferencia de pago: " + comment, documentId);
+		} }, action, "Gestión de diferencia de pago: " + comment, documentId, {
+			reference,
+			...documentVersion && { documentVersion }
+		});
 	}
 	if (action.type === "COMPRA_ADD_INVOICE") {
-		const number = required(p.number, "Número de factura"), lines = validateLines(p.lines);
+		const noDetail = p.requiresArticleDetail === false;
+		const number = required(p.number, "Número de factura");
+		if (noDetail && p.lines?.length) throw Error("La factura sin detalle de artículos debe guardar únicamente cargos.");
+		const lines = noDetail ? [] : validateLines(p.lines);
 		validateLineDocumentContext(lines, {
 			number,
 			company: exp.company,
@@ -115018,6 +115959,12 @@ function reduceCompras(state, action) {
 		}, action);
 		const date = invoiceDate(p.documentDate ?? p.date);
 		const charges = normalizeInvoiceCharges(p.charges), total = invoiceFinancialTotal(lines, charges);
+		if (noDetail && !(total > 0)) throw Error("Ingresa al menos un importe de flete, seguro u otros cargos.");
+		const detail = noDetail ? {
+			requiresArticleDetail: false,
+			translationRequired: false
+		} : {};
+		const incoterm = validateIncoterm(state, p.incoterm);
 		const invoice = {
 			...data.proformaDocumentOnly && data.proformaScope !== "expediente" ? {
 				proformaDocumentId: data.openingDocumentId,
@@ -115025,13 +115972,14 @@ function reduceCompras(state, action) {
 			} : {},
 			id: uniqueInvoiceId(state, exp.id, number),
 			number,
-			incoterm: validateIncoterm(state, p.incoterm),
+			incoterm,
 			date,
 			documentDate: date,
-			sourceOnly: state.ui?.dataProfile === "REAL_LOCAL",
+			sourceOnly: !noDetail && state.ui?.dataProfile === "REAL_LOCAL",
 			currency: data.currency || "USD",
 			lines,
 			total,
+			...detail,
 			...p.charges ? {
 				charges,
 				costeoChargeSource: true
@@ -115042,12 +115990,13 @@ function reduceCompras(state, action) {
 			status: "En proceso",
 			versions: [{
 				version: 1,
-				incoterm: validateIncoterm(state, p.incoterm),
+				incoterm,
 				date,
 				documentId: document.documentId,
 				documentVersion: document.version,
 				lines: copy$1(lines),
 				total,
+				...detail,
 				...p.charges ? { charges: copy$1(charges) } : {},
 				at: action.at
 			}]
@@ -115058,7 +116007,7 @@ function reduceCompras(state, action) {
 			...data,
 			invoices: [...data.invoices, invoice],
 			selectedInvoiceId: invoice.id,
-			comparison: null
+			...!noDetail && { comparison: null }
 		} }, action, `Factura ${number} incorporada sin reemplazar las anteriores${relationSummary}`, document.documentId);
 		if (data.proformaDocumentOnly || !p.advanceLink) return recorded;
 		const linked = reduceFinance(recorded, {
@@ -115102,6 +116051,7 @@ function reduceCompras(state, action) {
 			const invoice = getInvoice(exp, p.invoiceId);
 			if (p.expectedVersion !== (invoice.versions?.at(-1)?.version || 1)) throw new Error("La factura cambió. Ábrela de nuevo antes de guardar los cargos.");
 			const charges = normalizeInvoiceCharges(p.charges);
+			if (invoice.requiresArticleDetail === false && !Object.values(charges).some((value) => value > 0)) throw Error("Ingresa al menos un importe de flete, seguro u otros cargos.");
 			const sameCharges = [
 				"freight",
 				"insurance",
@@ -115128,7 +116078,9 @@ function reduceCompras(state, action) {
 				invoices: data.invoices.map((item) => item.id === invoice.id ? updated : item)
 			} }, action, `Cargos de ${invoice.number} actualizados: ${reason}`, invoice.documentId);
 		}
-		const invoice = getInvoice(exp, p.invoiceId), lines = validateLines(p.lines), reason = required(p.reason, "Observación del cambio");
+		const invoice = getInvoice(exp, p.invoiceId), noDetail = invoice.requiresArticleDetail === false;
+		if (noDetail && p.lines?.length) throw Error("La factura sin detalle de artículos debe guardar únicamente cargos.");
+		const lines = noDetail ? [] : validateLines(p.lines), reason = required(p.reason, "Observación del cambio");
 		if (p.orderSuggestion) {
 			const { rowIndex, choice, expectedVersion, source, article, quantity } = p.orderSuggestion;
 			const line = invoice.lines[rowIndex];
@@ -115144,6 +116096,7 @@ function reduceCompras(state, action) {
 			supplier: exp.supplier
 		});
 		const charges = p.charges ? normalizeInvoiceCharges(p.charges) : invoice.charges || {};
+		if (noDetail && !Object.values(charges).some((value) => value > 0)) throw Error("Ingresa al menos un importe de flete, seguro u otros cargos.");
 		let { next, paymentEdit } = validateInvoiceFinancialEdit(state, exp, invoice, lines, p.currency, action, charges);
 		let documentId = invoice.documentId, documentVersion = invoice.documentVersion || state.documents.find((item) => item.id === invoice.documentId)?.versions.at(-1)?.version || null;
 		if (p.file) {
@@ -115175,10 +116128,15 @@ function reduceCompras(state, action) {
 				costeoChargeSource: true
 			} : {}
 		});
+		if (noDetail) Object.assign(updated, {
+			sourceOnly: false,
+			translationRequired: false,
+			status: invoice.status
+		});
 		return record(applyInvoicePaymentEdit(next, paymentEdit, updated, action), exp, { compras: {
 			...data,
 			invoices: data.invoices.map((item) => item.id === invoice.id ? updated : item),
-			comparison: null
+			...!noDetail && { comparison: null }
 		} }, action, `Datos de ${invoice.number} actualizados: ${reason}`, documentId);
 	}
 	if (action.type === "COMPRA_SAVE_DESCRIPTION") {
@@ -116670,11 +117628,11 @@ function initializeCosteoFollowup(source, legacyVat = true, legacySources = fals
 	const { articleMaster, ...operationalState } = legacySources ? source : costeoStateFromSources(source, affectedCases);
 	const state = costingOnly ? {
 		...operationalState,
-		expedientes: operationalState.expedientes.map((exp) => ({
+		expedientes: operationalState.expedientes.map((exp) => !affectedCases || affectedCases.has(exp.id) ? {
 			...exp,
 			costeo: clone$1(exp.costeo)
-		})),
-		costingGroups: clone$1(operationalState.costingGroups),
+		} : exp),
+		costingGroups: operationalState.costingGroups?.map((group) => !affectedCases || group.expedienteIds.some((id) => affectedCases.has(id)) ? clone$1(group) : group),
 		costeoConfig: clone$1(operationalState.costeoConfig),
 		mirrorRules: clone$1(operationalState.mirrorRules)
 	} : clone$1(operationalState);
@@ -116982,6 +117940,13 @@ function casesAffectedBySupportEdit(previous, next, { type, payload }) {
 	for (const group of next.costingGroups || []) if (group.expedienteIds.some((id) => members.has(id))) for (const id of group.expedienteIds) affected.add(id);
 	return affected;
 }
+function costeoDeliveryCases(state, action) {
+	if (action.type !== "IMPORT_DELIVER_COSTEO" || action.costeoDeliveryScope !== 1) return void 0;
+	if (!action.payload?.expedienteId || state.expedientes.some((exp) => !exp.costeo?.followup)) return void 0;
+	const affected = new Set([action.payload.expedienteId]);
+	for (const id of affected) for (const group of state.costingGroups || []) if (group.expedienteIds.includes(id)) for (const member of group.expedienteIds) affected.add(member);
+	return affected;
+}
 var scopedCosteoSourceActions = new Set([
 	"IMPORT_SAVE_GENERAL",
 	"IMPORT_SAVE_SERVICE",
@@ -117011,12 +117976,13 @@ function syncCosteoImportPackage(previous, next, action, shipmentDeliveries) {
 	const legacySources = action[REPLAY_LEGACY_COSTEO_SOURCES] === true;
 	const previousCostSources = action[REPLAY_PREVIOUS_COST_SOURCES] === true;
 	const registered = usesRegisteredCostSources(next) && !previousCostSources;
+	if (action.type === "IMPORT_SAVE_GENERAL" && action.generalDetailsScope === 2 && action.generalFiscalCases?.includes(action.payload?.expedienteId)) return initializeCosteoFollowup(next, legacyVat, legacySources, legacyDai, true, previousCostSources, new Set(action.generalFiscalCases));
 	const affectedSources = costeoSourceScope(previous, next, action);
-	if ([
+	if (action.generalDetailsScope !== 1 && [
 		"IMPORT_SAVE_GENERAL",
 		"IMPORT_ADD_SHIPMENT_MEMBER",
 		"IMPORT_EDIT_SHIPMENT_NUMBERS"
-	].includes(action.type) && next.costingGroups?.some((group) => group.fromImportaciones || group.shipmentMembershipPending)) return initializeCosteoFollowup(next, legacyVat, legacySources, legacyDai, false, previousCostSources, affectedSources);
+	].includes(action.type) && next.costingGroups?.some((group) => group.fromImportaciones || group.shipmentMembershipPending)) return initializeCosteoFollowup(next, legacyVat, legacySources, legacyDai, Boolean(affectedSources), previousCostSources, affectedSources);
 	const commercialSources = (exp) => [purchaseCharges(exp, registered), registered && exp ? purchaseFobForCosteo(exp) : null];
 	const purchaseUpdate = [
 		"COMPRA_UPDATE_INVOICE",
@@ -117048,7 +118014,7 @@ function syncCosteoImportPackage(previous, next, action, shipmentDeliveries) {
 		return refreshed;
 	}
 	if (action.type !== "IMPORT_DELIVER_COSTEO") return next;
-	if (registered) return initializeCosteoFollowup(next, legacyVat, legacySources, legacyDai, true, false);
+	if (registered) return initializeCosteoFollowup(next, legacyVat, legacySources, legacyDai, true, false, costeoDeliveryCases(next, action));
 	if (shipmentDeliveries) return shipmentDeliveries.reduce((state, delivery) => syncCosteoImportPackage(previous, state, delivery), next);
 	const id = action.payload?.expedienteId;
 	const sourceExp = next.expedientes.find((exp) => exp.id === id);
@@ -120329,6 +121295,12 @@ function sessionReducer(state, action) {
 		};
 	}
 	if (action.type === "UI_SET" || state.processedActions?.includes(action.id)) return reduceSession(state, action);
+	if (["IMPORT_EDIT_FOLLOWUP_ROWS", "IMPORT_EDIT_SHIPMENT_NUMBERS"].includes(action.type)) for (const row of action.payload?.dates || []) {
+		if (!row.expected) continue;
+		const exp = state.expedientes.find((item) => item.id === row.expedienteId);
+		const dates = exp && getFollowupDates(exp);
+		if (!dates || Object.keys(row.values).some((key) => dates[key] !== row.expected[key])) throw Error(`${row.expedienteId}: otra persona modificó las mismas fechas. Tu captura sigue abierta.`);
+	}
 	if (action.type === "IMPORT_EDIT_FOLLOWUP_ROWS") {
 		assertRoleCommand(state, action);
 		const { rows, shipments = [], dates = [] } = action.payload;
@@ -120420,7 +121392,7 @@ var uiFields = [
 	"selectedExpedienteId",
 	"warehouseExpedienteId"
 ];
-function base64$1(bytes) {
+function base64(bytes) {
 	let result = "";
 	for (let start = 0; start < bytes.length; start += 32768) result += String.fromCharCode(...bytes.subarray(start, start + 32768));
 	return btoa(result);
@@ -120430,7 +121402,7 @@ async function encodeStoredValue(value, storeAttachment) {
 		if (storeAttachment) return storeAttachment(value);
 		return {
 			[marker$1]: true,
-			data: base64$1(new Uint8Array(await value.arrayBuffer())),
+			data: base64(new Uint8Array(await value.arrayBuffer())),
 			type: value.type,
 			...value instanceof File ? {
 				name: value.name,
@@ -120571,6 +121543,14 @@ async function prepareEntry(action, ui, storeAttachment, after, before) {
 		action: await encodeStoredValue(currentAction, storeAttachment),
 		context
 	};
+	if (action.type === "PAY_IMPORT_STATEMENT" && action.payload.supportOnly === true && action.payload.statementId && after) {
+		const saved = after.paymentStatements.find((item) => item.id === action.payload.statementId && item.period === action.payload.period)?.events.findLast((event) => event.id === action.id && event.action === "soporte_estado_cuenta_actualizado");
+		if (!saved) throw Error("No se pudo verificar la nueva versión del adjunto del corte.");
+		entry.statementSupport = {
+			documentId: saved.documentId,
+			version: saved.version
+		};
+	}
 	if (action.type === "EXPEDIENTE_UPDATE_DATES" && ["Importaciones", "JefeImportaciones"].includes(action.role)) entry.followupDatePolicy = 1;
 	if (action.type === "PAY_RETURN_SERVICE") entry.serviceReturnNotice = true;
 	if (action.type === "IMPORT18_COMPARE" && action.payload.reviewContext && after) {
@@ -120709,9 +121689,51 @@ function restoreJournalUI(initial, state, { pendingReplay = false } = {}) {
 	};
 }
 //#endregion
+//#region scripts/atlas-supabase/web/paymentReaderCompatibility.mjs
+var replacementActions = new Set([
+	"PAY_RECORD_CREDIT_NOTE",
+	"PAY_REMOVE_STATEMENT_SUPPORT",
+	"PAY_SET_FOLLOWUP_PAUSE"
+]);
+function needsPaymentReaderReplacement({ type, payload = {} }) {
+	if (replacementActions.has(type)) return true;
+	if (type === "PAY_IMPORT_STATEMENT") return payload.supportOnly === true && Boolean(payload.statementId);
+	if (type === "PAY_CANCEL_REMAINDER") return payload.fromFollowup === true && Number.isSafeInteger(payload.expectedPendingCents);
+	if (type === "PAY_RECORD_DISBURSEMENT") return payload.confirmedInFollowup === true;
+	if (type === "PAY_CREATE_STATEMENT_REQUEST") return Array.isArray(payload.documentSelections);
+	if (type === "PAY_CREATE_REVOLVING_REPLENISHMENT") return Boolean(payload.followup) || Array.isArray(payload.files);
+	if (type === "IMPORT_REQUEST_SERVICE_PAYMENT") return Boolean(payload.followup);
+	if (type !== "PAY_CREATE") return false;
+	return payload.source === "documentos" || payload.purchaseSelections !== void 0 || payload.purchaseAdvanceForm === true || payload.standardServiceRequest === true || payload.independentRequest === true;
+}
+async function packPaymentReaderState(state, storeFile) {
+	const files = /* @__PURE__ */ new Map();
+	const visited = /* @__PURE__ */ new WeakSet();
+	function collect(value) {
+		if (!value || typeof value !== "object" || visited.has(value)) return;
+		visited.add(value);
+		if (value instanceof Blob) {
+			files.set(value, storeFile(value));
+			return;
+		}
+		for (const item of Object.values(value)) collect(item);
+	}
+	if (storeFile) collect(state);
+	const references = new Map(await Promise.all([...files].map(async ([file, stored]) => [file, await stored])));
+	const json = JSON.stringify(state, function(key, item) {
+		return references.has(this[key]) ? references.get(this[key]) : item;
+	});
+	const stream = new Blob([json]).stream().pipeThrough(new CompressionStream("gzip"));
+	const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+	if (typeof bytes.toBase64 === "function") return bytes.toBase64();
+	let text = "";
+	for (let offset = 0; offset < bytes.length; offset += 16384) text += String.fromCharCode(...bytes.subarray(offset, offset + 16384));
+	return btoa(text);
+}
+//#endregion
 //#region src/adapters/web/startupRead.js
-var webCheckpointContract = "5e0c3f9b1b4c85b6311eed23366d0cb8d35b0a0ed7ad2c1e980a05d4832314d6";
-var webReaderContract = "operativas-2";
+var webCheckpointContract = "27395018aeb56fec3b5a3976badda7bdc212c5f9230ac7b52e6161fff369a9f9";
+var webReaderContract = "operativas-3";
 var startupRequest;
 function stateReadPath(simple, contract, after, reader = "") {
 	const params = new URLSearchParams();
@@ -120729,7 +121751,7 @@ function takeSharedWebRead(url, fetchImpl) {
 }
 //#endregion
 //#region src/adapters/web/purchaseScreenProjection.js
-var select$1 = (value, keys) => Object.fromEntries(keys.filter((key) => value?.[key] !== void 0).map((key) => [key, value[key]]));
+var select$2 = (value, keys) => Object.fromEntries(keys.filter((key) => value?.[key] !== void 0).map((key) => [key, value[key]]));
 function projectPurchaseScreen(state, exp) {
 	const compras = exp.compras || {};
 	const invoices = compras.invoices || [];
@@ -120760,13 +121782,13 @@ function projectPurchaseScreen(state, exp) {
 	const difference = invoices.length ? purchasePaymentDifference(state, exp) : null;
 	return {
 		expediente: {
-			...select$1(exp, [
+			...select$2(exp, [
 				"dataProfile",
 				"supplierMaster",
 				"lifecycle"
 			]),
 			compras: {
-				...select$1(compras, [
+				...select$2(compras, [
 					"openingType",
 					"openingDate",
 					"openedAt",
@@ -120779,7 +121801,7 @@ function projectPurchaseScreen(state, exp) {
 					"paymentDifference",
 					"returnPending"
 				]),
-				orders: (compras.orders || []).map((order) => select$1(order, [
+				orders: (compras.orders || []).map((order) => select$2(order, [
 					"number",
 					"orderType",
 					"documentId",
@@ -120788,7 +121810,7 @@ function projectPurchaseScreen(state, exp) {
 					"date"
 				])),
 				invoices: invoices.map((invoice) => ({
-					...select$1(invoice, [
+					...select$2(invoice, [
 						"id",
 						"number",
 						"documentId",
@@ -120805,7 +121827,7 @@ function projectPurchaseScreen(state, exp) {
 						"status",
 						"translationRequired"
 					]),
-					lines: (invoice.lines || []).map((line) => select$1(line, [
+					lines: (invoice.lines || []).map((line) => select$2(line, [
 						"order",
 						"orderType",
 						"quantity",
@@ -120814,7 +121836,7 @@ function projectPurchaseScreen(state, exp) {
 					])),
 					orderedReferences: invoicePaymentReference(exp, invoice).oc
 				})),
-				deliveries: (compras.deliveries || []).map((item) => select$1(item, [
+				deliveries: (compras.deliveries || []).map((item) => select$2(item, [
 					"id",
 					"at",
 					"documentId",
@@ -120822,27 +121844,27 @@ function projectPurchaseScreen(state, exp) {
 				]))
 			},
 			importaciones: {
-				...select$1(exp.importaciones, [
+				...select$2(exp.importaciones, [
 					"oiNumber",
 					"returned",
 					"release",
 					"awaitingComprasTranslation",
 					"generalUpdated"
 				]),
-				agency: select$1(exp.importaciones?.agency, [
+				agency: select$2(exp.importaciones?.agency, [
 					"saved",
 					"active",
 					"sent"
 				])
 			},
 			...exp.warehouse && { warehouse: {
-				...select$1(exp.warehouse, [
+				...select$2(exp.warehouse, [
 					"destination",
 					"arrival",
 					"status",
 					"calculationEdited"
 				]),
-				source: select$1(exp.warehouse.source, ["kind"]),
+				source: select$2(exp.warehouse.source, ["kind"]),
 				projectedAdvance: exp.warehouse.source?.kind === "AIRTABLE_SNAPSHOT" && !exp.warehouse.calculationEdited ? exp.warehouse.advance : warehouseCalculations(exp.warehouse).advance
 			} }
 		},
@@ -120851,8 +121873,8 @@ function projectPurchaseScreen(state, exp) {
 		visibleObligationBalances: Object.fromEntries(obligations.map((item) => [item.id, getObligationBalances(state, item.id)])),
 		advanceLinks: (state.advanceLinks || []).filter((item) => documentRelated.has(item.sourceObligationId) || documentRelated.has(item.targetObligationId)),
 		reservations: (state.reservations || []).filter((item) => documentRelated.has(item.obligationId) || item.expedienteIds?.includes(exp.id)),
-		catalogs: select$1(state.catalogs, ["buyers", "importers"]),
-		ui: select$1(state.ui, [
+		catalogs: select$2(state.catalogs, ["buyers", "importers"]),
+		ui: select$2(state.ui, [
 			"dataProfile",
 			"scenarioDate",
 			"dataAsOf",
@@ -120864,6 +121886,20 @@ function projectPurchaseScreen(state, exp) {
 		supplierPaymentConditions: condition ? (state.supplierPaymentConditions || []).filter((item) => item.supplierKey === condition.supplierKey) : [],
 		revolvingAccountSummaries: accounts,
 		facts: {
+			paymentNoteScope: {
+				accounts: [...new Set(scopes.filter((scope) => scope.currency).map((scope) => paymentAccountKey(state, scope)))],
+				buyers: [...new Set([exp.buyer, ...authorizedBuyers(exp.supplier, state, exp.company)].filter(Boolean))],
+				serviceAccounts: [...new Set((exp.importaciones?.services || []).filter((service) => service.currency && !service.noAdditionalPayment).map((service) => paymentAccountKey(state, service)))],
+				importers: [exp.importer, exp.openedBy].filter(Boolean).map((name) => name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim()),
+				demoImport: state.ui?.dataProfile !== "REAL_LOCAL" && canReadExpediente({
+					...state,
+					ui: {
+						...state.ui,
+						role: "Importaciones",
+						actor: "Usuario Importaciones"
+					}
+				}, exp)
+			},
 			paymentCondition: condition,
 			difference: difference || null,
 			orderDifference: review ? compareAdvanceOrders(orders, review) : null,
@@ -120882,7 +121918,7 @@ function projectPurchaseInvoiceCapture(state, exp, listing, purchase, documents)
 	const compras = exp.compras || {}, projected = purchase.expediente;
 	const invoices = (compras.invoices || []).map((invoice, index) => ({
 		...projected.compras.invoices[index],
-		...select$1(invoice, ["incoterm", "documentType"]),
+		...select$2(invoice, ["incoterm", "documentType"]),
 		lines: invoice.lines || []
 	}));
 	const documentIds = new Set([
@@ -120896,7 +121932,7 @@ function projectPurchaseInvoiceCapture(state, exp, listing, purchase, documents)
 			...projected,
 			compras: {
 				...projected.compras,
-				...select$1(compras, ["selectedInvoiceId", "lineAttributes"]),
+				...select$2(compras, ["selectedInvoiceId", "lineAttributes"]),
 				invoices,
 				jde: { versions: [] }
 			},
@@ -120905,7 +121941,7 @@ function projectPurchaseInvoiceCapture(state, exp, listing, purchase, documents)
 				...projected.importaciones,
 				agency: {
 					...projected.importaciones.agency,
-					notices: (exp.importaciones?.agency?.notices || []).map((notice) => select$1(notice, ["agencyInvoiceIds"]))
+					notices: (exp.importaciones?.agency?.notices || []).map((notice) => select$2(notice, ["agencyInvoiceIds"]))
 				}
 			}
 		},
@@ -120918,7 +121954,7 @@ function projectPurchaseInvoiceCapture(state, exp, listing, purchase, documents)
 		visibleObligationBalances: purchase.visibleObligationBalances,
 		catalogs: {
 			...purchase.catalogs,
-			...select$1(state.catalogs, ["companies", "currencies"])
+			...select$2(state.catalogs, ["companies", "currencies"])
 		},
 		supplierMasters: purchase.supplierMasters,
 		providerBuyers: purchase.providerBuyers,
@@ -120952,13 +121988,13 @@ function projectPurchaseReview(state, exp, capture, listings, documentLookup, ca
 	];
 	const invoices = capture.expediente.compras.invoices.map((invoice, index) => ({
 		...invoice,
-		versions: (compras.invoices[index].versions || []).map((version) => select$1(version, [
+		versions: (compras.invoices[index].versions || []).map((version) => select$2(version, [
 			"version",
 			"at",
 			"documentId",
 			"documentVersion"
 		])),
-		translations: (compras.invoices[index].translations || []).map((version) => select$1(version, [
+		translations: (compras.invoices[index].translations || []).map((version) => select$2(version, [
 			"version",
 			"documentId",
 			"invoiceVersion",
@@ -120987,19 +122023,19 @@ function projectPurchaseReview(state, exp, capture, listings, documentLookup, ca
 			compras: {
 				...capture.expediente.compras,
 				invoices,
-				...select$1(compras, [
+				...select$2(compras, [
 					"reviewIdentityContext",
 					"deliveries",
 					"orderRelations",
 					"comparison"
 				]),
-				expedienteReview: select$1(compras.expedienteReview, [
+				expedienteReview: select$2(compras.expedienteReview, [
 					"fingerprint",
 					"at",
 					"actor"
 				]),
 				expedienteTranslations: (compras.expedienteTranslations || []).map((version) => ({
-					...select$1(version, [
+					...select$2(version, [
 						"version",
 						"documentId",
 						"reviewPolicy",
@@ -121009,11 +122045,11 @@ function projectPurchaseReview(state, exp, capture, listings, documentLookup, ca
 						"at",
 						"actor"
 					]),
-					manifest: { invoices: (version.manifest?.invoices || []).map((invoice) => select$1(invoice, ["number", "version"])) }
+					manifest: { invoices: (version.manifest?.invoices || []).map((invoice) => select$2(invoice, ["number", "version"])) }
 				})),
 				jde: {
-					...select$1(compras.jde, ["documentId"]),
-					versions: jdeVersions.map((version, index) => index === jdeVersions.length - 1 ? version : select$1(version, [
+					...select$2(compras.jde, ["documentId"]),
+					versions: jdeVersions.map((version, index) => index === jdeVersions.length - 1 ? version : select$2(version, [
 						"version",
 						"documentId",
 						"at",
@@ -121029,8 +122065,8 @@ function projectPurchaseReview(state, exp, capture, listings, documentLookup, ca
 		comprasOrderRelations: (state.comprasOrderRelations || []).filter(matchesSupplier),
 		comprasOrderSources: projectOrderSourceBalances(state, focusedSources, [exp]),
 		comprasOrderApplications: applications.map((value) => ({
-			...select$1(value, balanceFields),
-			...value.expedienteId === exp.id ? select$1(value, [
+			...select$2(value, balanceFields),
+			...value.expedienteId === exp.id ? select$2(value, [
 				"id",
 				"expedienteId",
 				"invoiceId"
@@ -121128,6 +122164,25 @@ function paymentProjectionBalances(state) {
 		}, id)];
 	}));
 }
+var groupedPaymentKey = ({ company, supplier, currency }) => JSON.stringify([
+	company,
+	supplier,
+	currency
+]);
+function orderedGroupedPaymentCapture(options, groups) {
+	const ordered = [...groups].sort((left, right) => right.count - left.count || left.first - right.first);
+	return {
+		options,
+		groups: ordered.map(({ selection, rows }) => ({
+			selection,
+			rows
+		})),
+		groupCounts: Object.fromEntries(ordered.map(({ selection, count, first }) => [groupedPaymentKey(selection), {
+			count,
+			first
+		}]))
+	};
+}
 function groupedPaymentCapture(state, correctingDocuments) {
 	const groups = /* @__PURE__ */ new Map();
 	const currencies = new Map(currencyOptions(state).map((option) => [option.value, option]));
@@ -121146,10 +122201,11 @@ function groupedPaymentCapture(state, correctingDocuments) {
 			supplier,
 			currency
 		};
-		const key = JSON.stringify(selection);
+		const key = groupedPaymentKey(selection);
 		if (!groups.has(key)) groups.set(key, {
 			selection,
 			count: 0,
+			first: groups.size,
 			rows: []
 		});
 		const group = groups.get(key);
@@ -121165,15 +122221,9 @@ function groupedPaymentCapture(state, correctingDocuments) {
 			available
 		});
 	}
-	return {
-		options,
-		groups: [...groups.values()].sort((a, b) => b.count - a.count).map(({ selection, rows }) => ({
-			selection,
-			rows
-		}))
-	};
+	return orderedGroupedPaymentCapture(options, groups.values());
 }
-function projectPaymentManagement(state) {
+function projectPaymentManagement(state, documentLookup) {
 	const payments = state.payments || [], obligations = state.obligations || [];
 	const source = {
 		...state,
@@ -121188,16 +122238,28 @@ function projectPaymentManagement(state) {
 		if (!supplierCodes.has(key)) supplierCodes.set(key, supplierFilterCode(source, supplier, company));
 		return supplierCodes.get(key);
 	}
-	const directory = [...payments, ...obligations];
+	const filtersEmpty = emptyPaymentFilters();
+	const documentRows = paymentBoardRows(source, filtersEmpty, "documentos", "", true, correctingDocuments);
+	const directory = [
+		...payments,
+		...obligations,
+		...documentRows
+	];
 	return {
 		filters: {
-			companies: paymentCompanyOptions(source),
+			companies: [...new Set([...paymentCompanyOptions(source), ...documentRows.map((row) => row.company)])].sort(),
 			supplierNames: [...new Set(directory.map((row) => row.supplier).filter(Boolean))].sort(),
 			supplierCodes: [...new Set(directory.map(codeFor).filter(Boolean))].sort()
 		},
-		rows: paymentBoardRows(source, emptyPaymentFilters(), "todos", "", true, correctingDocuments).map((row) => {
-			const { id, company, supplier, currency, amount, expedienteIds, invoices, proformas, payment, document } = row;
+		rows: [...paymentBoardRows(source, filtersEmpty, "gestiones", "", true, correctingDocuments), ...documentRows].map((row) => {
+			const { id, company, supplier, currency, amount, expedienteIds, invoices, proformas, payment, document, documentBoardOnly } = row;
 			const code = codeFor(row);
+			const sourceDocument = document?.documentId && documentLookup?.get(document.documentId);
+			const version = sourceDocument?.versions?.find((item) => item.version === document.documentVersion);
+			const original = version?.stored && {
+				...sourceDocument,
+				versions: [version]
+			};
 			return {
 				id,
 				company,
@@ -121221,10 +122283,16 @@ function projectPaymentManagement(state) {
 					pending: followupPending(payment),
 					registration: getpayRegistration(payment.getpay?.reference),
 					pendingAmount: getPaymentBalances(payment).reserved
-				} : { document: {
-					id,
-					number: document.number
-				} },
+				} : {
+					document: {
+						...document,
+						...original && {
+							hasSupport: true,
+							original
+						}
+					},
+					...documentBoardOnly && { documentBoardOnly }
+				},
 				search: Object.fromEntries(Object.entries({
 					management: payment?.id,
 					expediente: expedienteIds.join(" "),
@@ -121237,6 +122305,24 @@ function projectPaymentManagement(state) {
 				}).map(([key, value]) => [key, supplierFilterText(value)]))
 			};
 		}),
+		creditNotes: creditNoteRows(state).map((note) => {
+			const document = documentLookup?.get(note.documentId);
+			const version = document?.versions?.find((item) => item.version === note.documentVersion);
+			const original = version?.stored && {
+				...document,
+				versions: [version]
+			};
+			return {
+				...note,
+				creditAccount: paymentAccountKey(state, note),
+				code: codeFor(note),
+				search: {
+					supplier: supplierFilterText(note.supplier),
+					code: supplierFilterText(codeFor(note))
+				},
+				...original && { original }
+			};
+		}),
 		hasHistory: hasObservedPaymentRows(state),
 		independentCapture: independentPaymentOptions(state),
 		groupedCapture: groupedPaymentCapture(source, correctingDocuments)
@@ -121244,7 +122330,7 @@ function projectPaymentManagement(state) {
 }
 //#endregion
 //#region src/adapters/web/transportScreenProjection.js
-var pick$5 = (record, keys) => Object.fromEntries(keys.filter((key) => Object.hasOwn(record || {}, key)).map((key) => [key, record[key]]));
+var pick$6 = (record, keys) => Object.fromEntries(keys.filter((key) => Object.hasOwn(record || {}, key)).map((key) => [key, record[key]]));
 var actorName = (value) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 var companyFields = [
 	"id",
@@ -121327,7 +122413,7 @@ var requestFields = [
 function transportListRow(state, request) {
 	const scope = shipmentScope(state, request.link);
 	return {
-		...pick$5(request, [
+		...pick$6(request, [
 			"key",
 			"code",
 			"actor",
@@ -121354,7 +122440,7 @@ function transportCase(state, exp) {
 		}
 	};
 	return {
-		...pick$5(exp, [
+		...pick$6(exp, [
 			"id",
 			"recordId",
 			"supplier",
@@ -121363,8 +122449,8 @@ function transportCase(state, exp) {
 			"stage",
 			"importer"
 		]),
-		importaciones: pick$5(exp.importaciones, ["importer"]),
-		compras: pick$5(exp.compras, ["openingType"]),
+		importaciones: pick$6(exp.importaciones, ["importer"]),
+		compras: pick$6(exp.compras, ["openingType"]),
 		access: {
 			buyers: [exp.buyer, ...authorizedBuyers(exp.supplier, state, exp.company)].filter(Boolean),
 			importActors: [exp.importer, exp.openedBy].map(actorName).filter(Boolean),
@@ -121381,7 +122467,7 @@ function transportCase(state, exp) {
 }
 function requestScreens(request, invoices, documentLookup) {
 	const thinMail = request.mail.map((mail, index) => ({
-		...pick$5(mail, [
+		...pick$6(mail, [
 			"type",
 			"carrierId",
 			"carrier",
@@ -121395,13 +122481,13 @@ function requestScreens(request, invoices, documentLookup) {
 	const summaryMail = thinMail.map((mail, index) => index === lastInvitation ? request.mail[index] : mail);
 	const winner = chosenOffer(request);
 	const thinOffers = request.offers.map((offer) => offer === winner ? offer : { id: offer.id });
-	const common = pick$5(request, requestFields);
+	const common = pick$6(request, requestFields);
 	const documentsFor = (ids) => [...new Set(ids.filter(Boolean))].flatMap((id) => documentLookup.has(id) ? [documentLookup.get(id)] : []);
 	return {
 		resumen: {
 			request: {
 				...common,
-				details: request.details && pick$5(request.details, overviewFields),
+				details: request.details && pick$6(request.details, overviewFields),
 				invoices: request.invoices,
 				...request.details ? {} : { documentId: request.documentId },
 				offers: thinOffers,
@@ -121423,7 +122509,7 @@ function requestScreens(request, invoices, documentLookup) {
 		ofertas: {
 			request: {
 				...common,
-				details: request.details && pick$5(request.details, ["company", "importer"]),
+				details: request.details && pick$6(request.details, ["company", "importer"]),
 				offers: request.offers,
 				mail: thinMail
 			},
@@ -121432,7 +122518,7 @@ function requestScreens(request, invoices, documentLookup) {
 		actividad: {
 			request: {
 				...common,
-				details: request.details && pick$5(request.details, ["company", "importer"]),
+				details: request.details && pick$6(request.details, ["company", "importer"]),
 				offers: thinOffers,
 				mail: request.mail,
 				events: request.events
@@ -121464,18 +122550,21 @@ function projectTransportLinkDirectory(state, active = state.expedientes.filter(
 		}
 	};
 }
+function projectTransportCatalogRows(rows) {
+	return rows.map((row) => pick$6(row, companyFields));
+}
 function projectTransportScreens(state, documentLookup) {
 	const requests = state.transportRequests || [];
 	const active = (state.expedientes || []).filter((exp) => !expedienteDeleted(exp));
 	const cases = new Map(active.map((exp) => [exp.id, transportCase(state, exp)]));
 	const carrierRows = carriers(state);
 	const capture = {
-		catalogs: Object.fromEntries(captureCatalogs.filter((key) => Array.isArray(state.catalogs?.[key])).map((key) => [key, state.catalogs[key].map((row) => pick$5(row, companyFields))])),
-		supplierMasters: merchandiseSuppliers(state).map((row) => pick$5(row, supplierFields$1))
+		catalogs: Object.fromEntries(captureCatalogs.filter((key) => Array.isArray(state.catalogs?.[key])).map((key) => [key, projectTransportCatalogRows(state.catalogs[key])])),
+		supplierMasters: merchandiseSuppliers(state).map((row) => pick$6(row, supplierFields$1))
 	};
 	const quotes = { catalogs: {
-		serviceSuppliers: carrierRows.map((row) => pick$5(row, carrierFields)),
-		currencies: (state.catalogs?.currencies || []).map((row) => pick$5(row, companyFields))
+		serviceSuppliers: carrierRows.map((row) => pick$6(row, carrierFields)),
+		currencies: (state.catalogs?.currencies || []).map((row) => pick$6(row, companyFields))
 	} };
 	return [
 		{
@@ -121488,14 +122577,14 @@ function projectTransportScreens(state, documentLookup) {
 					capture,
 					quotes
 				},
-				ui: pick$5(state.ui, [
+				ui: pick$6(state.ui, [
 					"dataProfile",
 					"dataAsOf",
 					"realBuyerActor",
 					"realImporterActor",
 					"scenarioDate"
 				]),
-				catalogs: pick$5(state.catalogs, ["buyers", "importers"])
+				catalogs: pick$6(state.catalogs, ["buyers", "importers"])
 			}
 		},
 		projectTransportLinkDirectory(state, active, cases),
@@ -121507,7 +122596,7 @@ function projectTransportScreens(state, documentLookup) {
 					...state.ui,
 					role: "Admin"
 				}
-			}, request).map((invoice) => pick$5(invoice, [
+			}, request).map((invoice) => pick$6(invoice, [
 				"id",
 				"supplier",
 				"supplierId",
@@ -121536,8 +122625,150 @@ function projectTransportScreens(state, documentLookup) {
 	];
 }
 //#endregion
+//#region src/modules/pagos/statementAccountMovements.js
+function indexStatementAccountMovements(state) {
+	const byAccount = /* @__PURE__ */ new Map();
+	const versions = new Map((state.documents || []).map((document) => [document.id, document.versions?.[0]]));
+	const invoices = /* @__PURE__ */ new Map();
+	const originals = /* @__PURE__ */ new Map();
+	const dateFrom = (record, documentId) => record.date || record.documentDate || localDateKey(record.createdAt || record.versions?.[0]?.at || versions.get(documentId)?.at || versions.get(documentId)?.createdAt);
+	const accountFor = (scope) => revolvingScopeKey(state, scope);
+	function insert(scope, row) {
+		if (!scope.supplier || !scope.currency || !row.deltaCents) return;
+		const key = accountFor(scope);
+		if (!byAccount.has(key)) byAccount.set(key, []);
+		byAccount.get(key).push({
+			...row,
+			date: validPaymentDate(row.date) ? row.date : ""
+		});
+	}
+	function invoice(record, scope, context) {
+		if (!record.id || record.sourceOnly || record.noAdditionalPayment || record.total == null && record.totalCents == null) return;
+		const deltaCents = -(record.totalCents ?? toCents(record.total));
+		if (!Number.isSafeInteger(deltaCents) || deltaCents >= 0 || !scope.supplier || !scope.currency) return;
+		const number = record.number || record.id;
+		const original = record.documentId && JSON.stringify([
+			accountFor(scope),
+			record.documentId,
+			number
+		]);
+		const id = original && originals.get(original) || record.id;
+		if (original) originals.set(original, id);
+		const previous = invoices.get(id)?.row;
+		invoices.set(id, {
+			scope,
+			row: {
+				id: "factura:" + id,
+				invoiceId: record.id,
+				invoiceNumber: number,
+				movement: context,
+				date: dateFrom(record, record.documentId) || previous?.date,
+				deltaCents,
+				expedienteIds: [...new Set([...record.expedienteIds || [], ...previous?.expedienteIds || []])],
+				documentId: record.documentId || previous?.documentId,
+				documentVersion: record.documentVersion || previous?.documentVersion
+			}
+		});
+	}
+	for (const row of state.obligations || []) {
+		if (row.type === "proforma" || /^PROFORMA[-:]/i.test(row.id)) continue;
+		invoice(row, row, "Factura");
+	}
+	for (const exp of state.expedientes || []) {
+		if (expedienteDeleted(exp)) continue;
+		for (const record of exp.compras?.invoices || []) {
+			const scope = {
+				...record,
+				supplier: record.supplier || exp.supplier,
+				company: record.company || exp.company,
+				currency: record.currency || exp.compras.currency
+			};
+			invoice({
+				...record,
+				expedienteIds: [exp.id]
+			}, scope, "Factura de Compras");
+		}
+		for (const record of exp.importaciones?.services || []) invoice({
+			...record,
+			expedienteIds: record.expedienteIds?.length ? record.expedienteIds : [exp.id]
+		}, record, "Factura de servicio");
+	}
+	for (const { scope, row } of invoices.values()) insert(scope, row);
+	for (const note of state.revolvingCreditNotes || []) {
+		if (note.source !== "registro_atlas") continue;
+		insert(note, {
+			id: note.id,
+			creditNoteId: note.id,
+			invoiceNumber: note.number,
+			movement: "Nota de crédito",
+			date: note.date,
+			deltaCents: note.amountCents,
+			documentId: note.documentId,
+			documentVersion: note.documentVersion,
+			expedienteIds: note.expedienteId ? [note.expedienteId] : []
+		});
+	}
+	for (const payment of state.payments || []) {
+		const { amountCents, cancelledCents } = getPaymentBalances(payment);
+		const dates = (payment.events || []).filter((event) => event.action === "remanente_cancelado");
+		const origin = {
+			paymentId: payment.id,
+			expedienteIds: payment.expedienteIds,
+			documentId: payment.documentId
+		};
+		insert(payment, {
+			...origin,
+			id: "gestion:" + payment.id,
+			movement: "Solicitud de pago",
+			date: localDateKey(payment.createdAt || payment.events?.find((event) => event.action === "reserva" || event.action === "reposicion_solicitada")?.at),
+			deltaCents: amountCents - (dates.length ? 0 : cancelledCents)
+		});
+		for (const event of dates) {
+			const released = event.released?.reduce((sum, row) => sum + (row.amountCents ?? toCents(row.amount)), 0);
+			insert(payment, {
+				...origin,
+				id: "cancelación:" + event.id,
+				movement: "Remanente cancelado",
+				date: localDateKey(event.at),
+				deltaCents: -(released ?? cancelledCents)
+			});
+		}
+	}
+	return (key) => byAccount.get(key) || [];
+}
+function statementAccountBalance(rows, account, asOf) {
+	const openingDate = account.config?.openingDate || account.openingDate;
+	const openingCents = account.config?.openingBalance == null ? account.openingCents : toCents(account.config.openingBalance);
+	const hasOpening = Number.isSafeInteger(openingCents) && validPaymentDate(openingDate);
+	const opening = hasOpening && openingDate <= asOf;
+	const movements = rows.filter((row) => row.date ? row.date <= asOf && (!hasOpening || row.date > openingDate) : (!hasOpening || opening) && !account.config?.openingIncludesUndated).toSorted((left, right) => (left.date || "9999").localeCompare(right.date || "9999"));
+	if (opening) movements.unshift({
+		id: "saldo-inicial",
+		initial: true,
+		movement: "Saldo inicial",
+		date: openingDate,
+		deltaCents: openingCents,
+		documentId: account.config?.openingDocumentId
+	});
+	let complete = movements.length > 0;
+	let accumulated = 0;
+	return {
+		rows: movements.map((row) => {
+			complete &&= Boolean(row.date);
+			accumulated += row.deltaCents;
+			return {
+				...row,
+				delta: fromCents(row.deltaCents),
+				balance: complete ? fromCents(accumulated) : null
+			};
+		}),
+		balanceCents: complete ? accumulated : null,
+		openingBalance: opening ? fromCents(openingCents) : null
+	};
+}
+//#endregion
 //#region src/modules/pagos/statementAccountDirectory.js
-function statementAccountEntries(state, recorded) {
+function statementAccountEntries(state, recorded = state.recordedPaymentAccounts, { includeSuppliers = true } = {}) {
 	const entries = new Map((recorded || []).map((item) => {
 		const account = {
 			...item,
@@ -121557,6 +122788,78 @@ function statementAccountEntries(state, recorded) {
 			cuts: []
 		});
 	}
+	if (includeSuppliers && !state.projectedStatementAccount) {
+		const knownSuppliers = /* @__PURE__ */ new Set();
+		const mastered = /* @__PURE__ */ new Map();
+		const currencyScopes = /* @__PURE__ */ new Map();
+		for (const master of state.supplierMasters || []) {
+			if (master.active === false || !master.label) continue;
+			const scope = {
+				supplier: master.label,
+				supplierMasterId: master.id,
+				company: master.company,
+				code: master.jdeCode
+			};
+			const identity = paymentSupplierKey(state, scope);
+			if (!mastered.has(identity)) mastered.set(identity, scope);
+		}
+		for (const entry of entries.values()) {
+			const identity = paymentSupplierKey(state, entry);
+			const scope = mastered.get(identity);
+			entry.code ||= scope?.code;
+			knownSuppliers.add(identity);
+		}
+		function addScope(item) {
+			if (!item.supplier || !item.currency) return;
+			const identity = paymentSupplierKey(state, item);
+			const scope = mastered.get(identity);
+			const currency = paymentCurrencyKey(item.currency);
+			const company = item.company || scope?.company;
+			const candidate = {
+				id: "",
+				supplier: item.supplier,
+				currency,
+				company,
+				accountScope: item.accountScope,
+				supplierMasterId: item.supplierMasterId,
+				code: scope?.code,
+				cuts: []
+			};
+			const key = revolvingScopeKey(state, candidate);
+			if (!currencyScopes.has(key)) currencyScopes.set(key, {
+				...candidate,
+				id: key
+			});
+			knownSuppliers.add(identity);
+		}
+		for (const exp of state.expedientes || []) {
+			if (expedienteDeleted(exp)) continue;
+			for (const invoice of exp.compras?.invoices || []) if (!invoice.sourceOnly) addScope({
+				...invoice,
+				supplier: invoice.supplier || exp.supplier,
+				company: invoice.company || exp.company,
+				currency: invoice.currency || exp.compras.currency
+			});
+			for (const service of exp.importaciones?.services || []) if (!service.noAdditionalPayment) addScope(service);
+		}
+		for (const record of [
+			...state.obligations || [],
+			...state.payments || [],
+			...state.revolvingCreditNotes || []
+		]) addScope(record);
+		for (const [key, scope] of currencyScopes) if (!entries.has(key)) entries.set(key, scope);
+		for (const [identity, scope] of mastered) {
+			if (knownSuppliers.has(identity)) continue;
+			const id = "catalogo:" + identity;
+			entries.set(id, {
+				...scope,
+				id,
+				currency: "",
+				catalogOnly: true,
+				cuts: []
+			});
+		}
+	}
 	return [...entries.values()];
 }
 function statementAccountDirectory(state, entries) {
@@ -121573,13 +122876,26 @@ function statementAccountDirectory(state, entries) {
 		pendingByAccount.set(key, (pendingByAccount.get(key) || 0) + getPaymentBalances(payment).reservedCents);
 	}
 	const documentIds = new Set((state.documents || []).map((document) => document.id));
+	const ordinaryMovements = indexStatementAccountMovements(state);
+	const currentDate = localDateKey(/* @__PURE__ */ new Date());
 	return entries.map((account) => {
+		if (account.catalogOnly) return {
+			...account,
+			statements: [],
+			support: false,
+			condition: supplierPaymentCondition(state, account)
+		};
 		const key = revolvingScopeKey(state, account);
 		const statements = (statementsByAccount.get(key) || []).toSorted((left, right) => right.period.localeCompare(left.period));
 		const config = currentSupplierConfig(state, account);
 		const projectedStatement = statements.find((item) => item.projections?.calculationSnapshot || item.projections?.asOf);
 		const projected = projectedStatement?.projections?.calculationSnapshot || (projectedStatement ? calculateStatementProjection(state, projectedStatement) : null);
 		const support = account.cuts.some((cut) => cut.supports?.length) || statements.some((item) => item.documentId && documentIds.has(item.documentId));
+		const movements = ordinaryMovements(key);
+		const balance = isOperationalRevolving(config) ? revolvingAccountSummary(state, config).balanceCents : statementAccountBalance(movements, {
+			...account,
+			config
+		}, currentDate).balanceCents;
 		return {
 			...account,
 			config,
@@ -121587,18 +122903,17 @@ function statementAccountDirectory(state, entries) {
 			pending: pendingByAccount.get(key) || 0,
 			support,
 			projected,
+			movements,
 			projectionDate: projectedStatement?.period,
 			condition: supplierPaymentCondition(state, account),
-			balance: isOperationalRevolving(config) ? revolvingAccountSummary(state, config).balanceCents : null
+			balance
 		};
 	}).sort((left, right) => left.supplier.localeCompare(right.supplier, "es"));
 }
 function statementAccountListRow(account) {
 	const { id, supplier, code, company, currency, condition, config, openingDate, projected, projectionDate, pending, support } = account;
-	const cut = account.cuts[0], projection = account.projections?.[0];
+	const projection = account.projections?.[0];
 	const statement = condition?.conditionId === "estado_cuenta";
-	const reported = statement && account.statements.find((record) => record.originalBalance != null);
-	const balance = account.balance ?? (reported ? toCents(reported.originalBalance) : cut?.balanceCents);
 	const transfer = projected ? projected.finalRequest == null ? null : toCents(projected.finalRequest) : projection?.items.find((item) => item.id === "requestedTransfer")?.amountCents;
 	return {
 		id,
@@ -121607,10 +122922,10 @@ function statementAccountListRow(account) {
 		company,
 		currency,
 		condition: condition?.label,
+		...account.catalogOnly && { catalogOnly: true },
 		statement,
 		openingPending: condition?.conditionId === "revolvente" && !config?.openingDate && !openingDate,
-		balance,
-		balanceDate: account.balance == null ? reported?.period || cut?.date : null,
+		balance: account.balance,
 		transfer,
 		period: projected ? projectionDate?.slice(0, 7) : projection?.period,
 		pending,
@@ -121731,7 +123046,7 @@ async function querySharedScreen(endpoint, resource, expediente, { signal, param
 }
 //#endregion
 //#region src/adapters/web/statementAccountProjection.js
-var pick$4 = (record, keys) => Object.fromEntries(keys.filter((key) => record?.[key] !== void 0).map((key) => [key, record[key]]));
+var pick$5 = (record, keys) => Object.fromEntries(keys.filter((key) => record?.[key] !== void 0).map((key) => [key, record[key]]));
 var invoiceFields = [
 	"id",
 	"number",
@@ -121747,7 +123062,9 @@ var invoiceFields = [
 	"documentId",
 	"documentVersion",
 	"proformaDocumentId",
-	"proformaNumber"
+	"proformaNumber",
+	"orderedReferences",
+	"requiresArticleDetail"
 ];
 var orderFields = [
 	"order",
@@ -121775,32 +123092,42 @@ function projectAccountExpediente(exp, inScope) {
 		supplier: invoice.supplier || exp.supplier,
 		currency: invoice.currency || purchases.currency
 	})).map((invoice) => ({
-		...pick$4(invoice, invoiceFields),
-		versions: invoice.versions?.map((version) => pick$4(version, ["version", "at"])),
-		lines: (invoice.lines || []).map((row) => pick$4(row, orderFields))
+		...pick$5(invoice, invoiceFields),
+		versions: invoice.versions?.map((version) => pick$5(version, ["version", "at"])),
+		lines: (invoice.lines || []).map((row) => pick$5(row, orderFields))
 	}));
 	const comparison = purchases.comparison;
+	const services = (exp.importaciones?.services || []).filter((service) => !service.noAdditionalPayment && inScope(service)).map((service) => pick$5(service, [
+		...invoiceFields,
+		"createdAt",
+		"expedienteIds",
+		"totalCents",
+		"noAdditionalPayment"
+	]));
 	return {
-		...pick$4(exp, [
+		...pick$5(exp, [
 			"id",
 			"company",
 			"supplier",
 			"lifecycle",
 			"stage"
 		]),
-		importaciones: pick$4(exp.importaciones, ["oiNumber"]),
+		importaciones: {
+			...pick$5(exp.importaciones, ["oiNumber"]),
+			...services.length && { services }
+		},
 		compras: {
 			currency: purchases.currency,
 			invoices,
 			...comparison && invoices.some((invoice) => invoice.id === comparison.invoiceId) && { comparison: {
-				...pick$4(comparison, [
+				...pick$5(comparison, [
 					"invoiceId",
 					"invoiceVersion",
 					"jdeVersion"
 				]),
-				review: { rows: (comparison.review?.rows || []).filter((row) => row.matched).map((row) => pick$4(row, orderFields)) }
+				review: { rows: (comparison.review?.rows || []).filter((row) => row.matched).map((row) => pick$5(row, orderFields)) }
 			} },
-			...purchases.jde && { jde: { versions: purchases.jde.versions?.map((version) => pick$4(version, ["version"])) } }
+			...purchases.jde && { jde: { versions: purchases.jde.versions?.map((version) => pick$5(version, ["version"])) } }
 		}
 	};
 }
@@ -121852,6 +123179,25 @@ function indexStatementOrderSources(state) {
 		])].sort((a, b) => a - b).map((position) => sources[position]);
 	};
 }
+function statementAccountDocumentIds(account) {
+	const { obligations, paymentStatements, revolvingCreditNotes, revolvingApplications, paymentSupplierConfig, expedientes, payments } = account;
+	return new Set([
+		...[
+			...obligations,
+			...paymentStatements,
+			...revolvingCreditNotes,
+			...revolvingApplications
+		].map((row) => row.documentId),
+		...paymentSupplierConfig.map((item) => item.openingDocumentId),
+		...expedientes.flatMap((exp) => [...exp.compras.invoices, ...exp.importaciones.services || []].map((row) => row.documentId)),
+		...payments.flatMap((payment) => [
+			payment.documentId,
+			...(payment.invoiceReferences || []).map((row) => row.documentId),
+			...(payment.disbursements || []).map((row) => row.documentId),
+			...followupHistory(payment).map((row) => row.documentId)
+		])
+	].filter(Boolean));
+}
 function projectStatementAccount(state, account, documentFor, orderSources = indexStatementOrderSources(state)) {
 	const key = revolvingScopeKey(state, account);
 	const supplierKey = paymentSupplierKey(state, account);
@@ -121882,36 +123228,26 @@ function projectStatementAccount(state, account, documentFor, orderSources = ind
 	const applications = (state.revolvingApplications || []).filter((item) => inScope(item) || obligationIds.has(item.obligationId));
 	const links = new Set([...payments, ...obligations].flatMap((item) => item.expedienteIds || []));
 	for (const item of [...notes, ...applications]) if (item.expedienteId) links.add(item.expedienteId);
-	const expedientes = (state.expedientes || []).map((exp) => projectAccountExpediente(exp, inScope)).filter((exp) => links.has(exp.id) || exp.compras.invoices.length || inScope({
-		...exp,
-		currency: exp.compras.currency
-	}));
+	const expedientes = (state.expedientes || []).map((exp) => projectAccountExpediente(exp, inScope)).filter((exp) => links.has(exp.id) || exp.compras.invoices.length || exp.importaciones.services?.length);
 	const sources = orderSources(account, key, config);
 	const orderUses = [...new Set(sources.flatMap((source) => orderApplications(state, source)))];
-	const documentIds = new Set([
-		...[
-			...obligations,
-			...statements,
-			...notes,
-			...applications
-		].map((row) => row.documentId),
-		...configs.map((item) => item.openingDocumentId),
-		...expedientes.flatMap((exp) => exp.compras.invoices.map((row) => row.documentId)),
-		...payments.flatMap((payment) => [
-			payment.documentId,
-			...(payment.invoiceReferences || []).map((row) => row.documentId),
-			...(payment.disbursements || []).map((row) => row.documentId),
-			...followupHistory(payment).map((row) => row.documentId)
-		])
-	].filter(Boolean));
+	const documentIds = statementAccountDocumentIds({
+		obligations,
+		paymentStatements: statements,
+		revolvingCreditNotes: notes,
+		revolvingApplications: applications,
+		paymentSupplierConfig: configs,
+		expedientes,
+		payments
+	});
 	return {
 		accountKey: key,
-		ui: pick$4(state.ui, [
+		ui: pick$5(state.ui, [
 			"dataProfile",
 			"dataAsOf",
 			"scenarioDate"
 		]),
-		recordedPaymentAccounts: state.recordedPaymentAccounts ? [account] : void 0,
+		recordedPaymentAccounts: [account],
 		paymentStatements: statements,
 		paymentSupplierConfig: configs,
 		payments: payments.map(paymentWithoutDueDetails),
@@ -121921,11 +123257,11 @@ function projectStatementAccount(state, account, documentFor, orderSources = ind
 		revolvingCreditNotes: notes,
 		revolvingApplications: applications,
 		comprasOrderSources: sources.map((source) => ({
-			...pick$4(source, sourceFields),
+			...pick$5(source, sourceFields),
 			versions: source.versions.map((version) => ({
 				at: version.at,
 				row: {
-					...pick$4(version.row, ["orderCurrency", "unitCost"]),
+					...pick$5(version.row, ["orderCurrency", "unitCost"]),
 					nativeJde: {
 						format: version.row?.nativeJde?.format,
 						cells: Object.fromEntries(pendingColumns.map((column) => [column, version.row?.nativeJde?.cells?.[column]]))
@@ -121934,10 +123270,10 @@ function projectStatementAccount(state, account, documentFor, orderSources = ind
 			}))
 		})),
 		comprasOrderApplications: orderUses.map((item) => ({
-			...pick$4(item, [...sourceFields, "sourceId"]),
-			versions: item.versions?.map((version) => pick$4(version, ["at", "quantity"]))
+			...pick$5(item, [...sourceFields, "sourceId"]),
+			versions: item.versions?.map((version) => pick$5(version, ["at", "quantity"]))
 		})),
-		catalogs: pick$4(state.catalogs, ["currencies", "revolvingConcepts"]),
+		catalogs: pick$5(state.catalogs, ["currencies", "revolvingConcepts"]),
 		supplierMasters: (state.supplierMasters || []).filter((master) => paymentSupplierKey(state, {
 			supplier: master.label,
 			supplierMasterId: master.id,
@@ -121993,10 +123329,12 @@ function projectPaymentMovements(state, documentFor) {
 	};
 }
 function projectStatementDirectory(state, entries) {
-	const rows = statementAccountDirectory(state, entries).map((account) => ({
+	return statementDirectoryRows(statementAccountDirectory(state, entries).map((account) => ({
 		...statementAccountListRow(account),
-		accountKey: revolvingScopeKey(state, account)
-	}));
+		...account.catalogOnly ? {} : { accountKey: revolvingScopeKey(state, account) }
+	})));
+}
+function statementDirectoryRows(rows) {
 	return {
 		filters: Object.fromEntries(accountFilterFields.map((field) => {
 			return [field, {
@@ -122037,7 +123375,17 @@ function projectPaymentScreens(state, listings, documentMetadata) {
 			role: "Pagos"
 		}
 	};
+	const chiefs = ["JefeCompras", "JefeImportaciones"].map((role) => ({
+		...state,
+		ui: {
+			...state.ui,
+			role
+		}
+	}));
+	const chiefPermissions = (test, item) => Object.fromEntries(chiefs.map((profile) => [profile.ui.role, test(profile, item)]));
 	const readableByPagos = /* @__PURE__ */ new Map();
+	const readableByChief = /* @__PURE__ */ new Map();
+	const chiefCaseAccess = new Map((state.expedientes || []).map((exp) => [exp.id, chiefPermissions(canReadExpediente, exp)]));
 	const readableExpedientes = new Set((state.expedientes || []).filter((exp) => canReadExpediente(pagos, exp)).map((exp) => exp.id));
 	const annotateExpediente = (exp) => ({
 		...exp,
@@ -122061,7 +123409,15 @@ function projectPaymentScreens(state, listings, documentMetadata) {
 			...files.map((file) => file.documentId),
 			...followupHistory(payment).map((event) => event.documentId),
 			...(payment.invoiceReferences || []).map((file) => file.documentId)
-		].filter(Boolean))].map(documentFor).filter(Boolean);
+		].filter(Boolean))].map((id) => {
+			const document = documentFor(id);
+			if (!document) return null;
+			if (!readableByChief.has(id)) readableByChief.set(id, chiefPermissions(canReadDocument, docs.get(id)));
+			return {
+				...document,
+				chiefs: readableByChief.get(id)
+			};
+		}).filter(Boolean);
 		const cut = statements.get(payment.statementId);
 		const pauseEligible = Boolean(invoicePaymentPauseEligible(state, payment, hasInvoice));
 		return {
@@ -122069,7 +123425,11 @@ function projectPaymentScreens(state, listings, documentMetadata) {
 			key: payment.id,
 			data: {
 				payment,
-				expedientes: (payment.expedienteIds || []).map((id) => listings.get(id)).filter(Boolean).map(annotateExpediente),
+				chiefs: chiefPermissions(canReadPayment, payment),
+				expedientes: (payment.expedienteIds || []).map((id) => listings.get(id)).filter(Boolean).map((exp) => ({
+					...annotateExpediente(exp),
+					chiefs: chiefCaseAccess.get(exp.id)
+				})),
 				advances: (payment.advancePaymentIds || []).filter((id) => payments.has(id)),
 				obligations: related.map(({ id, number, concept, type, expedienteIds }) => ({
 					id,
@@ -122085,6 +123445,7 @@ function projectPaymentScreens(state, listings, documentMetadata) {
 					pauseEligible,
 					canReturnService: Boolean(servicePaymentForCorrection(state, payment)),
 					revolving: Boolean(revolvingPaymentProfile(state, payment) || related.some((item) => revolvingPaymentProfile(state, item))),
+					transitioned: Boolean(revolvingPaymentProfile(state, payment)?.transitionPaymentIds?.includes(payment.id)),
 					proposal: supplierPaymentProposal(state, payment),
 					origin: cut ? {
 						accountKey: revolvingScopeKey(state, cut),
@@ -122107,7 +123468,7 @@ function projectPaymentScreens(state, listings, documentMetadata) {
 			key: "",
 			data: projectPaymentMovements(state, documentFor)
 		},
-		...entries.map((account) => {
+		...entries.filter((account) => !account.catalogOnly).map((account) => {
 			const data = projectStatementAccount(state, account, documentFor, orderSources);
 			data.expedientes = data.expedientes.map(annotateExpediente);
 			return {
@@ -122504,9 +123865,9 @@ function mirrorUsageEvents(state) {
 }
 //#endregion
 //#region src/adapters/web/financialQueueProjection.js
-var select = (value, keys) => Object.fromEntries(keys.filter((key) => value?.[key] !== void 0).map((key) => [key, value[key]]));
+var select$1 = (value, keys) => Object.fromEntries(keys.filter((key) => value?.[key] !== void 0).map((key) => [key, value[key]]));
 var summaryMember = (exp) => ({
-	...select(exp, [
+	...select$1(exp, [
 		"id",
 		"recordId",
 		"supplier",
@@ -122545,15 +123906,15 @@ function accountingDetail(state, folder, documents, paymentByCase) {
 			const followup = exp.costeo?.followup;
 			return {
 				...summaryMember(exp),
-				compras: { invoices: (exp.compras?.invoices || []).map((item) => select(item, ["id", "number"])) },
+				compras: { invoices: (exp.compras?.invoices || []).map((item) => select$1(item, ["id", "number"])) },
 				costeo: { followup: {
-					...select(followup, ["currentVersion", "activeAttemptId"]),
-					versions: (followup?.versions || []).filter((row) => row.version === followup.currentVersion).map((row) => select(row, [
+					...select$1(followup, ["currentVersion", "activeAttemptId"]),
+					versions: (followup?.versions || []).filter((row) => row.version === followup.currentVersion).map((row) => select$1(row, [
 						"version",
 						"pdfDocumentId",
 						"h2DocumentId"
 					])),
-					attempts: (followup?.attempts || []).filter((row) => row.id === followup.activeAttemptId).map((row) => select(row, [
+					attempts: (followup?.attempts || []).filter((row) => row.id === followup.activeAttemptId).map((row) => select$1(row, [
 						"id",
 						"number",
 						"status",
@@ -122562,7 +123923,7 @@ function accountingDetail(state, folder, documents, paymentByCase) {
 				} },
 				accounting: {
 					status: exp.accounting?.status,
-					observations: observations.map((item) => select(item, [
+					observations: observations.map((item) => select$1(item, [
 						"id",
 						"status",
 						"documentId",
@@ -122573,7 +123934,7 @@ function accountingDetail(state, folder, documents, paymentByCase) {
 						"actor",
 						"at"
 					])),
-					conformities: (exp.accounting?.conformities || []).slice(-1).map((item) => select(item, ["actor", "at"])),
+					conformities: (exp.accounting?.conformities || []).slice(-1).map((item) => select$1(item, ["actor", "at"])),
 					folderReturns: response ? [response] : []
 				},
 				accountingDeliveryCurrent: accountingDeliveryCurrent(state, exp),
@@ -122596,7 +123957,7 @@ function projectCosteoAuxiliaryReads(state) {
 	const byExpediente = Object.fromEntries(state.expedientes.map((exp) => [exp.id, access(exp)]));
 	const real = state.ui?.dataProfile === "REAL_LOCAL";
 	const history = mirrorUsageEvents(state).map((event) => ({
-		...select(event, [
+		...select$1(event, [
 			"id",
 			"ruleId",
 			"oiNumber",
@@ -122664,7 +124025,7 @@ function projectFinancialQueues(state, documents, listings) {
 			return folder.members.every((member) => canReadExpediente(scoped, member));
 		});
 		const row = {
-			...select(folder, [
+			...select$1(folder, [
 				"label",
 				"period",
 				"expedienteId"
@@ -122697,13 +124058,13 @@ function projectFinancialQueues(state, documents, listings) {
 		resource: "contabilidad-carpeta",
 		key: owner,
 		data: {
-			...select(row, [
+			...select$1(row, [
 				"label",
 				"period",
 				"expedienteId",
 				"permissions"
 			]),
-			group: folder.group ? select(folder.group, [
+			group: folder.group ? select$1(folder.group, [
 				"id",
 				"shipmentDocument",
 				"expedienteIds"
@@ -122885,7 +124246,7 @@ function importTabAccessProblem(state, exp, label, { summary = false } = {}) {
 }
 //#endregion
 //#region src/adapters/web/warehouseScreenProjection.js
-var pick$3 = (item, keys) => Object.fromEntries(keys.filter((key) => item?.[key] !== void 0).map((key) => [key, item[key]]));
+var pick$4 = (item, keys) => Object.fromEntries(keys.filter((key) => item?.[key] !== void 0).map((key) => [key, item[key]]));
 var rowKeys = [
 	...WAREHOUSE_COLUMNS.map((column) => column.key),
 	"destination",
@@ -122909,7 +124270,7 @@ function projectWarehouseScreens(state, listings, cases, byDocument) {
 		destination: exp.warehouse?.destination
 	});
 	const views = warehouseViews(state).filter((view) => view.active !== false).map((view) => ({
-		...pick$3(view, [
+		...pick$4(view, [
 			"id",
 			"label",
 			"destination",
@@ -122920,15 +124281,15 @@ function projectWarehouseScreens(state, listings, cases, byDocument) {
 		permissions: warehouseRoles.filter((role) => !role.startsWith("Almacen") || warehouseDestinationsForRole(state, role).includes(view.destination))
 	}));
 	const context = {
-		ui: pick$3(state.ui, [
+		ui: pick$4(state.ui, [
 			"dataProfile",
 			"dataAsOf",
 			"scenarioDate",
 			"realImporterActor"
 		]),
 		catalogs: {
-			...pick$3(state.catalogs, ["warehouseStates", "warehousePriorities"]),
-			importers: (state.catalogs?.importers || []).map((item) => pick$3(item, [
+			...pick$4(state.catalogs, ["warehouseStates", "warehousePriorities"]),
+			importers: (state.catalogs?.importers || []).map((item) => pick$4(item, [
 				"id",
 				"label",
 				"active"
@@ -122940,7 +124301,7 @@ function projectWarehouseScreens(state, listings, cases, byDocument) {
 	};
 	const rows = state.expedientes.filter((exp) => exp.warehouse).map((exp) => {
 		const row = {
-			...pick$3(getWarehouseRow(state, exp), rowKeys),
+			...pick$4(getWarehouseRow(state, exp), rowKeys),
 			supplierCode: supplierFilterCode(state, exp.supplier, exp.company)
 		};
 		return {
@@ -122967,7 +124328,7 @@ function projectWarehouseScreens(state, listings, cases, byDocument) {
 		const exp = cases.get(row.id);
 		const group = shipmentGroup(state, exp);
 		const related = (group?.operationalShipment ? group.expedienteIds : []).filter((id) => id !== exp.id && keys.has(id)).map((id) => ({
-			expediente: pick$3(listings.get(id), [
+			expediente: pick$4(listings.get(id), [
 				"id",
 				"supplier",
 				"company",
@@ -122997,13 +124358,13 @@ function projectWarehouseScreens(state, listings, cases, byDocument) {
 			...listings.get(exp.id),
 			importaciones: {
 				...listings.get(exp.id).importaciones,
-				release: pick$3(exp.importaciones?.release, ["status", "date"])
+				release: pick$4(exp.importaciones?.release, ["status", "date"])
 			},
 			compras: {
-				...pick$3(exp.compras, ["openingType", "listVisible"]),
-				invoices: (exp.compras?.invoices || []).map((invoice) => pick$3(invoice, ["id", "number"]))
+				...pick$4(exp.compras, ["openingType", "listVisible"]),
+				invoices: (exp.compras?.invoices || []).map((invoice) => pick$4(invoice, ["id", "number"]))
 			},
-			warehouse: pick$3(row, [
+			warehouse: pick$4(row, [
 				"destination",
 				"arrival",
 				"state",
@@ -123029,13 +124390,13 @@ function projectWarehouseScreens(state, listings, cases, byDocument) {
 				source,
 				tabProblems,
 				awaitingTranslation: awaitingPurchaseTranslation(state, exp),
-				shipment: group?.operationalShipment ? pick$3(group, [
+				shipment: group?.operationalShipment ? pick$4(group, [
 					"id",
 					"shipmentDocument",
 					"operationalShipment"
 				]) : null,
 				documents: pending?.evidenceId ? (byDocument.get(exp.id) || []).filter((doc) => doc.id === pending.evidenceId) : [],
-				articles: confirmed ? lines.map((line) => pick$3(line, [
+				articles: confirmed ? lines.map((line) => pick$4(line, [
 					"rowId",
 					"invoiceNumber",
 					"jdeArticle",
@@ -123260,6 +124621,17 @@ var adminItemUsesQuery = (item) => Boolean(item?.catalog || [
 	...adminContextViews,
 	...tariffAdminViews
 ].includes(item?.id));
+var directAdminCatalogs = [
+	...[
+		"cargoTypes",
+		"shipmentSizes",
+		"origins",
+		"ports",
+		"carriers"
+	],
+	"currencies",
+	"incoterms"
+];
 //#endregion
 //#region src/adapters/web/adminScreenProjection.js
 var roles = [
@@ -123267,7 +124639,7 @@ var roles = [
 	"JefeCompras",
 	"JefeImportaciones"
 ];
-var pick$2 = (row, keys) => Object.fromEntries(keys.filter((key) => row?.[key] !== void 0).map((key) => [key, row[key]]));
+var pick$3 = (row, keys) => Object.fromEntries(keys.filter((key) => row?.[key] !== void 0).map((key) => [key, row[key]]));
 var standard = [
 	"id",
 	"label",
@@ -123302,40 +124674,53 @@ var supplierFields = [
 	"associatedCompanies"
 ];
 var editRecord = (row, fields) => row && {
-	...pick$2(row, fields),
+	...pick$3(row, fields),
 	...row.source?.kind && { source: { kind: row.source.kind } }
 };
-var catalogOptions = (state, keys) => Object.fromEntries(keys.map((key) => [key, (state.catalogs?.[key] || []).map((row) => pick$2(row, [
+var projectAdminCatalogOptions = (rows) => rows.map((row) => pick$3(row, [
 	"id",
 	"label",
 	"name",
 	"active"
-]))]));
+]));
+var catalogOptions = (state, keys) => Object.fromEntries(keys.map((key) => [key, projectAdminCatalogOptions(state.catalogs?.[key] || [])]));
 var permissions = (key) => roles.filter((role) => canConfigureCatalog({ ui: { role } }, key));
 function rowEntry(record, index, { fields = editable$1, visible = standard, search } = {}) {
 	return {
 		key: String(record.id || record.label || index),
-		row: pick$2(record, visible),
+		row: pick$3(record, visible),
 		item: editRecord(record, fields),
 		status: record.active == null ? "pending" : record.active ? "active" : "inactive",
 		search: search ?? normalizeAdminText(Object.values(record).filter((value) => typeof value !== "object").join(" "))
 	};
 }
-function genericCatalog(state, key) {
+function projectGenericAdminCatalog(state, key) {
 	const rows = key === "incoterms" ? incotermCatalog(state) : openingCatalogRows(state, key);
 	const context = key === "nationalizationPlaces" ? { catalogs: catalogOptions(state, ["nationalizedIn"]) } : {};
 	const editor = key === "cargoTypes" ? { catalogs: catalogOptions(state, ["transportTypes"]) } : context;
-	const visible = [...standard, ...key === "agencies" ? ["contact", "email"] : key === "nationalizationPlaces" ? ["nationalizedInId"] : []];
+	const companies = key === "companies";
+	const visible = [...standard, ...key === "agencies" ? ["contact", "email"] : key === "nationalizationPlaces" ? ["nationalizedInId"] : companies ? ["jdeCode"] : []];
 	return {
-		rows: rows.map((record, index) => rowEntry(record, index, { visible })),
+		rows: rows.map((record, index) => rowEntry(companies ? {
+			...record,
+			jdeCode: companyJdeCode(record)
+		} : record, index, {
+			visible,
+			...companies && { fields: [
+				...editable$1,
+				"jdeCode",
+				"companyCode"
+			] }
+		})),
 		context,
-		editor
+		editor,
+		...directAdminCatalogs.includes(key) && { writeRows: key === "incoterms" ? rows : state.catalogs[key] }
 	};
 }
 function suppliers$1(state) {
 	const rows = supplierDirectory(state).map(({ record, baseRecord, type, catalog, enabled }, index) => {
 		const master = catalog === "supplierMasters";
-		const display = master ? pick$2(record, supplierFields) : pick$2(record, standard);
+		const display = master ? pick$3(record, supplierFields) : pick$3(record, standard);
 		return {
 			key: catalog + ":" + String(record.id || record.label || index),
 			permissions: permissions(catalog),
@@ -123386,7 +124771,7 @@ function buyerDirectory(state) {
 		const company = record.company || record.compania || "Casa Pellas";
 		return {
 			row: {
-				...pick$2(record, [
+				...pick$3(record, [
 					"proveedor",
 					"principal",
 					"otros"
@@ -123405,7 +124790,7 @@ function buyerDirectory(state) {
 }
 function paymentProfiles(state) {
 	const accountsBySupplier = /* @__PURE__ */ new Map();
-	for (const account of statementAccountEntries(state, state.recordedPaymentAccounts)) {
+	for (const account of statementAccountEntries(state, state.recordedPaymentAccounts, { includeSuppliers: false })) {
 		if (!account.currency) continue;
 		const key = paymentSupplierKey(state, account);
 		const config = currentSupplierConfig(state, account);
@@ -123423,7 +124808,7 @@ function paymentProfiles(state) {
 			key: supplier.key,
 			row: {
 				...supplier,
-				condition: condition && pick$2(condition, ["label", "version"])
+				condition: condition && pick$3(condition, ["label", "version"])
 			},
 			item: {
 				condition,
@@ -123455,7 +124840,7 @@ function mirrorCatalog(state) {
 		const linked = /* @__PURE__ */ new Set();
 		return [role, {
 			projectedMirrorRows: rows.map((row) => {
-				const visible = pick$2(row, [
+				const visible = pick$3(row, [
 					"id",
 					"ruleId",
 					"availabilityStatus",
@@ -123518,7 +124903,7 @@ function projectAdminScreens(state) {
 				permissions
 			})),
 			filters: {},
-			ui: pick$2(state.ui, [
+			ui: pick$3(state.ui, [
 				"dataProfile",
 				"scenarioDate",
 				"dataAsOf"
@@ -123528,10 +124913,10 @@ function projectAdminScreens(state) {
 	const catalog = getDocumentCatalog(state);
 	const contexts = {
 		exchangeRate: {
-			costeoConfig: pick$2(state.costeoConfig, ["exchangeRate", "exchangeRates"]),
+			costeoConfig: pick$3(state.costeoConfig, ["exchangeRate", "exchangeRates"]),
 			catalogs: catalogOptions(state, ["currencies"])
 		},
-		costConcepts: { catalogs: { costConcepts: costConceptCatalog(state).map((item) => pick$2(item, [
+		costConcepts: { catalogs: { costConcepts: costConceptCatalog(state).map((item) => pick$3(item, [
 			"id",
 			"label",
 			"udc",
@@ -123545,7 +124930,7 @@ function projectAdminScreens(state) {
 				version: 1,
 				rows: [],
 				history: [],
-				...pick$2(state.timeGoals, [
+				...pick$3(state.timeGoals, [
 					"version",
 					"rows",
 					"history"
@@ -123562,18 +124947,18 @@ function projectAdminScreens(state) {
 			warehouseViews: warehouseViews(state),
 			expedientes: state.expedientes.filter((exp) => exp.warehouse && !expedienteDeleted(exp)).map((exp) => ({
 				id: exp.id,
-				warehouse: pick$2(exp.warehouse, ["destination"])
+				warehouse: pick$3(exp.warehouse, ["destination"])
 			})),
 			catalogs: catalogOptions(state, ["transportTypes"])
 		},
 		documentRequirements: {
-			documentCatalog: catalog.map((item) => pick$2(item, [
+			documentCatalog: catalog.map((item) => pick$3(item, [
 				"id",
 				"types",
 				"label",
 				"active"
 			])),
-			documentRequirements: (state.documentRequirements || []).map((item) => pick$2(item, [
+			documentRequirements: (state.documentRequirements || []).map((item) => pick$3(item, [
 				"id",
 				"family",
 				"company",
@@ -123587,7 +124972,7 @@ function projectAdminScreens(state) {
 	entries.get("mirrorRules").permissions.push("Costeo");
 	return [menu, ...[...entries.values()].filter(({ item }) => adminItemUsesQuery(item)).map(({ item, permissions }) => {
 		let data;
-		if (item.catalog) data = genericCatalog(state, item.catalog);
+		if (item.catalog) data = projectGenericAdminCatalog(state, item.catalog);
 		else if (item.id === "suppliers") data = suppliers$1(state);
 		else if (item.id === "providerBuyers") data = buyerDirectory(state);
 		else if (item.id === "reassignment") data = { context: {
@@ -123602,7 +124987,7 @@ function projectAdminScreens(state) {
 				rows: (state.notifications || []).filter(isOperationalNotice).map((notice) => ({ row: operationalNoticeRow(notice) })).toReversed(),
 				context: { operationalNotifications: {
 					config,
-					evaluations: (evaluations || []).map((row) => pick$2(row, [
+					evaluations: (evaluations || []).map((row) => pick$3(row, [
 						"expedienteId",
 						"asOf",
 						"status",
@@ -123745,7 +125130,10 @@ function projectImportGeneralCatalogs(state) {
 		"shipmentSizes",
 		"nationalizedIn",
 		"nationalizationPlaces"
-	].filter((key) => Array.isArray(state.catalogs?.[key])).map((key) => [key, state.catalogs[key].map((row) => {
+	].filter((key) => Array.isArray(state.catalogs?.[key])).map((key) => [key, projectImportGeneralCatalogRows(state.catalogs[key])])) };
+}
+function projectImportGeneralCatalogRows(rows) {
+	return rows.map((row) => {
 		const { id, label, active, transportTypes } = row;
 		return {
 			id,
@@ -123754,7 +125142,7 @@ function projectImportGeneralCatalogs(state) {
 			transportTypes,
 			...Object.hasOwn(row, "nationalizedInId") && { nationalizedInId: row.nationalizedInId }
 		};
-	})])) };
+	});
 }
 function projectImportGeneral(state, exp, listing, group, related, documents, purchase) {
 	const context = projectReleaseScreen(state, exp, listing, group, related, documents, purchase);
@@ -123882,7 +125270,7 @@ function projectImportTariffs(state, exp, general, group, related, documents, sh
 //#endregion
 //#region src/adapters/web/importOperationsProjection.js
 var records = (index, ids) => [...new Set(ids.filter(Boolean))].map((id) => index.get(id)).filter(Boolean);
-var pick$1 = (value, keys) => Object.fromEntries(keys.filter((key) => value?.[key] !== void 0).map((key) => [key, value[key]]));
+var pick$2 = (value, keys) => Object.fromEntries(keys.filter((key) => value?.[key] !== void 0).map((key) => [key, value[key]]));
 var agencyCatalogTypes = [
 	"embarque",
 	"seguro",
@@ -123897,7 +125285,7 @@ var tlcChoices = [
 ];
 function paymentSummary(payment, serviceIds) {
 	const applications = (payment.applications || []).map((row) => ({
-		...pick$1(row, [
+		...pick$2(row, [
 			"amountCents",
 			"paidCents",
 			"cancelledCents",
@@ -123910,14 +125298,14 @@ function paymentSummary(payment, serviceIds) {
 	const returned = payment.getpay?.status === "devuelto" && payment.events?.findLast((event) => event.action === "servicio_devuelto");
 	return {
 		...returned && { events: [{
-			...pick$1(returned, [
+			...pick$2(returned, [
 				"action",
 				"at",
 				"actor"
 			]),
-			data: pick$1(returned.data, ["observation", "documentId"])
+			data: pick$2(returned.data, ["observation", "documentId"])
 		}] },
-		...pick$1(payment, [
+		...pick$2(payment, [
 			"id",
 			"expedienteIds",
 			"supplier",
@@ -123927,15 +125315,15 @@ function paymentSummary(payment, serviceIds) {
 			"revolvingException"
 		]),
 		applications,
-		getpay: pick$1(payment.getpay, [
+		getpay: pick$2(payment.getpay, [
 			"reference",
 			"status",
 			"date",
 			"observation"
 		]),
-		jde: pick$1(payment.jde, ["status"]),
-		invoiceCorrection: pick$1(payment.invoiceCorrection, ["status"]),
-		serviceCorrection: pick$1(payment.serviceCorrection, ["status"]),
+		jde: pick$2(payment.jde, ["status"]),
+		invoiceCorrection: pick$2(payment.invoiceCorrection, ["status"]),
+		serviceCorrection: pick$2(payment.serviceCorrection, ["status"]),
 		...payment.proformaReferences?.length && { proformaReferences: [true] },
 		...payment.disbursements?.length && { disbursements: [true] }
 	};
@@ -123945,7 +125333,7 @@ function linkedFinance(state, services) {
 	const obligations = (state.obligations || []).filter((item) => serviceIds.has(item.id));
 	return {
 		payments: [...new Set(services.map((service) => servicePayment(state, service)).filter(Boolean))].map((payment) => paymentSummary(payment, serviceIds)),
-		obligations: obligations.map((obligation) => pick$1(obligation, [
+		obligations: obligations.map((obligation) => pick$2(obligation, [
 			"id",
 			"expedienteIds",
 			"total",
@@ -124024,7 +125412,7 @@ function projectImportOperations(state, exp, base, group, members, metadata, ori
 		agency: agencyData(data),
 		review: { sources: {
 			...agencia.expediente.importaciones.review.sources,
-			...data.review.sources.oi && { oi: pick$1(data.review.sources.oi, ["documentId", "version"]) }
+			...data.review.sources.oi && { oi: pick$2(data.review.sources.oi, ["documentId", "version"]) }
 		} }
 	});
 	agencia.related = agencia.related.map((listing, index) => {
@@ -124033,15 +125421,15 @@ function projectImportOperations(state, exp, base, group, members, metadata, ori
 			...listing,
 			importaciones: {
 				...listing.importaciones,
-				agency: pick$1(member.importaciones?.agency, ["translation"]),
-				review: { sources: member.importaciones?.review?.sources?.oi ? { oi: pick$1(member.importaciones.review.sources.oi, ["documentId", "version"]) } : {} },
+				agency: pick$2(member.importaciones?.agency, ["translation"]),
+				review: { sources: member.importaciones?.review?.sources?.oi ? { oi: pick$2(member.importaciones.review.sources.oi, ["documentId", "version"]) } : {} },
 				returned: Boolean(member.importaciones?.returned)
 			}
 		};
 	});
 	if (group?.operationalShipment) agencia.costingGroups = agencia.costingGroups.map((item) => ({
 		...item,
-		agencyTranslation: pick$1(group.agencyTranslation, [
+		agencyTranslation: pick$2(group.agencyTranslation, [
 			"mode",
 			"documentId",
 			"version"
@@ -124052,12 +125440,12 @@ function projectImportOperations(state, exp, base, group, members, metadata, ori
 	agencia.documentCatalog = getDocumentCatalog(state).filter((row) => agencyCatalogTypes.includes(row.id));
 	agencia.catalogs = {
 		...base.catalogs,
-		...pick$1(state.catalogs, [
+		...pick$2(state.catalogs, [
 			"agencies",
 			"incoterms",
 			"costConcepts"
 		]),
-		...importer && { users: [pick$1(importer, [
+		...importer && { users: [pick$2(importer, [
 			"id",
 			"label",
 			"active",
@@ -124075,13 +125463,13 @@ function projectImportOperations(state, exp, base, group, members, metadata, ori
 }
 function projectServiceCaptureCatalogs(state) {
 	return { catalogs: {
-		...pick$1(state.catalogs, ["currencies"]),
-		serviceSuppliers: openingCatalogRows(state, "serviceSuppliers").map((row) => pick$1(row, [
+		...pick$2(state.catalogs, ["currencies"]),
+		serviceSuppliers: openingCatalogRows(state, "serviceSuppliers").map((row) => pick$2(row, [
 			"id",
 			"label",
 			"active"
 		])),
-		costConcepts: costConceptCatalog(state).map((row) => pick$1(row, [
+		costConcepts: costConceptCatalog(state).map((row) => pick$2(row, [
 			"id",
 			"label",
 			"udc",
@@ -124128,7 +125516,7 @@ function projectServiceShipmentCandidates(state) {
 	return state.expedientes.filter((exp) => exp.company && !expedienteDeleted(exp) && serviceExpedienteSelectable(exp, exp.company)).map((exp) => {
 		const reference = shipmentReference(exp);
 		const row = {
-			...pick$1(exp, [
+			...pick$2(exp, [
 				"id",
 				"supplier",
 				"stage"
@@ -124292,6 +125680,57 @@ function projectOpeningDraft(draft, attachmentReference) {
 		}
 	};
 }
+//#endregion
+//#region src/adapters/web/sharedCasePayload.js
+var optionalWriteContexts = new Set(["servicios-contexto-guardado", "costeo-contexto-entrega"]);
+var maxWriteContextCharacters = 24 * 1024 * 1024;
+var maxEncodedWriteContext = 4 * 1024 * 1024;
+function encodeQueryBytes(bytes) {
+	if (bytes.toBase64) return bytes.toBase64();
+	let text = "";
+	for (let offset = 0; offset < bytes.length; offset += 16384) text += String.fromCharCode(...bytes.subarray(offset, offset + 16384));
+	return btoa(text);
+}
+async function packCaseQueries(pages, pause) {
+	const packed = [];
+	for (const page of pages) {
+		const frame = pause?.();
+		if (frame) await frame;
+		const { workspace, ...data } = page.data || {};
+		if (!workspace) {
+			packed.push(page);
+			continue;
+		}
+		const json = JSON.stringify(workspace);
+		const optionalWriteContext = optionalWriteContexts.has(page.resource);
+		if (optionalWriteContext && json.length > maxWriteContextCharacters) continue;
+		if (json.length < 16384) {
+			packed.push([
+				"compras-cotejo",
+				"importaciones-aranceles",
+				"costeo-contexto-entrega"
+			].includes(page.resource) ? {
+				...page,
+				data: {
+					...data,
+					workspaceJson: json
+				}
+			} : page);
+			continue;
+		}
+		const stream = new Blob([json]).stream().pipeThrough(new CompressionStream("gzip"));
+		const workspaceGzip = encodeQueryBytes(new Uint8Array(await new Response(stream).arrayBuffer()));
+		if (optionalWriteContext && workspaceGzip.length > maxEncodedWriteContext) continue;
+		packed.push({
+			...page,
+			data: {
+				...data,
+				workspaceGzip
+			}
+		});
+	}
+	return packed;
+}
 new Map(DATE_FIELDS.filter((field) => field.editable).map((field) => [field.key, field.label]));
 var dateRecords = (context) => [
 	context?.expediente,
@@ -124312,6 +125751,309 @@ function markFollowupDatePage(page) {
 			dateCaseIds
 		}
 	} : page;
+}
+//#endregion
+//#region src/adapters/web/sharedCaseSession.js
+var openingDraftReferences = /* @__PURE__ */ new WeakMap();
+var openingDraftReference = (file, draftId) => openingDraftReferences.get(file)?.get(draftId);
+//#endregion
+//#region src/adapters/web/sharedServiceEdit.js
+function serviceEditVersion(service, document) {
+	return {
+		updatedAt: service.updatedAt || null,
+		currency: service.currency,
+		documentId: service.documentId,
+		documentVersion: document?.versions?.at(-1)?.version ?? null,
+		expedienteIds: [...service.expedienteIds || []].sort()
+	};
+}
+function sameServiceEditVersion(left, right) {
+	return [
+		"updatedAt",
+		"currency",
+		"documentId",
+		"documentVersion"
+	].every((key) => left[key] === right[key]) && left.expedienteIds.length === right.expedienteIds.length && left.expedienteIds.every((id, index) => id === right.expedienteIds[index]);
+}
+//#endregion
+//#region src/adapters/web/serviceWriteContext.js
+var SERVICE_WRITE_CASE = "servicios-contexto-guardado";
+var SERVICE_WRITE_CATALOGS = "servicios-configuracion-guardado";
+var select = (row, keys) => Object.fromEntries(keys.filter((key) => Object.hasOwn(row || {}, key)).map((key) => [key, row[key]]));
+var eligible = (service) => service.noAdditionalPayment && !service.paymentId && service.documentId;
+function indexedByCase(rows, idsOf) {
+	const indexed = /* @__PURE__ */ new Map();
+	for (const [position, row] of (rows || []).entries()) for (const id of new Set(idsOf(row))) {
+		const entries = indexed.get(id) || [];
+		entries.push([position, row]);
+		indexed.set(id, entries);
+	}
+	return indexed;
+}
+function documentForWrite(document, referenceFor) {
+	return {
+		...document,
+		versions: (document.versions || []).map(({ blob, ...version }) => {
+			const stored = blob && referenceFor(blob);
+			return stored ? {
+				...version,
+				stored: {
+					...stored,
+					size: blob.size
+				}
+			} : version;
+		})
+	};
+}
+function* projectServiceWriteContexts(state, referenceFor) {
+	const available = new Map(state.expedientes.map((expediente) => [expediente.id, expediente]));
+	const groups = indexedByCase(state.costingGroups, (group) => group.expedienteIds);
+	const links = /* @__PURE__ */ new Map();
+	const required = /* @__PURE__ */ new Set();
+	for (const expediente of state.expedientes) {
+		const services = expediente.importaciones?.services || [];
+		if (services.some(eligible)) required.add(expediente.id);
+		links.set(expediente.id, [...new Set([...services.flatMap((service) => service.expedienteIds || []), ...(groups.get(expediente.id) || []).flatMap(([, group]) => group.expedienteIds)])].filter((id) => id !== expediente.id && available.has(id)));
+	}
+	for (const id of required) for (const related of links.get(id)) required.add(related);
+	if (!required.size) return;
+	const byDocumentId = new Map((state.documents || []).map((document) => [document.id, document]));
+	yield {
+		resource: SERVICE_WRITE_CATALOGS,
+		key: "",
+		data: { workspace: costeoWriteConfiguration(state) }
+	};
+	for (const row of projectCosteoWriteCases(state, referenceFor, groups, links, required)) yield {
+		resource: SERVICE_WRITE_CASE,
+		key: row.expediente.id,
+		data: {
+			...row,
+			services: Object.fromEntries((row.workspace.expediente.importaciones?.services || []).filter(eligible).map((service) => [service.id, serviceEditVersion(service, byDocumentId.get(service.documentId))]))
+		}
+	};
+}
+function costeoWriteConfiguration(state) {
+	return {
+		...select(state, [
+			"costeoConfig",
+			"documentCatalog",
+			"mirrorCatalogInitialized"
+		]),
+		catalogs: select(state.catalogs, [
+			"currencies",
+			"costConcepts",
+			"serviceSuppliers",
+			"documentTypes",
+			"importers"
+		]),
+		ui: select(state.ui, [
+			"designVersion",
+			"dataProfile",
+			"dataAsOf",
+			"scenarioDate"
+		])
+	};
+}
+function* projectCosteoWriteCases(state, referenceFor, groups, links, required) {
+	const documents = indexedByCase(state.documents, (document) => document.expedienteIds || []);
+	const obligations = indexedByCase(state.obligations, (row) => row.expedienteIds || []);
+	const payments = indexedByCase(state.payments, (row) => row.expedienteIds || []);
+	const distributions = indexedByCase(state.costeoDistributions, (row) => [...row.expedienteIds || [], ...(row.rows || []).map((item) => item.expedienteId)]);
+	const documentMetadata = /* @__PURE__ */ new Map();
+	for (const [position, expediente] of state.expedientes.entries()) {
+		const id = expediente.id;
+		if (!required.has(id)) continue;
+		const record = { ...expediente };
+		delete record.history;
+		const metadata = (documents.get(id) || []).map(([index, document]) => {
+			if (!documentMetadata.has(index)) documentMetadata.set(index, documentForWrite(document, referenceFor));
+			return [index, documentMetadata.get(index)];
+		});
+		yield {
+			expediente: { id },
+			dependsOn: links.get(id),
+			position,
+			workspace: {
+				expediente: record,
+				documents: metadata,
+				obligations: obligations.get(id) || [],
+				payments: payments.get(id) || [],
+				costingGroups: groups.get(id) || [],
+				costeoDistributions: distributions.get(id) || []
+			}
+		};
+	}
+}
+//#endregion
+//#region src/adapters/web/costeoDeliveryWriteContext.js
+var COSTEO_DELIVERY_CASE = "costeo-contexto-entrega";
+var COSTEO_DELIVERY_CONFIG = "costeo-configuracion-entrega";
+function* projectCosteoDeliveryWriteContexts(state, referenceFor) {
+	if (state.ui?.dataProfile !== "REAL_LOCAL") return;
+	const groups = indexedByCase(state.costingGroups, (group) => group.expedienteIds);
+	const cases = new Map(state.expedientes.map((record) => [record.id, record]));
+	const links = /* @__PURE__ */ new Map();
+	const confirmed = /* @__PURE__ */ new Set();
+	const awaitingConfirmation = /* @__PURE__ */ new Set();
+	const awaitingComparison = /* @__PURE__ */ new Set();
+	const sourceCapture = /* @__PURE__ */ new Set();
+	const generalOi = /* @__PURE__ */ new Set();
+	const hasOi = (record) => {
+		const oi = String(record?.importaciones?.oiNumber || "").trim();
+		const source = record?.importaciones?.review?.sources?.oi;
+		return oi && String(source?.oiNumber) === oi && source?.rows?.length;
+	};
+	function connect(owner, members) {
+		if (!links.has(owner)) links.set(owner, /* @__PURE__ */ new Set());
+		for (const member of members) if (member !== owner) links.get(owner).add(member);
+	}
+	for (const expediente of state.expedientes) {
+		const { id, importaciones } = expediente;
+		const memberships = (groups.get(id) || []).map(([, group]) => group);
+		connect(id, memberships.flatMap((group) => group.expedienteIds));
+		if (!expedienteDeleted(expediente) && importaciones && [
+			"Apertura",
+			"Compras",
+			"Importaciones",
+			"Costeo",
+			"Costeado",
+			"Contabilidad",
+			"Seguimiento"
+		].includes(expediente.stage)) generalOi.add(id);
+		if (!expedienteDeleted(expediente) && ["Importaciones", "Costeo"].includes(expediente.stage)) {
+			if (String(importaciones?.oiNumber || "").trim()) sourceCapture.add(id);
+			const reviews = [importaciones?.review, ...memberships.map((group) => group.tariffReview)];
+			if (reviews.some((review) => review?.confirmed)) confirmed.add(id);
+			else if (reviews.some((review) => review?.preview?.ready && (review.mode === "external" ? review.evaluatedResult : review.computedResult))) awaitingConfirmation.add(id);
+			const group = memberships[0]?.operationalShipment && memberships[0].expedienteIds.length > 1 ? memberships[0] : null;
+			const review = group ? group.tariffReview : importaciones?.review;
+			if (review && !review.confirmed && review.sources?.sia?.rows?.length && review.sources?.preliquidacion?.rows?.length && (review.mode !== "external" || review.externalResult?.rows?.length) && (group ? group.expedienteIds.every((member) => hasOi(cases.get(member))) : hasOi(expediente))) awaitingComparison.add(id);
+		}
+		for (const service of importaciones?.services || []) {
+			const members = service.expedienteIds || [];
+			connect(id, members);
+			for (const member of members) connect(member, [id]);
+		}
+	}
+	const required = new Set([
+		...generalOi,
+		...confirmed,
+		...awaitingConfirmation,
+		...awaitingComparison,
+		...sourceCapture
+	]);
+	if (!required.size) return;
+	for (const id of required) for (const member of links.get(id) || []) required.add(member);
+	const dependencies = new Map([...links].map(([id, members]) => [id, [...members].sort()]));
+	const documentSequence = nextDocumentSequence(state);
+	const usedDocumentIds = new Set((state.documents || []).map((document) => document.id));
+	const sequenceIsFree = (sequence) => !usedDocumentIds.has(`DOC-${String(sequence).padStart(4, "0")}`);
+	const occupiedDocumentSequences = [...usedDocumentIds].flatMap((id) => {
+		const sequence = Number(/^DOC-(\d+)$/.exec(id)?.[1]);
+		return sequence >= documentSequence && !sequenceIsFree(sequence) ? [sequence] : [];
+	});
+	yield {
+		resource: COSTEO_DELIVERY_CONFIG,
+		key: "",
+		data: { workspace: {
+			...costeoWriteConfiguration(state),
+			documentSequence,
+			sequenceIsFree: sequenceIsFree(documentSequence),
+			nextSequenceIsFree: sequenceIsFree(documentSequence + 1),
+			occupiedDocumentSequences
+		} }
+	};
+	for (const row of projectCosteoWriteCases(state, referenceFor, groups, dependencies, required)) {
+		const record = row.workspace.expediente;
+		const purchase = purchaseStatusForTariffs(state, record);
+		yield {
+			resource: COSTEO_DELIVERY_CASE,
+			key: record.id,
+			data: {
+				...row,
+				canDeliver: confirmed.has(record.id),
+				awaitingConfirmation: awaitingConfirmation.has(record.id),
+				awaitingComparison: awaitingComparison.has(record.id),
+				sourceCapture: sourceCapture.has(record.id),
+				generalOi: generalOi.has(record.id),
+				purchase: {
+					currentTranslation: purchase.currentTranslation,
+					tariffPurchaseReview: purchase,
+					awaitingTranslation: awaitingPurchaseTranslation(state, record)
+				}
+			}
+		};
+	}
+}
+//#endregion
+//#region src/adapters/web/proformaOpeningContext.js
+var PROFORMA_OPENING_CONFIG = "apertura-configuracion-guardado";
+var pick$1 = (row, keys) => Object.fromEntries(keys.filter((key) => Object.hasOwn(row || {}, key)).map((key) => [key, row[key]]));
+function projectProformaOpeningConfiguration(state) {
+	const documentSequence = nextDocumentSequence(state);
+	const occupied = state.documents.flatMap((doc) => {
+		const sequence = Number(/^DOC-(\d+)$/.exec(doc.id)?.[1]);
+		return sequence >= documentSequence && doc.id === "DOC-" + String(sequence).padStart(4, "0") ? [sequence] : [];
+	});
+	return {
+		resource: PROFORMA_OPENING_CONFIG,
+		key: "",
+		data: {
+			workspace: {
+				...pick$1(state, [
+					"supplierMasters",
+					"providerBuyers",
+					"comprasAssignments",
+					"expedienteIdentityConfig",
+					"documentCatalog",
+					"documentRequirements",
+					"supplierPaymentConditions",
+					"paymentSupplierConfig",
+					"costeoConfig",
+					"timeGoals",
+					"comprasOrderRelations",
+					"comprasOrderSources"
+				]),
+				catalogs: pick$1(state.catalogs, [
+					"buyers",
+					"importers",
+					"users",
+					"companies",
+					"suppliers",
+					"currencies",
+					"transportTypes",
+					"cargoTypes",
+					"shipmentSizes",
+					"warehouseDestinations",
+					"warehouseStates",
+					"warehousePriorities",
+					"ports",
+					"incoterms",
+					"documentTypes",
+					"serviceSuppliers",
+					"costConcepts",
+					"origins",
+					"airports",
+					"nationalizationPlaces",
+					"nationalizationTypes",
+					"agencies"
+				]),
+				ui: pick$1(state.ui, [
+					"designVersion",
+					"dataProfile",
+					"scenarioDate",
+					"dataAsOf",
+					"realBuyerActor",
+					"realImporterActor"
+				])
+			},
+			documentSequence,
+			occupied,
+			invoiceOpeningProjection: 1,
+			revolvingOpeningProjection: 1,
+			obligationIds: (state.obligations || []).map((item) => item.id)
+		}
+	};
 }
 //#endregion
 //#region src/adapters/web/sharedQueryProjection.js
@@ -124647,7 +126389,7 @@ var getPayResources = new Set([
 	"importaciones-servicios",
 	"pagos-cuenta"
 ]);
-function* sharedQueryPages(state, attachmentReference, { paymentManagement = false, openedExpedienteId, caseProjectionIds } = {}) {
+function* sharedQueryPages(state, attachmentReference, { paymentManagement = false, openedExpedienteId, caseProjectionIds, omitOpeningPaymentDirectory = false, serviceWriteContext = false, costeoDeliveryWriteContext = false, proformaOpeningWriteContext = false } = {}) {
 	state = projectEarlyOpenings(state);
 	const belongsToProjection = (id) => openedExpedienteId ? id === openedExpedienteId : !caseProjectionIds || caseProjectionIds.has(id);
 	const affectedCases = openedExpedienteId || caseProjectionIds ? state.expedientes.filter((exp) => belongsToProjection(exp.id)) : state.expedientes;
@@ -124680,6 +126422,11 @@ function* sharedQueryPages(state, attachmentReference, { paymentManagement = fal
 			costeoCommercialSupportProjection: 1,
 			openingDraftCount: (state.ui?.openingDrafts || []).length
 		},
+		...costeoDeliveryWriteContext && {
+			costeoDeliveryWriteProjection: 1,
+			batchFollowupProjection: 1
+		},
+		...proformaOpeningWriteContext && { proformaOpeningWriteProjection: 1 },
 		ui: {
 			...fields(state.ui, [
 				"role",
@@ -124787,9 +126534,23 @@ function* sharedQueryPages(state, attachmentReference, { paymentManagement = fal
 		key: "",
 		data: board
 	};
+	if (serviceWriteContext) yield* projectServiceWriteContexts(state, attachmentReference);
+	if (costeoDeliveryWriteContext) yield* projectCosteoDeliveryWriteContexts(state, attachmentReference);
+	if (proformaOpeningWriteContext) yield projectProformaOpeningConfiguration(state);
 	if (openedExpedienteId) {
 		yield* projectServiceShipmentCandidates(affectedState);
 		if (paymentManagement) {
+			if (!omitOpeningPaymentDirectory) {
+				const sourcesById = new Map((state.documents || []).map((document) => [document.id, document]));
+				yield {
+					resource: PAYMENT_MANAGEMENT_RESOURCE,
+					key: "",
+					data: projectPaymentManagement(state, { get(id) {
+						if (!documentLookup.has(id) && sourcesById.has(id)) documentLookup.set(id, documentMetadata(sourcesById.get(id), attachmentReference));
+						return documentLookup.get(id);
+					} })
+				};
+			}
 			yield projectTransportLinkDirectory(state);
 			yield* projectCosteoAuxiliaryReads(state);
 		}
@@ -124966,6 +126727,20 @@ function* projectedQueries(state, attachmentReference, options) {
 	for (let page of sharedQueryPages(state, attachmentReference, options)) {
 		if (options?.paymentManagement) {
 			page = markFollowupDatePage(page);
+			const workspace = page.data?.workspace;
+			if (workspace) {
+				const purchases = Object.entries(workspace.revolvingAccountSummaries || {}).filter(([, account]) => account.operationalRevolving).map(([key]) => key);
+				const services = Object.fromEntries((workspace.expediente?.importaciones?.services || []).filter((item) => workspace.projectedServiceRevolving?.[item.id]?.operational).map((item) => [item.id, revolvingScopeKey(state, item)]));
+				const accounts = [...new Set([...purchases, ...Object.values(services)])];
+				if (accounts.length) page = {
+					...page,
+					data: {
+						...page.data,
+						revolvingAccounts: accounts,
+						...Object.keys(services).length && { revolvingServiceAccounts: services }
+					}
+				};
+			}
 			if (getPayResources.has(page.resource)) {
 				const payments = page.data.workspace?.payments || page.data.payments || [];
 				page = {
@@ -124977,6 +126752,13 @@ function* projectedQueries(state, attachmentReference, options) {
 				};
 			}
 		}
+		if (page.resource === "costeo-bandeja" && options?.costeoDeliveryWriteContext) page = {
+			...page,
+			data: {
+				...page.data,
+				batchFollowupProjection: 1
+			}
+		};
 		yield page;
 	}
 }
@@ -125005,12 +126787,28 @@ var openingChanges = new Set([
 ]);
 var unchangedPrefix = (previous = [], next = []) => previous.length <= next.length && previous.every((item, index) => next[index] === item);
 var sameRecords = (previous, next) => previous === next || Array.isArray(previous) && Array.isArray(next) && previous.length === next.length && unchangedPrefix(previous, next);
+function hasNewInvoiceApplications(before, after, expediente) {
+	if (!unchangedPrefix(before.obligations, after.obligations) || !unchangedPrefix(before.revolvingApplications, after.revolvingApplications)) return false;
+	const obligations = after.obligations.slice(before.obligations.length);
+	const applications = (after.revolvingApplications || []).slice(before.revolvingApplications?.length || 0);
+	const invoiceIds = new Set(expediente.compras.invoices.map((invoice) => invoice.id));
+	const documents = new Set(obligations.map((item) => item.id));
+	return obligations.length > 0 && obligations.length === applications.length && obligations.every((item) => invoiceIds.has(item.id) && item.expedienteIds?.length === 1 && item.expedienteIds[0] === expediente.id) && applications.every((item) => item.automaticInvoice === true && item.expedienteId === expediente.id && item.invoiceId === item.obligationId && documents.has(item.obligationId));
+}
 async function projectProformaOpeningChanges(before, after, action, attachmentReference, options) {
-	if (!options?.paymentManagement || action.type !== "COMPRA_CREATE_EXPEDIENTE" || action.payload?.openingType !== "op") return null;
+	const openingType = action.payload?.openingType;
+	const aviso = options?.scopedOpening && openingType === "aviso";
+	const factura = options?.scopedOpening && openingType === "factura";
+	if (!options?.paymentManagement || action.type !== "COMPRA_CREATE_EXPEDIENTE" || !aviso && !factura && openingType !== "op") return null;
 	const newCase = after.expedientes.at(-1);
-	if (!newCase?.compras?.proformaDocumentOnly || newCase.stage !== "Compras" || newCase.warehouse || newCase !== after.expedientes[before.expedientes.length] || after.ui.selectedExpedienteId !== newCase.id || newCase.importaciones?.shipment?.reference || newCase.importaciones?.shipment?.bl || newCase.importaciones?.shipment?.awb || !unchangedPrefix(before.expedientes, after.expedientes) || !unchangedPrefix(before.documents, after.documents) || !unchangedPrefix(before.history, after.history)) return null;
-	if (newCase.compras.invoices?.length || after.documents.slice(before.documents?.length || 0).some((doc) => doc.expedienteIds?.length !== 1 || doc.expedienteIds[0] !== newCase.id)) return null;
-	for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) if (!openingChanges.has(key) && !sameRecords(before[key], after[key])) return null;
+	const shipment = newCase?.importaciones?.shipment;
+	if (!newCase || newCase.warehouse || newCase.compras?.openingType !== openingType || newCase.stage !== (aviso || action.payload.invoiceDocumentOnly ? "Apertura" : "Compras") || openingType === "op" && (!newCase.compras.proformaDocumentOnly || shipment?.reference || shipment?.bl || shipment?.awb) || newCase !== after.expedientes[before.expedientes.length] || after.ui.selectedExpedienteId !== newCase.id || !unchangedPrefix(before.expedientes, after.expedientes) || !unchangedPrefix(before.documents, after.documents) || !unchangedPrefix(before.history, after.history)) return null;
+	if (Boolean(newCase.compras.invoices?.length) !== Boolean(factura) || after.documents.slice(before.documents?.length || 0).some((doc) => doc.expedienteIds?.length !== 1 || doc.expedienteIds[0] !== newCase.id)) return null;
+	const financialOpening = factura && hasNewInvoiceApplications(before, after, newCase);
+	for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+		if (financialOpening && ["obligations", "revolvingApplications"].includes(key)) continue;
+		if (!openingChanges.has(key) && !sameRecords(before[key], after[key])) return null;
+	}
 	const oldDrafts = before.ui?.openingDrafts || [], newDrafts = after.ui?.openingDrafts || [];
 	if (oldDrafts.length !== newDrafts.length || oldDrafts.some((draft, index) => {
 		const next = newDrafts[index];
@@ -125018,7 +126816,8 @@ async function projectProformaOpeningChanges(before, after, action, attachmentRe
 	})) return null;
 	const updated = await collectQueries(after, attachmentReference, {
 		...options,
-		openedExpedienteId: newCase.id
+		openedExpedienteId: newCase.id,
+		omitOpeningPaymentDirectory: aviso
 	}, options.pause);
 	if (oldDrafts.some((draft) => draft.id === action.payload.draftId && /^BOR-[0-9]{1,16}$/.test(draft.id))) updated.push({
 		resource: "apertura-borrador",
@@ -125028,6 +126827,81 @@ async function projectProformaOpeningChanges(before, after, action, attachmentRe
 	return updated;
 }
 var encoder = new TextEncoder();
+async function projectSupportEditChanges(before, after, action, attachmentReference, options) {
+	if (!options?.paymentManagement || before.ui?.dataProfile !== "REAL_LOCAL") return null;
+	const caseProjectionIds = casesAffectedBySupportEdit(before, after, action);
+	if (!caseProjectionIds) return null;
+	const { updates } = await sharedQueryChanges(before, after, attachmentReference, {
+		...options,
+		caseProjectionIds
+	});
+	return updates;
+}
+async function projectCosteoDeliveryChanges(before, after, action, attachmentReference, options) {
+	if (!options?.paymentManagement || before.ui?.dataProfile !== "REAL_LOCAL") return null;
+	const caseProjectionIds = costeoDeliveryCases(after, action);
+	if (!caseProjectionIds || before.expedientes.length !== after.expedientes.length || before.expedientes.some((record, index) => !caseProjectionIds.has(record.id) && record !== after.expedientes[index]) || !unchangedPrefix(before.documents, after.documents) || after.documents.slice(before.documents.length).some((record) => record.expedienteIds.some((id) => !caseProjectionIds.has(id)))) return null;
+	const { updates } = await sharedQueryChanges(before, after, attachmentReference, {
+		...options,
+		caseProjectionIds
+	});
+	return updates;
+}
+var paymentWriteCollections = {
+	PAY_SET_FOLLOWUP_PAUSE: ["payments"],
+	PAY_CANCEL_REMAINDER: ["payments"],
+	PAY_RECORD_DISBURSEMENT: ["payments", "documents"],
+	PAY_REMOVE_STATEMENT_SUPPORT: ["paymentStatements"],
+	PAY_RECORD_CREDIT_NOTE: ["documents", "revolvingCreditNotes"]
+};
+function onlyRecordChanged(before, after, id) {
+	return before.length === after.length && before.some((item, index) => item.id === id && item !== after[index]) && before.every((item, index) => item === after[index] || item.id === id && after[index]?.id === id);
+}
+function paymentWriteCases(before, after, action) {
+	const collections = paymentWriteCollections[action.type];
+	const previousHistory = before.history || [], currentHistory = after.history || [];
+	if (!collections || before.expedientes.length !== after.expedientes.length || !before.expedientes.every((exp, index) => exp.id === after.expedientes[index].id) || !unchangedPrefix(previousHistory, currentHistory)) return null;
+	const changed = new Set([
+		...collections,
+		"processedActions",
+		"history",
+		"expedientes",
+		"notifications"
+	]);
+	if ([...new Set([...Object.keys(before), ...Object.keys(after)])].some((key) => !changed.has(key) && !sameRecords(before[key], after[key]))) return null;
+	const affected = new Set(after.expedientes.filter((exp, index) => exp !== before.expedientes[index]).map((exp) => exp.id));
+	for (const event of currentHistory.slice(previousHistory.length)) if (event.expedienteId) affected.add(event.expedienteId);
+	if (action.type === "PAY_REMOVE_STATEMENT_SUPPORT" && !onlyRecordChanged(before.paymentStatements || [], after.paymentStatements || [], action.payload.statementId)) return null;
+	if (action.type === "PAY_RECORD_CREDIT_NOTE") {
+		if (!unchangedPrefix(before.documents, after.documents) || !unchangedPrefix(before.revolvingCreditNotes || [], after.revolvingCreditNotes || [])) return null;
+		for (const document of after.documents.slice(before.documents.length)) for (const id of document.expedienteIds || []) affected.add(id);
+	}
+	if (collections.includes("payments")) {
+		if (!unchangedPrefix(before.documents, after.documents)) return null;
+		for (const document of after.documents.slice(before.documents.length)) for (const id of document.expedienteIds || []) affected.add(id);
+		const { paymentId } = action.payload;
+		if (!onlyRecordChanged(before.payments, after.payments, paymentId)) return null;
+		const records = [before, after].map((state) => state.payments.find((item) => item.id === paymentId));
+		const obligationIds = new Set(records.flatMap((payment) => (payment.applications || []).map((row) => row.obligationId)));
+		for (const id of records.flatMap((payment) => payment.expedienteIds || [])) affected.add(id);
+		for (const obligation of after.obligations) {
+			if (!obligationIds.has(obligation.id)) continue;
+			for (const id of obligation.expedienteIds || []) affected.add(id);
+		}
+		for (const exp of after.expedientes) if (obligationIds.has("PROFORMA-" + exp.id) || exp.compras?.invoices?.some((row) => obligationIds.has(row.id)) || exp.importaciones?.services?.some((row) => row.paymentId === paymentId || obligationIds.has(row.id))) affected.add(exp.id);
+	}
+	for (const group of after.costingGroups || []) if (group.expedienteIds.some((id) => affected.has(id))) for (const id of group.expedienteIds) affected.add(id);
+	return affected;
+}
+async function projectPaymentWriteChanges(before, after, action, attachmentReference, options) {
+	if (!options?.paymentManagement) return null;
+	const caseProjectionIds = paymentWriteCases(before, after, action);
+	if (!caseProjectionIds) return null;
+	return (await sharedQueryChanges(before, after, attachmentReference, {
+		...options,
+		caseProjectionIds
+	})).updates;
+}
 async function pageSignature(page, json) {
 	const { resource, key } = page;
 	return {
@@ -125108,54 +126982,12 @@ async function sharedQueryChanges(before, after, attachmentReference, options, c
 	};
 }
 //#endregion
-//#region src/adapters/web/sharedCasePayload.js
-function base64(bytes) {
-	if (bytes.toBase64) return bytes.toBase64();
-	let text = "";
-	for (let offset = 0; offset < bytes.length; offset += 16384) text += String.fromCharCode(...bytes.subarray(offset, offset + 16384));
-	return btoa(text);
-}
-async function packCaseQueries(pages, pause) {
-	const packed = [];
-	for (const page of pages) {
-		const frame = pause?.();
-		if (frame) await frame;
-		const { workspace, ...data } = page.data || {};
-		if (!workspace) {
-			packed.push(page);
-			continue;
-		}
-		const json = JSON.stringify(workspace);
-		if (json.length < 16384) {
-			packed.push(["compras-cotejo", "importaciones-aranceles"].includes(page.resource) ? {
-				...page,
-				data: {
-					...data,
-					workspaceJson: json
-				}
-			} : page);
-			continue;
-		}
-		const stream = new Blob([json]).stream().pipeThrough(new CompressionStream("gzip"));
-		packed.push({
-			...page,
-			data: {
-				...data,
-				workspaceGzip: base64(new Uint8Array(await new Response(stream).arrayBuffer()))
-			}
-		});
-	}
-	return packed;
-}
-//#endregion
-//#region src/adapters/web/sharedCaseSession.js
-var openingDraftReferences = /* @__PURE__ */ new WeakMap();
-var openingDraftReference = (file, draftId) => openingDraftReferences.get(file)?.get(draftId);
-//#endregion
 //#region src/adapters/web/webDemo.js
 var storageKey = "atlas-demo.workspace.v1";
 var fileMarker = "__atlasWebFile";
 var fileReferences = /* @__PURE__ */ new WeakMap();
+var queryPartBytes = 4 * 1024 * 1024;
+var singleCommitBytes = 24 * 1024 * 1024;
 var checkpointAttachmentReference = (file) => fileReferences.get(file);
 function workspaceToken(storage) {
 	const existing = storage.getItem(storageKey);
@@ -125242,12 +127074,15 @@ var applicationIndex = (state) => new Map((state.comprasOrderApplications || [])
 function changed(before, after, removed) {
 	return [...[...after].filter(([key, value]) => value !== before.get(key) && JSON.stringify(value) !== JSON.stringify(before.get(key))).map(([, value]) => value), ...removed ? [...before].filter(([key]) => !after.has(key)).map(([, value]) => removed(value)) : []];
 }
+function webInvoiceChanges(before, after) {
+	return changed(invoiceIndex(before), invoiceIndex(after), ({ expediente, id }) => ({
+		expediente,
+		id
+	}));
+}
 function webPersistenceChanges(before, after) {
 	return {
-		invoices: changed(invoiceIndex(before), invoiceIndex(after), ({ expediente, id }) => ({
-			expediente,
-			id
-		})),
+		invoices: webInvoiceChanges(before, after),
 		sources: changed(sourceIndex(before), sourceIndex(after)),
 		uses: changed(applicationIndex(before), applicationIndex(after), ({ id }) => ({ id }))
 	};
@@ -125283,7 +127118,7 @@ function attachmentPaths(value, paths) {
 	if (value[fileMarker]) paths.add(value[fileMarker]);
 	else for (const item of Object.values(value)) attachmentPaths(item, paths);
 }
-async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storage = globalThis.localStorage, fetchImpl = globalThis.fetch, notify = () => {}, onStatus = () => {}, onRetryAvailable = () => {}, checkpointContract = "", publishScreenQueries = false }) {
+async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storage = globalThis.localStorage, fetchImpl = globalThis.fetch, notify = () => {}, onStatus = () => {}, onRetryAvailable = () => {}, checkpointContract = "", publishScreenQueries = false, paymentManagement = true, readerContract = webReaderContract }) {
 	const locks = globalThis.navigator?.locks;
 	const token = shared ? "shared" : locks ? await locks.request(storageKey, () => workspaceToken(storage)) : workspaceToken(storage);
 	let activeEndpoint = endpoint;
@@ -125310,7 +127145,7 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 			const controller = new AbortController();
 			const timeout = setTimeout(() => controller.abort(), alternate && attempt === 1 ? 2e4 : 45e3);
 			try {
-				const path = stateReadPath(simple, contract, after, shared ? webReaderContract : "");
+				const path = stateReadPath(simple, contract, after, shared ? readerContract : "");
 				const remote = await (shared && firstRead && attempt === 1 && takeSharedWebRead(service + "/" + path, fetchImpl) || request(path, { signal: controller.signal }, {
 					service,
 					workspaceHeader: !simple
@@ -125480,6 +127315,7 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 		const expectedAdvance = 1 + (entry.atomicCosteoSteps?.length || 0);
 		const referenced = /* @__PURE__ */ new Set();
 		attachmentPaths(entry.action, referenced);
+		const referenceFor = (file) => references.get(file) || fileReferences.get(file);
 		if (draftSource && Array.from(referenced).some((path) => !path.startsWith(key + "/"))) entry.openingDraftSourceVersion = draftSource.version;
 		const uploads = files.filter((item) => !item.uploaded && referenced.has(item.path));
 		for (const [completed, item] of uploads.entries()) {
@@ -125514,15 +127350,27 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 				});
 			};
 		}
+		if (shared && after && needsPaymentReaderReplacement(action)) {
+			const retained = /* @__PURE__ */ new Set();
+			entry.legacyPaymentState = {
+				payload: await packPaymentReaderState(after, (file) => {
+					const saved = referenceFor(file);
+					if (!saved) return encodeStoredValue(file);
+					retained.add(saved[fileMarker]);
+					return saved;
+				}),
+				files: [...retained].sort()
+			};
+		}
 		const commit = {
 			revision: expectedRevision,
 			key,
 			entry,
 			...webPersistenceChanges(before, after)
 		};
-		async function send(path, value) {
+		async function send(path, value, progress = { label: "Esperando confirmación del guardado…" }) {
 			const body = JSON.stringify(value);
-			onProgress?.({ label: "Esperando confirmación del guardado…" });
+			onProgress?.(progress);
 			return retryTransient(async () => (await request(path, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
@@ -125530,32 +127378,76 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 				signal: AbortSignal.timeout(45e3)
 			})).json());
 		}
+		async function commitQueries(pages, replace) {
+			const packed = await packCaseQueries(pages, pause);
+			let snapshot;
+			if (replace) {
+				const chunks = ["["];
+				for (const page of packed) {
+					await pause?.();
+					if (chunks.length > 1) chunks.push(",");
+					chunks.push(JSON.stringify(page));
+				}
+				chunks.push("]");
+				snapshot = new Blob(chunks);
+			}
+			if (!snapshot || snapshot.size <= singleCommitBytes) try {
+				return await send("commit-screen-queries", {
+					...commit,
+					pages: packed,
+					replace
+				});
+			} catch (error) {
+				if (error.status !== 413) throw error;
+			}
+			snapshot ||= new Blob([JSON.stringify(packed)]);
+			const parts = Math.ceil(snapshot.size / queryPartBytes);
+			for (let attempt = 0;; attempt++) {
+				for (let part = 0; part < parts; part++) {
+					const bytes = new Uint8Array(await snapshot.slice(part * queryPartBytes, (part + 1) * queryPartBytes).arrayBuffer());
+					const prepared = await send("stage-write-queries", {
+						revision: expectedRevision,
+						key,
+						parts,
+						part,
+						data: encodeQueryBytes(bytes)
+					}, {
+						label: "Preparando datos del guardado…",
+						completed: part,
+						total: parts
+					});
+					if (prepared?.savedRevision === expectedRevision + 1) break;
+					if (prepared?.revision !== expectedRevision || prepared?.part !== part) throw Error("Supabase no confirmó los datos preparados para este guardado.");
+				}
+				try {
+					return await send("commit-screen-queries", {
+						...commit,
+						parts,
+						replace
+					});
+				} catch (error) {
+					if (error.status !== 425 || attempt !== 0) throw error;
+				}
+			}
+		}
 		let confirmed;
 		if (shared && publishScreenQueries) {
 			const confirmedDigests = confirmedQueries?.revision === expectedRevision ? confirmedQueries.digests : void 0;
-			const referenceFor = (file) => references.get(file) || fileReferences.get(file);
 			const projectionOptions = {
-				paymentManagement: true,
+				paymentManagement,
+				serviceWriteContext: paymentManagement,
 				pause
 			};
-			const scopedUpdates = await projectProformaOpeningChanges(before, after, action, referenceFor, projectionOptions) ?? await projectScopedCostSourceChanges(before, after, action, referenceFor, projectionOptions);
+			const scopedUpdates = await projectPaymentWriteChanges(before, after, action, referenceFor, projectionOptions) ?? await projectProformaOpeningChanges(before, after, action, referenceFor, projectionOptions) ?? await projectScopedCostSourceChanges(before, after, action, referenceFor, projectionOptions) ?? await projectSupportEditChanges(before, after, action, referenceFor, projectionOptions) ?? await projectCosteoDeliveryChanges(before, after, action, referenceFor, projectionOptions);
 			const scopedDigests = scopedUpdates ? await refreshSharedQueryDigests(confirmedDigests, scopedUpdates) : void 0;
 			let projection = scopedUpdates ? null : await sharedQueryChanges(before, after, referenceFor, projectionOptions, confirmedDigests);
 			try {
-				confirmed = await send("commit-screen-queries", {
-					...commit,
-					pages: await packCaseQueries(scopedUpdates || projection.updates, pause),
-					replace: false
-				});
+				confirmed = await commitQueries(scopedUpdates || projection.updates, false);
 			} catch (error) {
 				if (error.status !== 412) throw error;
 				onProgress?.({ label: "Preparando la confirmación del guardado…" });
 				projection ||= await sharedQueryChanges(before, after, referenceFor, projectionOptions, confirmedDigests);
-				confirmed = await send("commit-screen-queries", {
-					...commit,
-					pages: await packCaseQueries(projection.pages, pause),
-					replace: true
-				});
+				confirmed = await commitQueries(projection.pages, true);
 			}
 			if (confirmed?.queryRevision !== confirmed?.revision || confirmed?.revision !== expectedRevision + expectedAdvance) throw Error("Supabase no devolvió la revisión consultable del guardado.");
 			confirmedQueries = {
@@ -125866,7 +127758,9 @@ var articleMasterCommands = new Set([
 	"COMPRA_RESOLVE_IMPORT_RETURN",
 	"IMPORT_REACCEPT_COMPRAS",
 	"IMPORT_SAVE_AGENCY_TRANSLATION",
-	"IMPORT_SAVE_SHIPMENT_TRANSLATIONS",
+	"IMPORT_SAVE_SHIPMENT_TRANSLATIONS"
+]);
+var tariffCommands = new Set([
 	"IMPORT_LOAD_SOURCE",
 	"IMPORT_LOAD_SOURCES",
 	"IMPORT_COMPARE_SOURCES",
@@ -125876,6 +127770,14 @@ var articleMasterCommands = new Set([
 	"IMPORT18_REVIEW_PREFERENCE"
 ]);
 function canRunWithoutPublishedMaster(type, payload, state) {
+	if (tariffCommands.has(type)) {
+		if (!state) return false;
+		const id = resolveExpedienteId(state, payload?.expedienteId);
+		const exp = state.expedientes.find((item) => item.id === id);
+		const source = exp?.compras?.jde?.versions?.at(-1);
+		const evidence = id === state.projectedCaseExpedienteId ? state.projectedCaseFacts : state.projectedCaseFacts?.tariffMembers?.[id];
+		return !source || source.kind === "supabase-shared" || evidence?.tariffPurchaseReview?.delivered === true || Boolean(confirmedHistoricalPurchaseDelivery(state, exp));
+	}
 	if (!articleMasterCommands.has(type)) return true;
 	if (type === "IMPORT_SAVE_AGENCY_TRANSLATION" || type === "IMPORT_SAVE_SHIPMENT_TRANSLATIONS") return payload?.mode === "manual";
 	if (state && (type === "COMPRA_RESOLVE_IMPORT_RETURN" || type === "IMPORT_REACCEPT_COMPRAS")) {
@@ -125897,7 +127799,7 @@ function canRunWithoutPublishedMaster(type, payload, state) {
 //#region src/state/publishedJournal.js
 function canReplayWithArticleFields(state, { type, payload }) {
 	if (canRunWithoutPublishedMaster(type, payload, state)) return true;
-	if (!["IMPORT_SAVE_AGENCY_TRANSLATION", "IMPORT18_SET_TARIFF_OPTIONS"].includes(type)) return false;
+	if (type !== "IMPORT_SAVE_AGENCY_TRANSLATION") return false;
 	const source = state.expedientes.find((item) => item.id === resolveExpedienteId(state, payload?.expedienteId))?.compras?.jde?.versions?.at(-1);
 	return !source || source.kind === "supabase-shared";
 }
@@ -127721,9 +129623,11 @@ function checkOpeningConflict(before, latest, { type, payload }) {
 		if (draft(before) !== draft(latest)) throw openingDraftChanged();
 	}
 	if (type !== "COMPRA_CREATE_EXPEDIENTE" || payload.openingType !== "factura") return;
+	assertFreshOpeningInvoices(latest, payload, new Set(before.expedientes.flatMap((exp) => (exp.compras?.invoices || []).map((invoice) => invoice.id))));
+}
+function assertFreshOpeningInvoices(latest, payload, existing) {
 	const numbers = new Set([payload.reference, ...(payload.invoices || []).map((item) => item.number)].map((value) => String(value || "").trim().toUpperCase()));
 	numbers.delete("");
-	const existing = new Set(before.expedientes.flatMap((exp) => (exp.compras?.invoices || []).map((invoice) => invoice.id)));
 	if (latest.expedientes.some((exp) => exp.company === payload.company && exp.supplier === payload.supplier && exp.compras?.invoices?.some((invoice) => !existing.has(invoice.id) && numbers.has(String(invoice.number).trim().toUpperCase())))) throw openingConflict("Otra pestaña ya registró una factura de esta captura. Tu detalle sigue en pantalla. Revisa el expediente registrado.");
 }
 //#endregion
@@ -127997,6 +129901,29 @@ function projectOperationalSession(state, route) {
 	return stateForScreen;
 }
 //#endregion
+//#region src/adapters/web/operationalPaymentCommand.js
+var sourceKey = (value) => typeof value === "string" && value.trim().length > 0;
+var capturedCut = (payload) => Boolean(payload.statementId) && Number.isSafeInteger(payload.statementVersion) && Number.isSafeInteger(payload.expectedCents) && payload.expectedCents > 0;
+function isScopedPaymentCommand(type, payload, route) {
+	if (!payload || !route) return false;
+	if (type === "PAY_CREATE" && sourceKey(payload.sourceKey)) {
+		if (route.area === "pagos") return payload.source === "documentos" && Array.isArray(payload.documentSelections) || payload.source === "independiente" && payload.independentRequest === true;
+		return route.area === "compras" && Boolean(route.expedienteId && route.expedienteId === payload.expedienteId) && payload.source === "compras" && payload.useSupplierCondition === true && (Array.isArray(payload.purchaseSelections) || payload.purchaseAdvanceForm === true);
+	}
+	if (type === "IMPORT_REQUEST_SERVICE_PAYMENT") return route.area === "importaciones" && Boolean(route.expedienteId && route.expedienteId === payload.expedienteId && payload.serviceId) && sourceKey(payload.followup?.sourceKey) && !payload.reactivatePaymentId && !payload.revolvingException && Array.isArray(payload.followup.expectedService?.expedienteIds);
+	if (type === "PAY_CREATE_STATEMENT_REQUEST") return route.area === "pagos" && capturedCut(payload) && sourceKey(payload.sourceKey) && Array.isArray(payload.documentSelections);
+	if (type === "PAY_CREATE_REVOLVING_REPLENISHMENT") return route.area === "pagos" && capturedCut(payload) && Boolean(payload.projection && Array.isArray(payload.followup?.files));
+	if (type === "PAY_SET_FOLLOWUP_PAUSE") return route.area === "pagos" && Boolean(route.paymentId && route.paymentId === payload.paymentId) && Object.hasOwn(payload, "expectedPauseEvent") && typeof payload.paused === "boolean";
+	if (type === "PAY_CANCEL_REMAINDER" || type === "PAY_RECORD_DISBURSEMENT") {
+		if (route.area !== "pagos" || !route.paymentId || route.paymentId !== payload.paymentId || !Number.isSafeInteger(payload.expectedPendingCents) || payload.expectedPendingCents <= 0) return false;
+		return type === "PAY_CANCEL_REMAINDER" ? payload.fromFollowup === true && payload.verifiedCancellation === true : payload.confirmedInFollowup === true && sourceKey(payload.reference);
+	}
+	if (type === "PAY_REMOVE_STATEMENT_SUPPORT") return route.area === "pagos" && Boolean(payload.statementId && payload.period && payload.documentId) && Number.isSafeInteger(payload.documentVersion);
+	if (type === "PAY_IMPORT_STATEMENT") return route.area === "pagos" && payload.documentOnly === true && payload.supportOnly === true && Boolean(payload.supplier && payload.currency && payload.period && payload.file) && Object.hasOwn(payload, "documentId") && Object.hasOwn(payload, "documentVersion");
+	if (type === "PAY_RECORD_CREDIT_NOTE") return route.area === "pagos" || route.area === "compras" && Boolean(route.expedienteId && route.expedienteId === payload.expedienteId);
+	return false;
+}
+//#endregion
 //#region scripts/atlas-supabase/web/operationalService.mjs
 var fail = (status, message) => Object.assign(Error(message), { status });
 var conflict = () => fail(409, "Otra persona modificó los mismos datos. Tu captura sigue abierta para revisar el cambio.");
@@ -128043,7 +129970,25 @@ function useStagedFiles(value, key, journal) {
 }
 var fingerprint = (value) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 var eventSerial = (id) => Number(/^EV-(\d+)(?::|$)/.exec(id || "")?.[1]) || 0;
-function createOperationalService({ openJournal, restore, loadFullMaster, loadArticleFields, receipt, now = () => /* @__PURE__ */ new Date() }) {
+function capturedServiceForPayment(state, payload) {
+	const service = state.expedientes.find((item) => item.id === payload.expedienteId)?.importaciones?.services?.find((item) => item.id === payload.serviceId);
+	const expected = payload.followup.expectedService;
+	const document = service && state.documents.find((item) => item.id === service.documentId);
+	if (!service || expected.totalCents !== toCents(service.total) || !sameServiceEditVersion(expected, serviceEditVersion(service, document))) throw Error("La factura de servicio cambió. Abre el seguimiento desde la factura vigente.");
+	const previous = state.payments.find((item) => item.id === service.paymentId);
+	if (service.paymentId && previous?.sourceKey !== payload.followup.sourceKey) throw Error("Ya existe un seguimiento para esta factura de servicio.");
+}
+function paymentForCommand(state, { type, payload }) {
+	if (type === "PAY_CREATE") return state.payments.find((item) => item.sourceKey === payload.sourceKey);
+	if (type === "IMPORT_REQUEST_SERVICE_PAYMENT") return state.payments.find((item) => item.source === "importaciones" && item.sourceKey === payload.followup.sourceKey);
+	if (type === "PAY_CREATE_STATEMENT_REQUEST") return state.payments.find((item) => item.source === "estado_cuenta" && item.statementId === payload.statementId && item.sourceKey === payload.sourceKey);
+	if (type === "PAY_CREATE_REVOLVING_REPLENISHMENT") {
+		const statement = state.paymentStatements.find((item) => item.id === payload.statementId);
+		const scope = statement && revolvingScopeKey(state, statement);
+		return state.payments.find((item) => item.kind === "revolving_replenishment" && item.cut === statement?.period && item.status !== "remanente_cancelado" && revolvingScopeKey(state, item) === scope);
+	}
+}
+function createOperationalService({ openJournal, restore, loadFullMaster, loadArticleFields, receipt, scopedPayments = false, now = () => /* @__PURE__ */ new Date() }) {
 	let loaded, masterLoading;
 	let tail = Promise.resolve();
 	let writing = 0;
@@ -128152,9 +130097,22 @@ function createOperationalService({ openJournal, restore, loadFullMaster, loadAr
 			}, route, input.ui, options);
 		});
 	};
-	const command = (input) => {
+	const command = (input, paymentOnly = false) => {
 		const route = routeOf(input);
 		if (!actionKey.test(input.key || "") || !Number.isSafeInteger(input.revision) || input.revision < 0 || !actionName.test(input.type || "") || !input.payload || typeof input.payload !== "object" || Array.isArray(input.payload)) throw fail(400, "La solicitud de guardado no es válida.");
+		if (paymentOnly && !isScopedPaymentCommand(input.type, input.payload, route)) throw fail(400, "La operación no corresponde a esta pantalla de Pagos.");
+		async function result(store, savedRevision, unchanged = false, paymentId) {
+			const data = unchanged ? { unchanged: true } : { savedRevision };
+			if (paymentOnly) return {
+				revision: Math.max(store.journal.revision, savedRevision ?? 0),
+				...data,
+				...paymentId && { paymentId }
+			};
+			return {
+				...await screen(store, route, input.ui, { afterSave: !unchanged }),
+				...data
+			};
+		}
 		writing++;
 		return use(async (store) => {
 			const ui = sessionContext(store.state, input.ui, route);
@@ -128166,13 +130124,10 @@ function createOperationalService({ openJournal, restore, loadFullMaster, loadAr
 			]);
 			const previous = await receipt(input.key);
 			if (previous) {
-				if (previous.fingerprint !== hash || previous.revision > store.journal.revision) throw conflict();
-				return {
-					...await screen(store, route, input.ui, { afterSave: true }),
-					savedRevision: previous.revision
-				};
+				if (previous.fingerprint !== hash || !paymentOnly && previous.revision > store.journal.revision) throw conflict();
+				return result(store, previous.revision, false, previous.paymentId);
 			}
-			const original = versions.get(input.revision);
+			const original = paymentOnly && input.revision <= store.revision ? store.state : versions.get(input.revision);
 			if (!original) throw fail(409, "Hay una versión más reciente. Tu captura sigue abierta para revisar los datos antes de guardar.");
 			const payload = decodeStoredValue(useStagedFiles(input.payload, input.key, store.journal));
 			const withMaster = async (state) => state.articleMaster || canRunWithoutPublishedMaster(input.type, payload, state) ? state : {
@@ -128197,15 +130152,27 @@ function createOperationalService({ openJournal, restore, loadFullMaster, loadAr
 				role: ui.role,
 				requestFingerprint: hash
 			};
-			let intended;
-			try {
-				intended = sessionReducer(base, action);
-			} catch (error) {
-				throw fail(422, error.message);
+			function apply(before, candidate) {
+				try {
+					if (paymentOnly && candidate.type === "IMPORT_REQUEST_SERVICE_PAYMENT") capturedServiceForPayment(before, candidate.payload);
+					const after = sessionReducer(before, candidate);
+					const payment = paymentOnly && paymentForCommand(after, candidate);
+					return {
+						action: payment && canReadPayment(after, payment) ? {
+							...candidate,
+							paymentResultId: payment.id
+						} : candidate,
+						before,
+						after
+					};
+				} catch (error) {
+					throw fail(422, error.message);
+				}
 			}
+			const proposed = apply(base, action);
 			const reconcile = async (current, candidate) => {
 				checkOpeningConflict(base, current, candidate);
-				if (!candidate.type.startsWith("COMPRA_CREATE_EXPEDIENTE") && concurrentEdit(base, intended, current)) throw conflict();
+				if (!paymentOnly && !candidate.type.startsWith("COMPRA_CREATE_EXPEDIENTE") && concurrentEdit(base, proposed.after, current)) throw conflict();
 				const before = {
 					...await withMaster(current),
 					ui: {
@@ -128213,55 +130180,46 @@ function createOperationalService({ openJournal, restore, loadFullMaster, loadAr
 						openingDrafts: current.ui.openingDrafts
 					}
 				};
-				const prepared = {
+				return apply(before, {
 					...candidate,
 					payload: prepareAutomaticShipmentSave(before, input.type, payload)
-				};
-				try {
-					return {
-						action: prepared,
-						before,
-						after: sessionReducer(before, prepared)
-					};
-				} catch (error) {
-					throw fail(422, error.message);
-				}
+				});
 			};
-			const current = input.revision === store.journal.revision ? {
-				action,
-				before: base,
-				after: intended
-			} : await reconcile(store.state, action);
-			if (current.before === current.after) return {
-				...await screen(store, route, input.ui),
-				unchanged: true
-			};
+			const current = paymentOnly || input.revision === store.journal.revision ? proposed : await reconcile(store.state, action);
+			if (current.before === current.after) return result(store, void 0, true, current.action.paymentResultId);
+			let committedAction = current.action;
 			const rebase = async (entries) => {
 				const latest = await restorePublishedJournal(store.state, entries, {
 					loadArticleFields,
 					loadFullMaster: getMaster
 				});
 				for (const entry of entries) serial = Math.max(serial, eventSerial(entry.action.id));
-				return reconcile(latest, {
+				const reconciled = await reconcile(latest, {
 					...action,
 					id: "EV-" + ++serial
 				});
+				committedAction = reconciled.action;
+				return reconciled;
 			};
-			store.state = await store.journal.enqueue(current.action, current.before.ui, {
-				before: current.before,
-				after: current.after,
-				waitForSave: true,
-				actionKey: input.key,
-				operationId: input.key,
-				saveToken: input
-			}, rebase);
+			try {
+				store.state = await store.journal.enqueue(current.action, current.before.ui, {
+					before: current.before,
+					after: current.after,
+					waitForSave: true,
+					actionKey: input.key,
+					operationId: input.key,
+					saveToken: input
+				}, rebase);
+			} catch (error) {
+				if (!paymentOnly) throw error;
+				const recovered = await receipt(input.key).catch(() => null);
+				if (recovered?.fingerprint !== hash) throw error;
+				return result(store, recovered.revision, false, recovered.paymentId);
+			}
 			const savedRevision = store.journal.revision;
 			store.revision = savedRevision;
 			remember(savedRevision, store.state);
-			return {
-				...await screen(store, route, input.ui, { afterSave: true }),
-				savedRevision
-			};
+			return result(store, savedRevision, false, committedAction.paymentResultId);
 		}).finally(() => {
 			writing--;
 		});
@@ -128270,17 +130228,21 @@ function createOperationalService({ openJournal, restore, loadFullMaster, loadAr
 		ready: () => use((store) => ({ revision: store.journal.revision })),
 		read,
 		command,
+		paymentCommand: (input) => {
+			if (!scopedPayments) throw fail(503, "Las consultas compartidas de Pagos aún no están disponibles para este servicio.");
+			return command(input, true);
+		},
 		stage: async (key, index, blob) => {
 			if (!actionKey.test(key || "") || !slot(index) || !blob.size || blob.size > sharedFileLimit) throw fail(413, "El archivo supera el tamaño permitido o no tiene una referencia válida.");
-			const store = await load();
-			for (let attempt = 0;; attempt++) {
-				const { revision } = await store.journal.readSince(store.revision);
-				try {
-					await store.journal.stageAttachment(key, index, revision, blob);
-					break;
-				} catch (error) {
-					if (error.status !== 409 || attempt >= 1) throw error;
-				}
+			const { journal } = await load();
+			const expected = journal.revision;
+			try {
+				await journal.stageAttachment(key, index, expected, blob);
+			} catch (error) {
+				if (error.status !== 409) throw error;
+				const { revision } = await journal.readSince(expected);
+				if (revision === expected) throw error;
+				await journal.stageAttachment(key, index, revision, blob);
 			}
 			return { staged: true };
 		},
@@ -128297,11 +130259,15 @@ var checkpointAssetBase = "/demo-app-importaciones-cp/";
 var checkpointProcessorContract = webCheckpointContract;
 function createPublishedOperationalService(endpoint, readPublishedAsset) {
 	const loadFullMaster = async () => preparePrivateArticleMaster((await readPublishedDataset({ fetchImpl: readPublishedAsset })).articleMaster);
+	const publishScreenQueries = true;
 	return createOperationalService({
+		scopedPayments: true,
 		openJournal: () => openWebDemo({
 			endpoint,
 			shared: true,
-			checkpointContract: webCheckpointContract
+			checkpointContract: webCheckpointContract,
+			publishScreenQueries,
+			readerContract: "operativas-3"
 		}),
 		async restore(journal) {
 			const initial = await prepareStartupSession({
@@ -128330,7 +130296,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 }
 async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false } = {}) {
 	const prior = state.checkpoint;
-	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "5e0c3f9b1b4c85b6311eed23366d0cb8d35b0a0ed7ad2c1e980a05d4832314d6" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
+	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "27395018aeb56fec3b5a3976badda7bdc212c5f9230ac7b52e6161fff369a9f9" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
 		designVersion: "v18",
 		deferArticleMaster: true,
@@ -128354,7 +130320,12 @@ async function buildStartupCheckpoint(state, readPublishedAsset, { includeQuerie
 		contract: webCheckpointContract,
 		revision: state.revision,
 		payload,
-		...includeQueries && { queries: await packCaseQueries(buildSharedQueries(restored, checkpointAttachmentReference, { paymentManagement: true })) }
+		...includeQueries && { queries: await packCaseQueries(buildSharedQueries(restored, checkpointAttachmentReference, {
+			paymentManagement: true,
+			serviceWriteContext: true,
+			costeoDeliveryWriteContext: true,
+			proformaOpeningWriteContext: true
+		})) }
 	};
 }
 //#endregion
