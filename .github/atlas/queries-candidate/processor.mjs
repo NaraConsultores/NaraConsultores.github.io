@@ -115867,6 +115867,8 @@ var MIRROR_CONTEXT_META = {
 	testId: "TST-DEMO-ESPEJOS-CONTEXTO",
 	state: "REGLA_DEMO_TO_BE_PROPUESTO"
 };
+var GROUP_CLOSE_POLICY = "DEC-20261202-ATLAS-COSTEO-CIERRE-PAQUETE-01";
+var REPLAY_BEFORE_GROUP_CLOSE = Symbol("replay-before-costeo-group-close");
 function observedMirrorCatalog() {
 	return AIRTABLE_MIRROR_OPTIONS.map((ruleId) => ({
 		id: ruleId,
@@ -116603,12 +116605,13 @@ function refreshedGroupCharges(state, group, legacyVat, legacyDai, lookup) {
 	const old = group.draft.charges.filter((row) => !row.serviceSource && !row.purchaseSource);
 	return (legacyDai ? old : old.map((row) => bulletinDaiCharge(state, row, row.taxSourceExpedienteId))).concat(sourceRows.filter((row) => row.serviceSource || row.purchaseSource));
 }
-function refreshDraftSources(state, legacyVat = false, legacyDai = false) {
-	for (const group of state.costingGroups || []) if (group.draft && !group.versions.length && (group.fromImportaciones || group.shipmentMembershipPending)) group.draft.fob = fromCents(group.expedienteIds.reduce((sum, id) => sum + toCents(sourceFob(expFor(state, id), state)), 0));
+function refreshDraftSources(state, legacyVat = false, legacyDai = false, affectedCases) {
+	const groups = affectedCases ? state.costingGroups.filter((group) => group.expedienteIds.some((id) => affectedCases.has(id))) : state.costingGroups || [];
+	for (const group of groups) if (group.draft && !group.versions.length && (group.fromImportaciones || group.shipmentMembershipPending)) group.draft.fob = fromCents(group.expedienteIds.reduce((sum, id) => sum + toCents(sourceFob(expFor(state, id), state)), 0));
 	if (configuredRate(state) == null) return;
 	const lookup = indexServiceSources(state);
-	for (const exp of state.expedientes) if (exp.costeo.followup.draft && !exp.costeo.followup.draft.exchangeRateCorrection) exp.costeo.followup.draft = serviceDraft(state, exp, exp.costeo.followup.draft, legacyVat, legacyDai, lookup);
-	for (const group of state.costingGroups || []) if (group.draft && !group.draft.exchangeRateCorrection) {
+	for (const exp of state.expedientes) if ((!affectedCases || affectedCases.has(exp.id)) && exp.costeo.followup.draft && !exp.costeo.followup.draft.exchangeRateCorrection) exp.costeo.followup.draft = serviceDraft(state, exp, exp.costeo.followup.draft, legacyVat, legacyDai, lookup);
+	for (const group of groups) if (group.draft && !group.draft.exchangeRateCorrection) {
 		if (group.shipmentMembershipPending) {
 			const source = groupSourceCharges(state, group.expedienteIds, legacyVat, legacyDai, lookup), keys = new Set(source.map((row) => row.id));
 			group.draft.charges = source.concat(group.draft.charges.filter((row) => !row.sourceLocked && !row.serviceSource && !row.importedTax && !keys.has(row.id)));
@@ -116661,7 +116664,7 @@ function newFollowup(exp, state) {
 		releasedAt: null
 	};
 }
-function initializeCosteoFollowup(source, legacyVat = true, legacySources = false, legacyDai = false, costingOnly = false, previousCostSources = true) {
+function initializeCosteoFollowup(source, legacyVat = true, legacySources = false, legacyDai = false, costingOnly = false, previousCostSources = true, affectedCases) {
 	const { articleMaster, ...operationalState } = legacySources ? source : costeoStateFromSources(source);
 	const state = costingOnly ? {
 		...operationalState,
@@ -116747,13 +116750,28 @@ function initializeCosteoFollowup(source, legacyVat = true, legacySources = fals
 		exp.costeo ||= {};
 		exp.costeo.followup ||= newFollowup(exp, state);
 	}
-	refreshDraftSources(state, legacyVat, legacyDai);
+	refreshDraftSources(state, legacyVat, legacyDai, affectedCases);
 	delete state[REPLAY_PREVIOUS_COST_SOURCES];
 	return state;
 }
 function getCosteoGroup(state, reference) {
 	const id = typeof reference === "object" ? reference?.groupId || reference?.id : reference;
 	return (state.costingGroups || []).find((group) => group.id === id || group.expedienteIds.includes(id)) || null;
+}
+function missingGroupComparisons(state, group) {
+	if (!group) return [];
+	const mother = current(group);
+	const missing = [];
+	for (const id of group.expedienteIds) {
+		const member = state.expedientes.find((item) => item.id === id);
+		const cost = member?.costeo?.followup;
+		const version = cost && current(cost);
+		const attempt = attemptFor(cost);
+		if (mother && version?.groupVersion === mother.version && !cost.draft && !cost.pendingServiceSnapshot && !cost.pendingTaxSnapshot && attempt?.version === version.version && attempt.oiNumber === oiFor(member) && attempt.sourceDocumentId && attempt.result) continue;
+		const oi = member && oiFor(member);
+		missing.push(oi ? `OI ${oi} (${id})` : id);
+	}
+	return missing;
 }
 function scopeFor(state, payload = {}) {
 	if (payload.groupId) {
@@ -116949,6 +116967,18 @@ function taxesFromSnapshot(snapshot, expedienteId) {
 		verified: true
 	}));
 }
+function casesAffectedBySupportEdit(previous, next, { type, payload }) {
+	if (type !== "IMPORT_UPDATE_SERVICE" || payload?.keepPrincipal !== true || !payload.noAdditionalPayment || payload.shipmentConsolidation || payload.supportingFiles?.length) return;
+	const findSupport = (state) => state.expedientes.find((exp) => exp.id === payload.expedienteId)?.importaciones?.services?.find((service) => service.id === payload.serviceId);
+	const before = findSupport(previous), after = findSupport(next);
+	if (!before?.noAdditionalPayment || !after?.noAdditionalPayment || before.paymentId || !before.expedienteIds?.length || before.expedienteIds.length !== after.expedienteIds?.length) return;
+	const members = new Set(before.expedienteIds);
+	if (!after.expedienteIds.every((id) => members.has(id))) return;
+	members.add(payload.expedienteId);
+	const affected = new Set(members);
+	for (const group of next.costingGroups || []) if (group.expedienteIds.some((id) => members.has(id))) for (const id of group.expedienteIds) affected.add(id);
+	return affected;
+}
 function syncCosteoImportPackage(previous, next, action, shipmentDeliveries) {
 	if (next.ui?.designVersion !== "v18") return next;
 	const legacyVat = action[REPLAY_PREVIOUS_VAT] === true;
@@ -116972,9 +117002,10 @@ function syncCosteoImportPackage(previous, next, action, shipmentDeliveries) {
 		"IMPORT_UPDATE_SERVICE",
 		"IMPORT18_LINK_REIMBURSEMENT"
 	].includes(action.type)) {
-		const refreshed = initializeCosteoFollowup(next, legacyVat, legacySources, legacyDai, true, previousCostSources);
+		const affectedCases = registered && !legacyVat && !legacyDai && !legacySources ? casesAffectedBySupportEdit(previous, next, action) : void 0;
+		const refreshed = initializeCosteoFollowup(next, legacyVat, legacySources, legacyDai, true, previousCostSources, affectedCases);
 		const previousServices = indexServiceSources(previous), refreshedServices = indexServiceSources(refreshed);
-		for (const exp of refreshed.expedientes) if (exp.costeo.followup.versions.length && !exp.costeo.followup.draft) {
+		for (const exp of refreshed.expedientes) if ((!affectedCases || affectedCases.has(exp.id)) && exp.costeo.followup.versions.length && !exp.costeo.followup.draft) {
 			const before = distributionsFromSources(previous, previousServices(exp.id));
 			const after = distributionsFromSources(refreshed, refreshedServices(exp.id));
 			const oldExp = previous.expedientes.find((item) => item.id === exp.id);
@@ -117411,7 +117442,7 @@ function mirrorRegistrationChoices(state, exp) {
 		const code = codeFor(cost?.ruleId);
 		if (member.id !== exp.id && code && !cost.finalizedAt && !cost.releasedAt && member.lifecycle?.status !== "deleted") assignments.set(code, oiFor(member));
 	}
-	const available = [], occupied = [];
+	const available = [], pending = [], occupied = [];
 	for (const rule of getMirrorRows(state)) {
 		const code = codeFor(rule.ruleId || rule.id);
 		if (code === currentCode || rule.active === false) continue;
@@ -117427,6 +117458,11 @@ function mirrorRegistrationChoices(state, exp) {
 			value: code,
 			label: rule.ruleId || rule.id
 		});
+		else if (rule.availabilityStatus === "unconfirmed") pending.push({
+			value: code,
+			label: rule.ruleId || rule.id,
+			ruleId: rule.ruleId
+		});
 	}
 	for (const [code, oi] of assignments) if (code !== currentCode && !occupied.some((rule) => rule.code === code)) occupied.push({
 		code,
@@ -117439,6 +117475,7 @@ function mirrorRegistrationChoices(state, exp) {
 	return {
 		currentCode,
 		available,
+		pending,
 		occupied
 	};
 }
@@ -117551,6 +117588,87 @@ function storeFile(state, file, details, action) {
 	}, action);
 	state.documents = stored.state.documents;
 	return stored.documentId;
+}
+function storeCosteoReportBundle(state, group, payload, action, reuseStored = false) {
+	const ids = group.expedienteIds, mother = current(group);
+	requireCondition(mother && !group.draft && payload?.version === mother.version, "Calcule la versión vigente del consolidado antes de generar sus reportes.");
+	const targets = [{
+		reference: group.id,
+		owner: group,
+		ids
+	}, ...ids.map((id) => ({
+		reference: id,
+		owner: expFor(state, id).costeo.followup,
+		ids: [id]
+	}))];
+	const files = payload.files;
+	requireCondition(Array.isArray(files) && (reuseStored || files.length === targets.length) && files.every((row) => row && targets.some((target) => target.reference === row.reference)) && new Set(files.map((row) => row.reference)).size === files.length, "Incluya el reporte madre y un reporte por cada OI, sin duplicados.");
+	const recipients = [...new Set(ids.map((id) => expFor(state, id).importer || expFor(state, id).importaciones?.importer || "Importaciones"))];
+	const { at, actor } = action;
+	let stored = false;
+	for (const target of targets) {
+		const version = current(target.owner);
+		requireCondition(version && !target.owner.draft && !target.owner.pendingServiceSnapshot && !target.owner.pendingTaxSnapshot && (target.reference === group.id || version.groupVersion === mother.version), "Las fuentes o la versión de una OI cambiaron; actualice y recalcule el consolidado.");
+		if (reuseStored && state.documents.some((doc) => doc.id === version.pdfDocumentId && doc.versions.at(-1)?.blob?.size)) continue;
+		const file = files.find((row) => row.reference === target.reference);
+		requireCondition(file?.version === version.version && file.file?.blob instanceof Blob && file.file.blob.size > 0, "Los reportes deben corresponder a sus versiones calculadas y contener archivos completos.");
+		version.pdfDocumentId = storeFile(state, file.file, {
+			id: `DOC-COST18-${target.reference}-V${version.version}`,
+			type: "Reporte de Liquidación",
+			expedienteIds: target.ids,
+			metadata: {
+				version: version.version,
+				consolidationVersion: mother.version,
+				reportScope: target.reference === group.id ? "mother" : "oi",
+				h1: clone$1(version),
+				groupId: group.id,
+				...payload.reviewConfirmed === true ? { reportReview: {
+					confirmed: true,
+					actor,
+					at,
+					version: version.version
+				} } : {},
+				meta: COSTEO_OPPORTUNITIES_META
+			}
+		}, action);
+		version.importerNotice = {
+			at,
+			actor,
+			version: version.version,
+			consolidationVersion: mother.version,
+			documentId: version.pdfDocumentId,
+			recipients,
+			simulated: true
+		};
+		stored = true;
+	}
+	if (!stored && group.reportBundle?.version === mother.version) return;
+	group.reportBundle = {
+		at,
+		actor,
+		version: mother.version,
+		motherDocumentId: mother.pdfDocumentId,
+		oiDocuments: ids.map((id) => ({
+			expedienteId: id,
+			oiNumber: oiFor(expFor(state, id)),
+			documentId: current(expFor(state, id).costeo.followup).pdfDocumentId,
+			version: current(expFor(state, id).costeo.followup).version
+		})),
+		meta: COSTEO_OPPORTUNITIES_META
+	};
+	for (const id of ids) state.notifications.push({
+		id: `${action.id}:pdf:${id}`,
+		area: "Importaciones",
+		expedienteId: id,
+		message: "Reporte global y reporte de la OI disponibles para revisión opcional.",
+		documentId: current(expFor(state, id).costeo.followup).pdfDocumentId,
+		motherDocumentId: mother.pdfDocumentId,
+		version: mother.version,
+		recipients,
+		at,
+		read: false,
+		simulated: true
+	});
 }
 function ensureEditable(followup) {
 	requireCondition(!followup.finalizedAt, "Esta OI ya fue entregada a Contabilidad.");
@@ -118286,82 +118404,12 @@ function reduceCosteoFollowup(source, action) {
 			break;
 		}
 		case "COST18_PDFS": {
-			const { group, ids } = scopeFor(state, p);
+			const { group } = scopeFor(state, p);
 			requireCondition(group && group.id === p.groupId, "Seleccione el consolidado para generar sus reportes.");
-			const mother = current(group);
-			requireCondition(mother && !group.draft && p.version === mother.version, "Calcule la versión vigente del consolidado antes de generar sus reportes.");
-			const targets = [{
-				reference: group.id,
-				owner: group,
-				ids
-			}, ...ids.map((id) => ({
-				reference: id,
-				owner: expFor(state, id).costeo.followup,
-				ids: [id]
-			}))];
-			requireCondition(Array.isArray(p.files) && p.files.length === targets.length && new Set(p.files.map((row) => row.reference)).size === targets.length, "Incluya el reporte madre y un reporte por cada OI, sin duplicados.");
-			for (const target of targets) {
-				const version = current(target.owner), file = p.files.find((row) => row.reference === target.reference);
-				requireCondition(version && !target.owner.draft && !target.owner.pendingServiceSnapshot && !target.owner.pendingTaxSnapshot && (target.reference === group.id || version.groupVersion === mother.version), "Las fuentes o la versión de una OI cambiaron; actualice y recalcule el consolidado.");
-				requireCondition(file?.version === version.version && file.file?.blob instanceof Blob && file.file.blob.size > 0, "Los reportes deben corresponder a sus versiones calculadas y contener archivos completos.");
-			}
-			const recipients = [...new Set(ids.map((id) => expFor(state, id).importer || expFor(state, id).importaciones?.importer || "Importaciones"))];
-			for (const target of targets) {
-				const version = current(target.owner);
-				version.pdfDocumentId = storeFile(state, p.files.find((row) => row.reference === target.reference).file, {
-					id: `DOC-COST18-${target.reference}-V${version.version}`,
-					type: "Reporte de Liquidación",
-					expedienteIds: target.ids,
-					metadata: {
-						version: version.version,
-						consolidationVersion: mother.version,
-						reportScope: target.reference === group.id ? "mother" : "oi",
-						h1: clone$1(version),
-						groupId: group.id,
-						...p.reviewConfirmed === true ? { reportReview: {
-							confirmed: true,
-							actor,
-							at,
-							version: version.version
-						} } : {},
-						meta: COSTEO_OPPORTUNITIES_META
-					}
-				}, action);
-				version.importerNotice = {
-					at,
-					actor,
-					version: version.version,
-					consolidationVersion: mother.version,
-					documentId: version.pdfDocumentId,
-					recipients,
-					simulated: true
-				};
-			}
-			group.reportBundle = {
+			storeCosteoReportBundle(state, group, p, {
+				...action,
 				at,
-				actor,
-				version: mother.version,
-				motherDocumentId: mother.pdfDocumentId,
-				oiDocuments: ids.map((id) => ({
-					expedienteId: id,
-					oiNumber: oiFor(expFor(state, id)),
-					documentId: current(expFor(state, id).costeo.followup).pdfDocumentId,
-					version: current(expFor(state, id).costeo.followup).version
-				})),
-				meta: COSTEO_OPPORTUNITIES_META
-			};
-			for (const id of ids) state.notifications.push({
-				id: `${action.id}:pdf:${id}`,
-				area: "Importaciones",
-				expedienteId: id,
-				message: "Reporte global y reporte de la OI disponibles para revisión opcional.",
-				documentId: current(expFor(state, id).costeo.followup).pdfDocumentId,
-				motherDocumentId: mother.pdfDocumentId,
-				version: mother.version,
-				recipients,
-				at,
-				read: false,
-				simulated: true
+				actor
 			});
 			break;
 		}
@@ -118495,7 +118543,20 @@ function reduceCosteoFollowup(source, action) {
 			if (p.catalogSelection === true) {
 				const choices = mirrorRegistrationChoices(state, exp);
 				if (ruleId === choices.currentCode) return source;
-				requireCondition(choices.available.some((row) => row.value === ruleId), "La regla ya no está disponible. Vuelve a abrir el selector.");
+				const pending = choices.pending.find((row) => row.value === ruleId);
+				if (pending && p.availabilityConfirmed === true) recordMirrorAvailability(state, [{
+					ruleId: pending.ruleId,
+					status: "available",
+					oiNumber: ""
+				}], {
+					...action,
+					at,
+					actor
+				}, {
+					source: "MANUAL_JDE_CPD",
+					meta: MIRROR_CONTEXT_META
+				});
+				else requireCondition(choices.available.some((row) => row.value === ruleId), pending ? "Confirma en JDE / CPD que la regla está libre." : "La regla ya no está disponible. Vuelve a abrir el selector.");
 			}
 			if (ruleId === followup.ruleHistory?.at(-1)?.ruleId) return source;
 			followup.ruleHistory = [...followup.ruleHistory || [], {
@@ -118885,6 +118946,7 @@ function reduceCosteoFollowup(source, action) {
 		}
 		case "COST18_FINALIZE": {
 			const version = current(followup), attempt = attemptFor(followup), notice = followup.notice;
+			const group = getCosteoGroup(state, exp.id);
 			requireCondition(version && version.version === p.version && attempt?.id === p.attemptId && attempt.version === version.version, "La versión o el resultado cambiaron. Revisa la comprobación vigente.");
 			if (accountingDeliveryCurrent(state, exp)) return source;
 			if (!action[REPLAY_BEFORE_WAREHOUSE_CLOSE]) {
@@ -118893,7 +118955,7 @@ function reduceCosteoFollowup(source, action) {
 			}
 			if (p.sourceFingerprint != null) requireCondition(attempt.fingerprint === p.sourceFingerprint, "El resultado cambió; revisa el Excel vigente.");
 			requireCondition(!followup.draft && !followup.pendingTaxSnapshot && !followup.pendingServiceSnapshot, "Revalida las fuentes vigentes antes de finalizar.");
-			requireCondition(!getCosteoGroup(state, exp.id)?.draft, "Calcula primero la liquidación vigente del consolidado.");
+			requireCondition(!group?.draft, "Calcula primero la liquidación vigente del consolidado.");
 			requireCondition(!followup.returns?.some((row) => row.status !== "accepted"), "Completa la devolución pendiente de Importaciones.");
 			const comparison = attempt.result;
 			const historical = action[REPLAY_PREVIOUS_CLOSING_POLICY] === true;
@@ -118906,6 +118968,15 @@ function reduceCosteoFollowup(source, action) {
 				requireCondition(!problem, problem);
 			}
 			requireCondition(followup.ruleId && attempt.ruleId === followup.ruleId && attempt.oiNumber === oiFor(exp), "Verifica la regla de JDE y el resultado de esta OI.");
+			if (group && !action[REPLAY_BEFORE_GROUP_CLOSE]) {
+				const missing = missingGroupComparisons(state, group);
+				requireCondition(!missing.length, `Falta COSTOS JD vigente para ${missing.join(", ")}.`);
+				storeCosteoReportBundle(state, group, p.groupReports, {
+					...action,
+					at,
+					actor
+				}, true);
+			}
 			if (!historical || confirmsMatchingResult) {
 				const observation = String(p.observation ?? attempt.comparisonNote?.text ?? attempt.review?.observation ?? "").trim();
 				if (observation) attempt.comparisonNote = {
@@ -118934,7 +119005,7 @@ function reduceCosteoFollowup(source, action) {
 				}
 			}, action);
 			const document = state.documents.find((row) => row.id === version.pdfDocumentId);
-			const group = getCosteoGroup(state, exp.id), mother = group && current(group);
+			const mother = group && current(group);
 			if (p.motherFile && mother && !state.documents.some((row) => row.id === mother.pdfDocumentId && row.versions.at(-1)?.blob?.size)) {
 				requireCondition(p.motherFile.version === mother.version && version.groupVersion === mother.version, "La versión consolidada cambió. Abre de nuevo la comprobación.");
 				mother.pdfDocumentId = storeFile(state, p.motherFile.file, {
@@ -120305,6 +120376,10 @@ async function prepareEntry(action, ui, storeAttachment, after, before) {
 		...currentAction,
 		costeoClosingPolicy: action.type === "COST18_FINALIZE" ? WAREHOUSE_CLOSE_POLICY : "DEC-296"
 	};
+	if (action.type === "COST18_FINALIZE") currentAction = {
+		...currentAction,
+		costeoGroupClosingPolicy: GROUP_CLOSE_POLICY
+	};
 	if (revolvingPaymentActions.has(action.type)) currentAction = {
 		...currentAction,
 		revolvingPaymentPolicy: REVOLVING_PAYMENT_POLICY
@@ -120422,6 +120497,7 @@ function applyJournalEntries(state, entries) {
 		if (tariffSourceActions.has(action.type) && !["preliq-worksheet-cb-v2", "preliq-worksheet-cb-v1"].includes(action.tariffCorrectionPolicy)) action[REPLAY_OLD_TARIFF_CORRECTION] = true;
 		if (closingPolicyActions.has(action.type) && !action.costeoClosingPolicy) action[REPLAY_PREVIOUS_CLOSING_POLICY] = true;
 		if (action.type === "COST18_FINALIZE" && action.costeoClosingPolicy !== "DEC-297") action[REPLAY_BEFORE_WAREHOUSE_CLOSE] = true;
+		if (action.type === "COST18_FINALIZE" && action.costeoGroupClosingPolicy !== "DEC-20261202-ATLAS-COSTEO-CIERRE-PAQUETE-01") action[REPLAY_BEFORE_GROUP_CLOSE] = true;
 		if (usesVatPolicy(action.type) && action.costeoVatPolicy !== "DEC-328") action[REPLAY_PREVIOUS_VAT] = true;
 		if (usesDaiPolicy(action) && action.costeoBulletinDaiPolicy !== "DEC-391") action[REPLAY_PREVIOUS_DAI] = true;
 		if (usesRegisteredSourcesPolicy(action) && action.costeoRegisteredSourcesPolicy !== "DEC-20261201-ATLAS-COSTEO-FUENTES-REGISTRADAS-01") action[REPLAY_PREVIOUS_COST_SOURCES] = true;
@@ -120451,7 +120527,7 @@ function restoreJournalUI(initial, state, { pendingReplay = false } = {}) {
 }
 //#endregion
 //#region src/adapters/web/startupRead.js
-var webCheckpointContract = "9ec68c9caf37c1867c5d88ac8f1376c81c23e94700ff64e8697909606660be99";
+var webCheckpointContract = "a6085a2ef678fe179901cbb730e4118c800c9cdd51fa47346208a67c7fe6b2fe";
 var webReaderContract = "operativas-2";
 var startupRequest;
 function stateReadPath(simple, contract, after, reader = "") {
@@ -128032,7 +128108,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 }
 async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false } = {}) {
 	const prior = state.checkpoint;
-	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "9ec68c9caf37c1867c5d88ac8f1376c81c23e94700ff64e8697909606660be99" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
+	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "a6085a2ef678fe179901cbb730e4118c800c9cdd51fa47346208a67c7fe6b2fe" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
 		designVersion: "v18",
 		deferArticleMaster: true,
