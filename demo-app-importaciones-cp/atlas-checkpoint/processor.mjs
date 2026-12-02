@@ -557,7 +557,7 @@ function formatDocumentName(pattern, fields) {
 }
 //#endregion
 //#region src/state/documentCatalog.js
-var normalize$5 = (value) => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/\s+/g, " ");
+var normalize$6 = (value) => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/\s+/g, " ");
 var DOCUMENT_CATALOG_META = {
 	decision_id: "DEC-071",
 	rule_id: "BR-DEMO-DOCUMENTOS-CATALOGO-CONTABILIDAD",
@@ -932,7 +932,7 @@ function initializeDocumentCatalog(state) {
 }
 function documentCatalogEntry(document, state) {
 	const catalog = getDocumentCatalog(state);
-	const type = normalize$5(document?.type), version = document?.versions?.at(-1), name = normalize$5(version?.fileName);
+	const type = normalize$6(document?.type), version = document?.versions?.at(-1), name = normalize$6(version?.fileName);
 	if ((!document?.catalogTypeId || ["servicios", "boletin"].includes(document.catalogTypeId)) && [
 		"factura servicio",
 		"factura de servicio",
@@ -940,8 +940,8 @@ function documentCatalogEntry(document, state) {
 		"boletin"
 	].includes(type) && document.id) {
 		const service = (document.expedienteIds || []).map((id) => state?.expedientes?.find((exp) => exp.id === id)).flatMap((exp) => exp?.importaciones?.services || []).find((item) => item.documentId === document.id);
-		const serviceType = normalize$5(service?.type);
-		const freight = ["transporte", "transportes"].includes(serviceType) && service.concepts?.some((concept) => [21, 540].includes(Number(concept.udc)) || /\bflete\b/.test(normalize$5(concept.description)));
+		const serviceType = normalize$6(service?.type);
+		const freight = ["transporte", "transportes"].includes(serviceType) && service.concepts?.some((concept) => [21, 540].includes(Number(concept.udc)) || /\bflete\b/.test(normalize$6(concept.description)));
 		const family = service && (type === "boletin" ? "boletin" : {
 			agencia: "agencia",
 			almacen: "almacen",
@@ -961,7 +961,7 @@ function documentCatalogEntry(document, state) {
 		if (/^5\.\s/.test(name) && /almacen/.test(name)) return catalog.find((entry) => entry.id === "almacen") || null;
 		if (/^6\.\s/.test(name) && /flete/.test(name)) return catalog.find((entry) => entry.id === "flete") || null;
 	}
-	return catalog.find((entry) => [entry.label, ...entry.types || []].some((alias) => normalize$5(alias) === type)) || null;
+	return catalog.find((entry) => [entry.label, ...entry.types || []].some((alias) => normalize$6(alias) === type)) || null;
 }
 function validateDocumentCatalog(catalog) {
 	if (!Array.isArray(catalog)) throw Error("El catálogo de documentos debe ser una lista.");
@@ -969,14 +969,14 @@ function validateDocumentCatalog(catalog) {
 	for (const entry of catalog) {
 		if (!entry || typeof entry !== "object" || Array.isArray(entry) || typeof entry.id !== "string" || !/^[a-z][a-z0-9-]*$/.test(entry.id) || ids.has(entry.id)) throw Error("Cada tipo de documento debe tener una identidad única y válida.");
 		ids.add(entry.id);
-		if (typeof entry.label !== "string" || !normalize$5(entry.label) || !Array.isArray(entry.types) || entry.types.some((type) => typeof type !== "string" || !normalize$5(type))) throw Error("Complete el nombre y los tipos del documento.");
+		if (typeof entry.label !== "string" || !normalize$6(entry.label) || !Array.isArray(entry.types) || entry.types.some((type) => typeof type !== "string" || !normalize$6(type))) throw Error("Complete el nombre y los tipos del documento.");
 		if (typeof entry.showToAccounting !== "boolean") throw Error("Indique si el documento se muestra a Contabilidad.");
 		for (const key of ["active", "required"]) if (Object.hasOwn(entry, key) && typeof entry[key] !== "boolean") throw Error("Verifica el estado y la obligatoriedad del tipo documental.");
 		if (Object.hasOwn(entry, "namePattern")) validateDocumentNamePattern(entry.namePattern);
 		if (entry.groupNamePattern != null) validateDocumentNamePattern(entry.groupNamePattern);
 		if (entry.order !== null && (!Number.isSafeInteger(entry.order) || entry.order <= 0)) throw Error("El orden debe ser un entero positivo o quedar vacío.");
 		if (entry.showToAccounting && entry.order === null) throw Error("Para mostrar a Contabilidad, indique un orden numérico positivo.");
-		for (const name of new Set([entry.label, ...entry.types].map(normalize$5))) {
+		for (const name of new Set([entry.label, ...entry.types].map(normalize$6))) {
 			if (names.has(name) && names.get(name) !== entry.id) throw Error("El nombre o tipo ya pertenece a otro documento del catálogo.");
 			names.set(name, entry.id);
 		}
@@ -992,7 +992,7 @@ function saveDocumentCatalogEntry(state, action) {
 	if (!admin(state.ui?.role || "Admin") || !admin(action.role || state.ui?.role || "Admin")) throw Error("Solo Administración puede configurar el catálogo de documentos.");
 	const values = action.payload?.item || {}, catalog = getDocumentCatalog(state), previous = catalog.find((entry) => entry.id === values.id);
 	if (!previous && values.id) throw Error("El tipo de documento no existe en el catálogo.");
-	const id = previous?.id || normalize$5(values.label).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+	const id = previous?.id || normalize$6(values.label).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 	const saved = {
 		...DOCUMENT_CATALOG_META,
 		id,
@@ -2549,7 +2549,7 @@ function configuredProjectionConcepts(config) {
 	}));
 }
 //#endregion
-//#region ../../../atlas-guardado-sin-bloqueo/04_DEMO/02_app/node_modules/pdf-lib/dist/pdf-lib.esm.js
+//#region ../../../../../../../Documents/ChatGPT/CP - GESTION DE COMPRAS/work/atlas-guardado-sin-bloqueo/04_DEMO/02_app/node_modules/pdf-lib/dist/pdf-lib.esm.js
 /*! *****************************************************************************
 Copyright (c) Microsoft Corporation. All rights reserved.
 Licensed under the Apache License, Version 2.0 (the "License"); you may not use
@@ -38320,9 +38320,9 @@ var paymentConditions = [
 	}
 ];
 var byId = new Map(paymentConditions.map((item) => [item.id, item]));
-var normalize$4 = (value) => String(value ?? "").trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").toUpperCase();
+var normalize$5 = (value) => String(value ?? "").trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").toUpperCase();
 var observedTerms = new Map([
-	...paymentConditions.map((item) => [normalize$4(item.label), item.id]),
+	...paymentConditions.map((item) => [normalize$5(item.label), item.id]),
 	["ANTICIPO 100%", "anticipo_proforma"],
 	["ANTICIPO 100 %", "anticipo_proforma"],
 	["ANTICIPO SOBRE PROFORMA", "anticipo_proforma"],
@@ -38333,7 +38333,7 @@ var observedTerms = new Map([
 	["CUENTAS REVOLVENTES", "revolvente"],
 	["ANTICIPO DE CUENTA REVOLVENTE", "revolvente"]
 ]);
-var jdeCode = (row) => row?.fictitious && /^D\d{4}$/.test(row.jdeCode || "") ? "" : normalize$4(row?.jdeCode);
+var jdeCode = (row) => row?.fictitious && /^D\d{4}$/.test(row.jdeCode || "") ? "" : normalize$5(row?.jdeCode);
 var indexes$1 = /* @__PURE__ */ new WeakMap();
 function supplierIndex(rows) {
 	if (indexes$1.has(rows)) return indexes$1.get(rows);
@@ -38342,7 +38342,7 @@ function supplierIndex(rows) {
 		byId.set(row.id, row);
 		const code = jdeCode(row);
 		if (!code) continue;
-		const name = normalize$4(row.label);
+		const name = normalize$5(row.label);
 		if (!codesByName.has(name)) codesByName.set(name, /* @__PURE__ */ new Set());
 		codesByName.get(name).add(code);
 		codes.add(code);
@@ -38354,7 +38354,7 @@ function supplierIndex(rows) {
 	};
 	for (const row of rows) {
 		if (row.active === false) continue;
-		const identity = key(normalize$4(row.label), jdeCode(row));
+		const identity = key(normalize$5(row.label), jdeCode(row));
 		if (!groups.has(identity)) groups.set(identity, []);
 		groups.get(identity).push(row);
 	}
@@ -38370,12 +38370,31 @@ function supplierIndex(rows) {
 function paymentSupplierKey(state, { supplier, company, supplierMasterId, code }) {
 	const index = supplierIndex(state.supplierMasters || []);
 	const master = index.byId.get(supplierMasterId) || getSupplierMaster(state, supplier, company);
-	const name = normalize$4(master?.label || supplier);
-	const recorded = normalize$4(code);
+	const name = normalize$5(master?.label || supplier);
+	const recorded = normalize$5(code);
 	return index.key(name, jdeCode(master) || (index.codes.has(recorded) ? recorded : ""));
 }
+function paymentProfileSuppliers(state) {
+	const rows = /* @__PURE__ */ new Map();
+	for (const master of state.supplierMasters || []) {
+		if (master.active === false || !master.label) continue;
+		const key = paymentSupplierKey(state, {
+			supplier: master.label,
+			supplierMasterId: master.id
+		});
+		const row = rows.get(key);
+		if (!row) rows.set(key, {
+			key,
+			supplier: master.label,
+			supplierMasterId: master.id,
+			codes: [master.jdeCode].filter(Boolean)
+		});
+		else if (master.jdeCode && !row.codes.includes(master.jdeCode)) row.codes.push(master.jdeCode);
+	}
+	return [...rows.values()].sort((left, right) => left.supplier.localeCompare(right.supplier, "es"));
+}
 function paymentCurrencyKey(value) {
-	const iso = normalize$4(value);
+	const iso = normalize$5(value);
 	return {
 		"US$": "USD",
 		"C$": "NIO"
@@ -38405,7 +38424,7 @@ function supplierPaymentCondition(state, scope) {
 		...byId.get(record.conditionId),
 		...record
 	};
-	const terms = new Set(matchingPaymentSuppliers(state, supplierKey).map((row) => normalize$4(row.paymentTerm)).filter(Boolean));
+	const terms = new Set(matchingPaymentSuppliers(state, supplierKey).map((row) => normalize$5(row.paymentTerm)).filter(Boolean));
 	const ids = new Set([...terms].map((term) => observedTerms.get(term)));
 	const id = ids.size === 1 ? ids.values().next().value : "";
 	if (!id) return null;
@@ -39138,14 +39157,11 @@ function applyPaymentReviewAction(state, action) {
 	}
 	if (action.type === "PAY_REFRESH_DUE_ALERTS") {
 		const alerts = paymentDueAlerts(state, p.asOf);
-		state.notifications ||= [];
-		const current = new Set(alerts.flatMap((alert) => alert.recipients.map((area) => `DUE:${alert.paymentId}:${alert.dueDate}:${area}`)));
-		state.notifications = state.notifications.filter((item) => item.type !== "payment-due" || current.has(item.id));
+		const pending = /* @__PURE__ */ new Map();
 		for (const alert of alerts) for (const area of alert.recipients) {
 			const id = `DUE:${alert.paymentId}:${alert.dueDate}:${area}`;
-			const message = `Vencimiento ${alert.dueDate} · ${alert.supplier} · ${alert.currency} ${alert.pending.toFixed(2)} pendiente de desembolso.`, existing = state.notifications.find((item) => item.id === id);
-			if (existing) existing.message = message;
-			else state.notifications.push({
+			const message = `Vencimiento ${alert.dueDate} · ${alert.supplier} · ${alert.currency} ${alert.pending.toFixed(2)} pendiente de desembolso.`;
+			pending.set(id, {
 				id,
 				area,
 				paymentId: alert.paymentId,
@@ -39156,6 +39172,19 @@ function applyPaymentReviewAction(state, action) {
 				dueDate: alert.dueDate
 			});
 		}
+		const retained = /* @__PURE__ */ new Set();
+		const updated = (state.notifications || []).flatMap((item) => {
+			const next = pending.get(item.id);
+			if (!next) return item.type !== "payment-due" ? [item] : [];
+			if (retained.has(item.id)) return [item];
+			retained.add(item.id);
+			return [item.message === next.message ? item : {
+				...item,
+				message: next.message
+			}];
+		});
+		for (const id of retained) pending.delete(id);
+		state.notifications = updated.concat([...pending.values()]);
 		return true;
 	}
 	return false;
@@ -39174,6 +39203,11 @@ var currencyKey$1 = (value) => ({
 	"C$": "NIO",
 	"US$": "USD"
 })[scopeKey(value)] || scopeKey(value);
+var supplierScopeKey = (scope) => JSON.stringify([
+	scopeKey(scope.company),
+	scopeKey(scope.supplier),
+	currencyKey$1(scope.currency)
+]);
 var sameSupplierScope = (left, right) => ["company", "supplier"].every((field) => scopeKey(left[field]) === scopeKey(right[field])) && currencyKey$1(left.currency) === currencyKey$1(right.currency);
 var sameStatementAccount = (state, left, right) => supplierCurrencyAccount(state, right) ? paymentAccountKey(state, left) === paymentAccountKey(state, right) : sameSupplierScope(left, right);
 function pendingPurchaseOrders(state, statement, asOf) {
@@ -40507,6 +40541,17 @@ function reviseExpedienteIdentity(state, exp, values, action) {
 	};
 }
 var expedienteRecordId = (exp) => exp?.recordId || exp?.id;
+function findPreviousExpediente(expedientes = []) {
+	const byId = /* @__PURE__ */ new Map();
+	expedientes.forEach((exp, index) => {
+		if (!byId.has(exp.id)) byId.set(exp.id, index);
+	});
+	return (exp) => {
+		let position = byId.get(exp.id) ?? Infinity;
+		for (const id of exp.previousIds || []) position = Math.min(position, byId.get(id) ?? Infinity);
+		return expedientes[position];
+	};
+}
 function resolveExpedienteId(state, id) {
 	return state.expedientes?.find((exp) => exp.id === id || expedienteRecordId(exp) === id || exp.previousIds?.includes(id))?.id || id;
 }
@@ -41047,10 +41092,24 @@ function exactJdeMatch(line, rows, context = {}) {
 		};
 	}
 	const orderRows = orderCandidates.filter(inOrder);
-	const resolution = resolveArticleReference(line.article, {
+	const effectiveReferenceDate = context.referenceDates?.[line.number || ""] ?? context.referenceDate;
+	const referenceContext = {
 		...context,
-		referenceDate: context.referenceDates?.[line.number || ""] ?? context.referenceDate
-	}, context.captureOnly ? null : orderRows.filter((row) => !row.supabaseOrderVersion));
+		referenceDate: effectiveReferenceDate
+	};
+	const cache = context.captureOnly ? context.captureReferenceCache : null;
+	const key = cache && JSON.stringify([
+		line.article,
+		context.referenceCompanyCode,
+		context.referenceSupplierCode,
+		effectiveReferenceDate,
+		context.referenceToday
+	]);
+	let resolution = cache?.get(key);
+	if (!resolution) {
+		resolution = resolveArticleReference(line.article, referenceContext, context.captureOnly ? null : orderRows.filter((row) => !row.supabaseOrderVersion));
+		if (cache) cache.set(key, resolution);
+	}
 	return {
 		source: resolution.status === "matched" ? resolution.candidates[0].source : null,
 		ambiguous: resolution.status === "ambiguous",
@@ -41234,7 +41293,7 @@ function orderSourcesByLine(state, exp) {
 	}
 	return byLine;
 }
-function orderCoverage(state, exp, sourceVersion, invoices = exp?.compras?.invoices || []) {
+function orderCoverage(state, exp, sourceVersion, invoices = exp?.compras?.invoices || [], reviewedSources) {
 	const sourceRows = sourceVersion?.rows || [], totals = /* @__PURE__ */ new Map();
 	const context = {
 		company: exp.company,
@@ -41243,15 +41302,15 @@ function orderCoverage(state, exp, sourceVersion, invoices = exp?.compras?.invoi
 		requireMaster: true
 	};
 	for (const invoice of invoices) {
-		const invoiceContext = {
+		const invoiceContext = reviewedSources ? null : {
 			...context,
 			...referenceContext(state, exp, invoice),
 			invoiceCurrency: invoice.currency || exp.compras.currency
 		};
-		for (const line of invoice.lines || []) {
-			const match = exactJdeMatch(line, sourceRows, invoiceContext);
-			if (match.source) {
-				const key = orderLineKey(exp, match.source);
+		for (const [index, line] of (invoice.lines || []).entries()) {
+			const source = reviewedSources ? reviewedSources.get(invoice.id)?.[index] : exactJdeMatch(line, sourceRows, invoiceContext).source;
+			if (source) {
+				const key = orderLineKey(exp, source);
 				totals.set(key, (totals.get(key) || 0) + Number(line.quantity));
 			}
 		}
@@ -41619,7 +41678,7 @@ function invoiceReviewManifest(data) {
 		].map((key) => [key, line[key] ?? ""])))
 	}));
 }
-function expedienteReviewManifest(state, exp) {
+function expedienteReviewManifest(state, exp, { articleEvidence = true } = {}) {
 	if (exp) exp = {
 		...exp,
 		...exp.compras?.reviewIdentityContext,
@@ -41628,8 +41687,8 @@ function expedienteReviewManifest(state, exp) {
 	const data = exp?.compras || {}, source = data.jde?.versions?.at(-1);
 	const invoices = invoiceReviewManifest(data);
 	const sharedSource = source?.kind === "supabase-shared";
-	const references = sharedSource ? null : referenceManifest(state, exp, data.invoices, source?.rows, orderRelationsFor(state, exp));
-	const masterItems = sharedSource ? [] : articleMasterReviewItems(state, exp, source?.rows);
+	const references = sharedSource || !articleEvidence ? null : referenceManifest(state, exp, data.invoices, source?.rows, orderRelationsFor(state, exp));
+	const masterItems = sharedSource || !articleEvidence ? [] : articleMasterReviewItems(state, exp, source?.rows);
 	const manifest = {
 		...references ? { references } : {},
 		reviewPolicy: PURCHASE_REVIEW_POLICY,
@@ -41756,12 +41815,118 @@ function canResolvePurchaseReturn(state, exp) {
 	return getExpedienteReviewState(state, exp).currentTranslation;
 }
 //#endregion
+//#region src/modules/compras/deliveredReviewEvidence.js
+var normalize$4 = (value) => String(value ?? "").trim();
+var orderKey = (values) => JSON.stringify(values.map(normalize$4));
+function canonical(value) {
+	return JSON.stringify(value, (_key, item) => item && typeof item === "object" && !Array.isArray(item) ? Object.fromEntries(Object.keys(item).sort().map((key) => [key, item[key]])) : item);
+}
+function reviewedSources(expediente, source, references) {
+	const index = /* @__PURE__ */ new Map();
+	for (const row of source.rows) {
+		const key = orderKey([
+			row.orderType,
+			row.order,
+			row.orderLine
+		]);
+		const candidates = index.get(key) || [];
+		candidates.push(row);
+		index.set(key, candidates);
+	}
+	const byInvoice = /* @__PURE__ */ new Map();
+	let position = 0;
+	for (const invoice of expediente.compras.invoices) {
+		const date = invoice.date || invoice.documentDate || "";
+		if (!referenceDate(date)) return null;
+		const matches = [];
+		for (const line of invoice.lines || []) {
+			const record = references.rows[position++];
+			if (!record || record.status !== "matched" || record.invoiceId !== invoice.id || record.lineId !== line.id || record.code !== line.article || record.date !== date || record.candidates?.length !== 1 || typeof record.attributes?.attributeBinding !== "string") return null;
+			const [short, article, type, order, orderLine] = record.candidates[0];
+			const matchesOnOrder = (index.get(orderKey([
+				type,
+				order,
+				orderLine
+			])) || []).filter((row) => normalize$4(row.jdeArticle || row.article) === normalize$4(article) && (!row.shortArticle || normalize$4(row.shortArticle) === normalize$4(short)) && (!row.company || row.company === expediente.company) && (!row.supplier || row.supplier === expediente.supplier));
+			if (matchesOnOrder.length !== 1) return null;
+			const { attributeBinding, attributeSource } = record.attributes;
+			if (attributeSource?.brand !== "native-master") {
+				if (canonical((expediente.compras.lineAttributes || []).findLast((item) => item.binding === attributeBinding && item.field === "brand")) !== canonical(attributeSource?.brandCorrection)) return null;
+			}
+			matches.push(matchesOnOrder[0]);
+		}
+		byInvoice.set(invoice.id, matches);
+	}
+	return position === references.rows.length ? byInvoice : null;
+}
+/** Importaciones can verify an immutable delivery already checked by Compras after the
+* consolidated state defers JDE. Capture and re-review still require the active master.
+*/
+function confirmedHistoricalPurchaseDelivery(state, exp) {
+	if (state.articleMaster?.crossReferences || !exp?.compras?.invoices?.length) return null;
+	const { compras } = exp;
+	const source = compras.jde?.versions?.at(-1);
+	const translation = compras.expedienteTranslations?.at(-1);
+	const fingerprint = translation?.fingerprint;
+	if (!source?.rows?.length || source.kind === "supabase-shared" || translation?.reviewPolicy !== "expediente-v1" || !fingerprint || compras.expedienteReview?.fingerprint !== fingerprint) return null;
+	const deliveredInvoices = new Map((compras.deliveries || []).filter((item) => item.documentId === translation.documentId && item.expedienteTranslationVersion === translation.version && item.expedienteFingerprint === fingerprint).map((item) => [item.invoiceId, item]));
+	if (!compras.invoices.every((invoice) => {
+		const delivery = deliveredInvoices.get(invoice.id);
+		return delivery && invoice.translationRequired === false && delivery.invoiceVersion === (invoice.versions?.at(-1)?.version || 1) && delivery.invoiceDocumentId === invoice.documentId && delivery.invoiceDocumentVersion === (invoice.documentVersion || null);
+	})) return null;
+	const issued = Date.parse(translation.at);
+	if (!Number.isFinite(issued)) return null;
+	const catalogChange = (state.history || []).findLast((item) => item.action === "ADMIN_LOAD_ARTICLE_MASTER");
+	if (catalogChange && !(Date.parse(catalogChange.at) < issued)) {
+		const rechecked = state.purchaseDeliveriesCheckedAtCatalogChange;
+		if (rechecked?.eventId !== catalogChange.id || rechecked?.fingerprints?.[exp.id] !== fingerprint) return null;
+	}
+	const document = state.documents?.find((item) => item.id === translation.documentId);
+	if (!document?.expedienteIds?.includes(exp.id) || document.retiredAt || document.versions?.at(-1)?.version !== translation.version) return null;
+	let previous;
+	try {
+		previous = JSON.parse(fingerprint);
+	} catch {
+		return null;
+	}
+	if (!previous || typeof previous !== "object") return null;
+	const { references, articleMaster, ...recorded } = previous;
+	if (!articleMaster?.length || references?.policy !== "jde-relations-native-only-v2" || !Array.isArray(references.rows)) return null;
+	const scope = {
+		...exp,
+		...compras.reviewIdentityContext,
+		id: exp.id
+	};
+	const context = referenceContext(state, scope);
+	if (references.company !== context.referenceCompanyCode || references.supplier !== context.referenceSupplierCode || canonical(recorded) !== canonical(expedienteReviewManifest(state, scope, { articleEvidence: false }).manifest)) return null;
+	const evidence = reviewedSources(scope, source, references);
+	if (!evidence || orderCoverage(state, scope, source, compras.invoices, evidence).some((row) => row.excess)) return null;
+	return { version: translation.version };
+}
+function checkPurchaseDeliveriesAtCatalogChange(state, action) {
+	const reviewed = [];
+	for (const exp of state.expedientes) {
+		const data = exp.compras;
+		const translation = data?.expedienteTranslations?.at(-1);
+		const source = data?.jde?.versions?.at(-1);
+		if (!data?.deliveries?.length || !source?.rows?.length || source.kind === "supabase-shared" || !translation?.fingerprint || data.expedienteReview?.fingerprint !== translation.fingerprint) continue;
+		if (getExpedienteReviewState(state, exp).deliveredRevision) reviewed.push([exp.id, translation.fingerprint]);
+	}
+	return {
+		...state,
+		purchaseDeliveriesCheckedAtCatalogChange: {
+			eventId: action.id,
+			fingerprints: Object.fromEntries(reviewed)
+		}
+	};
+}
+//#endregion
 //#region src/modules/importaciones/purchaseGate.js
 var PURCHASE_TRANSLATION_PENDING = "Completa y recibe la traducción de Compras antes de avanzar a Aranceles, Liberación o Programación.";
 var TARIFF_PURCHASE_PENDING = "Finaliza Compras y confirma su entrega vigente a Importaciones antes de operar Aranceles.";
 var TARIFF_AGENCY_PENDING = "Envía los documentos a la agencia antes de operar Aranceles.";
 var agencySentForTariffs = (exp) => Boolean(exp?.importaciones?.agency?.notices?.length);
-var projectedPurchase = (state, exp) => exp && exp.id === state.projectedCaseExpedienteId ? state.projectedCaseFacts : void 0;
+var projectedPurchase = (state, exp) => exp && (exp.id === state.projectedCaseExpedienteId ? state.projectedCaseFacts : state.projectedCaseFacts?.tariffMembers?.[exp.id]);
 var hasPurchaseDelivery = (exp) => Boolean(exp?.compras?.deliveries?.length);
 function purchaseStatusForTariffs(state, exp) {
 	const facts = projectedPurchase(state, exp);
@@ -41776,6 +41941,12 @@ function purchaseStatusForTariffs(state, exp) {
 			reason: summary?.reason || ""
 		};
 	}
+	if (confirmedHistoricalPurchaseDelivery(state, exp)) return {
+		complete: true,
+		currentTranslation: true,
+		delivered: true,
+		reason: ""
+	};
 	const review = getExpedienteReviewState(state, exp);
 	return {
 		complete: review.compared && review.reviewed.complete,
@@ -41812,7 +41983,7 @@ function awaitingPurchaseTranslation(state, exp) {
 	if (typeof projected === "boolean") return projected;
 	if (exp?.importaciones?.agency?.fulfilledByImportaciones) return false;
 	if (!exp || !(exp.importaciones?.awaitingComprasTranslation || exp.compras?.openingType === "aviso")) return false;
-	if (projectedPurchase(state, exp)?.currentTranslation) return false;
+	if (projectedPurchase(state, exp)?.currentTranslation || confirmedHistoricalPurchaseDelivery(state, exp)) return false;
 	const invoices = exp.compras?.invoices || [];
 	return !invoices.length || !invoices.every((invoice) => !invoice.translationRequired && invoice.translations?.length && state.documents?.some((doc) => doc.id === invoice.translations.at(-1).documentId));
 }
@@ -41903,6 +42074,19 @@ var currentVersion = (owner) => owner?.versions?.find((version) => version.versi
 var oiOf = (exp) => exp.importaciones?.oiNumber || exp.warehouse?.oi || "";
 var normal$2 = (value) => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 var hasFile = (doc) => Boolean(doc.versions?.at(-1)?.blob?.size);
+function accountingPaymentSummary(payment, obligations, v18 = true) {
+	return {
+		id: payment.id,
+		status: payment.status,
+		currency: payment.currency,
+		paid: getPaymentBalances(payment).paid,
+		references: payment.applications.map((row) => v18 ? obligations.get(row.obligationId) || row.obligationId : row.obligationId),
+		getpayStatus: payment.getpay.status,
+		getpayReference: payment.getpay.reference,
+		jdeStatus: payment.jde.status,
+		jdeBatch: payment.jde.batch
+	};
+}
 function accountingGroup(state, exp) {
 	return (state.costingGroups || []).find((group) => group.expedienteIds.includes(exp.id));
 }
@@ -42213,6 +42397,22 @@ function supplierDirectory(state) {
 			enabled: record.active !== false
 		}))
 	];
+}
+function supplierDirectoryOptions(state, type) {
+	const options = /* @__PURE__ */ new Map();
+	for (const row of supplierDirectory(state)) {
+		if (!row.enabled || !row.record.label || type && row.type !== type) continue;
+		const key = identity(row.record.label);
+		if (!options.has(key)) options.set(key, {
+			value: row.record.label,
+			types: /* @__PURE__ */ new Set()
+		});
+		options.get(key).types.add(row.type);
+	}
+	return [...options.values()].map(({ value, types }) => ({
+		value,
+		label: type ? value : `${value} · ${[...types].map((key) => supplierTypeLabels[key]).join(" y ")}`
+	})).sort((a, b) => a.value.localeCompare(b.value, "es", { numeric: true }));
 }
 function companyDirectoryOptions(state) {
 	return openingCatalogRows(state, "companies").filter((row) => row.active !== false).map((row) => row.label);
@@ -42669,7 +42869,7 @@ function validateCostConcept(values, previous) {
 		19,
 		20,
 		21
-	].includes(row.row)) throw Error("DAI e ISC proceden de Aranceles.");
+	].includes(row.row)) throw Error("DAI e ISC se registran en el boletín de Servicios.");
 	if (!row) throw Error("Selecciona una ubicación de gasto o selecciona No aplica en ambos campos.");
 	if (!COST_UDC_CODES.includes(Number(udc))) throw Error("Selecciona un UDC del catálogo o selecciona No aplica en ambos campos.");
 	return {
@@ -43237,6 +43437,16 @@ var getpayRegistrationLabels = {
 };
 var getpayRegistrationLabel = (reference) => getpayRegistrationLabels[getpayRegistration(reference)];
 var followupPending = (payment) => !["pagado", "cancelado"].includes(payment.getpay?.status);
+var paymentDueEvent = (payment) => payment.events?.findLast((event) => event.action === "vencimiento_actualizado");
+function paymentWithoutDueDetails(payment) {
+	const dueEvent = paymentDueEvent(payment);
+	if (payment.dueDate === void 0 && payment.dueTerms === void 0 && !dueEvent) return payment;
+	const record = { ...payment };
+	delete record.dueDate;
+	delete record.dueTerms;
+	if (dueEvent) record.events = record.events.filter((event) => event.action !== "vencimiento_actualizado");
+	return record;
+}
 function followupHistory(payment) {
 	const labels = {
 		reserva: payment.source === "estado_cuenta" ? "Solicitud creada desde estado de cuenta" : "Solicitud creada",
@@ -43515,7 +43725,7 @@ function invoicePaymentReference(exp, invoice) {
 	const reviewed = comparison?.invoiceId === invoice?.id && comparison?.invoiceVersion === version && comparison?.jdeVersion === exp.compras.jde?.versions?.at(-1)?.version ? comparison?.review?.rows?.filter((row) => row.matched) : null;
 	return {
 		expedienteId: exp?.id || "",
-		oc: orderLabels(reviewed?.length ? reviewed : invoice?.lines),
+		oc: invoice?.orderedReferences ?? orderLabels(reviewed?.length ? reviewed : invoice?.lines),
 		oi: clean$11(exp?.importaciones?.oiNumber)
 	};
 }
@@ -43668,8 +43878,11 @@ var active$1 = (row) => amountOf(row) > paidOf(row) + cancelledOf(row);
 function pendingInvoiceRequest(payment) {
 	return !payment.statementId && !payment.proformaReferences?.length && !payment.revolvingException && !payment.disbursements?.length && (!payment.jde?.status || payment.jde.status === "pendiente") && (payment.applications || []).every((row) => !paidOf(row) && !cancelledOf(row));
 }
+function invoicePaymentPauseEligible(state, payment, hasInvoice = (id) => state.expedientes.some((exp) => exp.compras?.invoices?.some((invoice) => invoiceFinancialObligations(state, exp, invoice).some((obligation) => obligation.id === id)))) {
+	return pendingInvoiceRequest(payment) && (payment.applications?.some((row) => active$1(row) && hasInvoice(row.obligationId)) || Boolean(servicePaymentForCorrection(state, payment)));
+}
 function mayPauseInvoicePayment(state, payment) {
-	return hasGetPayId(payment) && pendingInvoiceRequest(payment) && (Boolean(servicePaymentForCorrection(state, payment)) || payment.applications?.some((row) => active$1(row) && state.expedientes.some((exp) => exp.compras?.invoices?.some((invoice) => invoiceFinancialObligations(state, exp, invoice).some((obligation) => obligation.id === row.obligationId)))));
+	return hasGetPayId(payment) && invoicePaymentPauseEligible(state, payment);
 }
 function getPayInvoiceEditMessage(payment) {
 	return `El seguimiento ${payment.id} está en GetPay (ID ${payment.getpay.reference}). Pide a Pagos que lo pause para editar la factura.`;
@@ -45300,6 +45513,100 @@ function paymentDocuments(state, payment) {
 	return [...refs.values()];
 }
 //#endregion
+//#region src/modules/pagos/paymentSearch.js
+var norm$3 = (value) => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+var unique = (values) => [...new Set(values.filter(Boolean))];
+var emptyPaymentFilters = () => ({
+	management: "",
+	expediente: "",
+	invoice: "",
+	proforma: "",
+	supplier: "",
+	supplierCode: "",
+	getpay: "",
+	company: "",
+	status: "todas"
+});
+var proforma = (ob) => /^PROFORMA[-:]/i.test(ob.id) || ob.type === "proforma" || ob.kind === "proforma";
+var contains = (value, term) => norm$3(value).includes(norm$3(term));
+var matchesCompany = (company, filter) => !filter || norm$3(company) === norm$3(filter);
+var paymentDocumentsUnderCorrection = (state) => new Set(state.payments.filter(serviceCorrectionPending).flatMap((payment) => (payment.applications || []).map((row) => row.obligationId)));
+function paymentCompanyOptions(state) {
+	const catalog = companyDirectoryOptions(state);
+	const recorded = [...state.payments || [], ...state.obligations || []].map((item) => item.company);
+	const labels = /* @__PURE__ */ new Map();
+	for (const label of [...catalog, ...recorded]) {
+		const key = norm$3(label);
+		if (key && !labels.has(key)) labels.set(key, label);
+	}
+	return [...labels.values()].sort((left, right) => left.localeCompare(right, "es", { numeric: true }));
+}
+function paymentSearchContext(state, payment) {
+	const obligations = (payment.applications || []).map((app) => state.obligations.find((item) => item.id === app.obligationId)).filter(Boolean);
+	return {
+		payment,
+		expedienteIds: unique([...payment.expedienteIds || [], ...obligations.flatMap((ob) => ob.expedienteIds || [])]),
+		invoices: unique(payment.invoiceReferences?.map((invoice) => invoice.number) || obligations.filter((ob) => !proforma(ob)).map((ob) => ob.number || ob.id)),
+		proformas: unique(obligations.filter(proforma).map((ob) => ob.number || ob.id))
+	};
+}
+function filterPaymentRows(state, filters = {}) {
+	return state.payments.map((payment) => paymentSearchContext(state, payment)).filter(({ payment: p, expedienteIds, invoices, proformas }) => contains(p.id, filters.management) && contains(expedienteIds.join(" "), filters.expediente) && contains(invoices.join(" "), filters.invoice) && contains(proformas.join(" "), filters.proforma) && contains(p.getpay?.reference, filters.getpay) && matchesSupplierFilters(p.supplier, supplierFilterCode(state, p.supplier, p.company), filters.supplier, filters.supplierCode) && matchesCompany(p.company, filters.company) && (!filters.status || filters.status === "todas" || filters.status === "pendientes" && followupPending(p) || filters.status === p.getpay?.status || filters.status === getpayRegistration(p.getpay?.reference)));
+}
+function paymentBoardRows(state, filters, mode, asOf, canGroup = true, correctingDocuments) {
+	const payments = mode === "documentos" ? [] : filterPaymentRows(state, filters).flatMap((row) => {
+		const payment = row.payment, balances = getPaymentBalances(payment);
+		if (mode === "vencimientos" && (!payment.dueDate || payment.dueDate > asOf || balances.reservedCents <= 0 || payment.getpay?.status === "cancelado")) return [];
+		return [{
+			...row,
+			id: payment.id,
+			company: payment.company,
+			supplier: payment.supplier,
+			currency: payment.currency,
+			amount: mode === "vencimientos" ? balances.reserved : balances.amount
+		}];
+	});
+	if (!canGroup || !["todos", "documentos"].includes(mode) || filters.management || filters.getpay || !["todas", "por_pagar"].includes(filters.status || "todas")) return payments;
+	correctingDocuments ??= paymentDocumentsUnderCorrection(state);
+	const open = state.obligations.flatMap((document) => {
+		const available = getObligationBalances(state, document.id).available;
+		if (available <= 0 || revolvingPaymentProfile(state, document) || correctingDocuments.has(document.id)) return [];
+		const invoices = proforma(document) ? [] : [document.number || document.id], proformas = invoices.length ? [] : [document.number || document.id];
+		const expedienteIds = document.expedienteIds || [];
+		if (!contains(expedienteIds.join(" "), filters.expediente) || !contains(invoices.join(" "), filters.invoice) || !contains(proformas.join(" "), filters.proforma) || !matchesSupplierFilters(document.supplier, supplierFilterCode(state, document.supplier, document.company), filters.supplier, filters.supplierCode) || !matchesCompany(document.company, filters.company)) return [];
+		return [{
+			id: document.id,
+			document,
+			invoices,
+			proformas,
+			expedienteIds,
+			company: document.company,
+			supplier: document.supplier,
+			currency: document.currency,
+			amount: available
+		}];
+	});
+	return [...payments, ...open];
+}
+//#endregion
+//#region src/modules/pagos/paymentCaptureOptions.js
+function independentPaymentOptions(state) {
+	return {
+		companies: companyDirectoryOptions(state),
+		suppliers: supplierDirectoryOptions(state),
+		currencies: currencyOptions(state)
+	};
+}
+//#endregion
+//#region src/modules/contabilidad/accountingRoutes.js
+var ACCOUNTING_DOCUMENT_REVIEW_ROUTES = [
+	"devolver-una-observacion-documental",
+	"devolucion-documental-registrada",
+	"revisar-la-correccion-recibida",
+	"revision-documental-conforme",
+	"correccion-documental-aceptada"
+];
+//#endregion
 //#region src/modules/costeo/interactions.js
 var costSlugs = [
 	"costeo-revisar-expediente",
@@ -45355,14 +45662,7 @@ var paymentSlugs = [
 	"seguimiento-de-factura-compartida",
 	"solicitud-de-soporte-registrada"
 ];
-var accountSlugs = [
-	"revisar-documentacion-en-contabilidad",
-	"devolver-una-observacion-documental",
-	"devolucion-documental-registrada",
-	"revisar-la-correccion-recibida",
-	"revision-documental-conforme",
-	"correccion-documental-aceptada"
-];
+var accountSlugs = ["revisar-documentacion-en-contabilidad", ...ACCOUNTING_DOCUMENT_REVIEW_ROUTES];
 [
 	...costSlugs,
 	...paymentSlugs,
@@ -45370,6 +45670,25 @@ var accountSlugs = [
 ];
 //#endregion
 //#region src/modules/costeo/finance.js
+var singlePaymentCommands = new Set([
+	"PAY_SET_DUE_DATE",
+	"PAY_SET_INVOICE_CORRECTION_PAUSE",
+	"PAY_RETURN_SERVICE",
+	"PAY_UPDATE_FOLLOWUP",
+	"PAY_UPDATE_GETPAY",
+	"PAY_UPDATE_JDE",
+	"PAY_RECORD_DISBURSEMENT",
+	"PAY_CANCEL_REMAINDER",
+	"PAY_REQUEST_SUPPORT",
+	"PAY_RESPOND_SUPPORT",
+	"PAY_ACCEPT_SUPPORT"
+]);
+var costeoFields = Object.keys(emptyCosteo());
+var accountingFields = Object.keys(emptyAccounting());
+function hasFinanceDefaults(record, fields) {
+	const keys = Object.keys(record || {});
+	return fields.every((key, index) => keys[index] === key);
+}
 function reduceFinance(state, action) {
 	if (!/^(COST_|PAY_|ACCOUNT_)/.test(action.type || "")) return null;
 	if (action.role) {
@@ -45391,7 +45710,15 @@ function reduceFinance(state, action) {
 		].includes(role), "Su rol no tiene permiso para registrar esta acción.");
 	}
 	const { articleMaster, ...operationalState } = state;
-	const next = clone$1(operationalState);
+	const paymentId = action.payload?.paymentId;
+	const singlePayment = paymentId && singlePaymentCommands.has(action.type);
+	const addsPayment = action.type === "PAY_CREATE";
+	const next = singlePayment || addsPayment ? {
+		...operationalState,
+		payments: addsPayment ? [...state.payments || []] : (state.payments || []).map((payment) => payment.id === paymentId ? clone$1(payment) : payment),
+		...addsPayment && { obligations: [...state.obligations || []] },
+		notifications: [...state.notifications || []]
+	} : clone$1(operationalState);
 	if (Object.hasOwn(state, "articleMaster")) next.articleMaster = articleMaster;
 	for (const key of [
 		"expedientes",
@@ -45404,17 +45731,20 @@ function reduceFinance(state, action) {
 		"advanceLinks"
 	]) next[key] ||= [];
 	const historicalDefaults = action[REPLAY_LEGACY_COSTEO_SOURCES] === true;
-	next.expedientes = next.expedientes.map((exp) => ({
-		...exp,
-		costeo: {
-			...emptyCosteo({ historicalDefaults }),
-			...exp.costeo
-		},
-		accounting: {
-			...emptyAccounting(),
-			...exp.accounting
-		}
-	}));
+	next.expedientes = next.expedientes.map((exp) => {
+		if ((singlePayment || addsPayment) && hasFinanceDefaults(exp.costeo, costeoFields) && hasFinanceDefaults(exp.accounting, accountingFields)) return exp;
+		return {
+			...exp,
+			costeo: {
+				...emptyCosteo({ historicalDefaults }),
+				...exp.costeo
+			},
+			accounting: {
+				...emptyAccounting(),
+				...exp.accounting
+			}
+		};
+	});
 	return (action.type.startsWith("COST_") ? applyCostAction(next, action) : action.type.startsWith("PAY_") ? applyPaymentAction(next, action) : applyAccountingAction(next, action)) ? next : null;
 }
 //#endregion
@@ -108499,6 +108829,81 @@ function updateImportOpening(state, action) {
 }
 //#endregion
 //#region src/state/shipmentDates.js
+var DATE_FIELDS = [
+	{
+		key: "goodsReady",
+		label: "Mercadería lista",
+		group: "transport",
+		editable: true
+	},
+	{
+		key: "etd",
+		label: "ETD · salida estimada",
+		group: "transport",
+		editable: true
+	},
+	{
+		key: "embarked",
+		label: "Embarque",
+		group: "transport",
+		editable: true
+	},
+	{
+		key: "eta",
+		label: "ETA · llegada estimada",
+		group: "transport",
+		editable: true
+	},
+	{
+		key: "agencyDocuments",
+		label: "Documentos a agencia",
+		group: "customs",
+		editable: false
+	},
+	{
+		key: "nicaraguaArrival",
+		label: "Arribo NI",
+		group: "customs",
+		editable: true
+	},
+	{
+		key: "fiscalArrival",
+		label: "Arribo a almacén fiscal",
+		group: "customs",
+		editable: true
+	},
+	{
+		key: "customsReleased",
+		label: "Liberado aduana",
+		group: "customs",
+		editable: true
+	},
+	{
+		key: "tariffReview",
+		label: "Revisión de aranceles",
+		group: "customs",
+		editable: false
+	},
+	{
+		key: "cpdArrival",
+		label: "Arribo CPD",
+		group: "customs",
+		editable: false
+	},
+	{
+		key: "costDate",
+		label: "Fecha de costeo",
+		group: "customs",
+		editable: false
+	}
+];
+function validateV18Date(value, label = "Fecha") {
+	const result = String(value ?? "").trim();
+	if (!result) return "";
+	const timestamp = Date.parse(`${result}T12:00:00Z`);
+	if (!/^\d{4}-\d{2}-\d{2}$/.test(result) || Number.isNaN(timestamp) || new Date(timestamp).toISOString().slice(0, 10) !== result) throw new Error(`${label} debe ser una fecha válida.`);
+	return result;
+}
 var SHIPMENT_DATE_ORDER = [
 	{
 		key: "goodsReady",
@@ -108583,74 +108988,6 @@ var V18_RULES = Object.fromEntries([
 	test_id: `TST-DEMO-V18-${key}`,
 	authority: V18_AUTHORITY
 }]));
-var DATE_FIELDS = [
-	{
-		key: "goodsReady",
-		label: "Mercadería lista",
-		group: "transport",
-		editable: true
-	},
-	{
-		key: "etd",
-		label: "ETD · salida estimada",
-		group: "transport",
-		editable: true
-	},
-	{
-		key: "embarked",
-		label: "Embarque",
-		group: "transport",
-		editable: true
-	},
-	{
-		key: "eta",
-		label: "ETA · llegada estimada",
-		group: "transport",
-		editable: true
-	},
-	{
-		key: "agencyDocuments",
-		label: "Documentos a agencia",
-		group: "customs",
-		editable: false
-	},
-	{
-		key: "nicaraguaArrival",
-		label: "Arribo NI",
-		group: "customs",
-		editable: true
-	},
-	{
-		key: "fiscalArrival",
-		label: "Arribo a almacén fiscal",
-		group: "customs",
-		editable: true
-	},
-	{
-		key: "customsReleased",
-		label: "Liberado aduana",
-		group: "customs",
-		editable: true
-	},
-	{
-		key: "tariffReview",
-		label: "Revisión de aranceles",
-		group: "customs",
-		editable: false
-	},
-	{
-		key: "cpdArrival",
-		label: "Arribo CPD",
-		group: "customs",
-		editable: false
-	},
-	{
-		key: "costDate",
-		label: "Fecha de costeo",
-		group: "customs",
-		editable: false
-	}
-];
 var WAREHOUSE_COLUMNS = [
 	[
 		"order",
@@ -108858,7 +109195,7 @@ for (const slug of [
 	"catalogo-arancelario"
 ]) V18_GLOBAL_SLUGS.add(slug);
 var text$2 = (value) => String(value ?? "").trim();
-var norm$3 = (value) => text$2(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+var norm$2 = (value) => text$2(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 var clone = cloneWithFiles;
 var meta$2 = (family) => V18_RULES[family];
 var warehouseMeta = {
@@ -108922,7 +109259,7 @@ function warehouseInvoiceLines(exp) {
 	const current = /* @__PURE__ */ new Map();
 	for (const invoice of exp.compras?.invoices || []) {
 		if (invoice.sourceOnly || !(invoice.lines || []).length || invoice.lines.some((line) => line.reviewed !== true)) continue;
-		if (invoice.active === false || invoice.voided || /^(anulada|cancelada|inactiva)$/.test(norm$3(invoice.status))) continue;
+		if (invoice.active === false || invoice.voided || /^(anulada|cancelada|inactiva)$/.test(norm$2(invoice.status))) continue;
 		if (invoice.oiNumber && String(invoice.oiNumber) !== String(exp.importaciones?.oiNumber || "")) continue;
 		const id = invoice.id || invoice.number;
 		const previous = current.get(id), version = invoice.versions?.at(-1)?.version || invoice.currentVersion || 1;
@@ -108944,7 +109281,7 @@ function warehouseInvoiceLines(exp) {
 		});
 	});
 }
-var relevantWarehouseInvoices = (exp) => (exp.compras?.invoices || []).filter((invoice) => invoice.active !== false && !invoice.voided && !/^(anulada|cancelada|inactiva)$/.test(norm$3(invoice.status)) && (!invoice.oiNumber || String(invoice.oiNumber) === String(exp.importaciones?.oiNumber || "")));
+var relevantWarehouseInvoices = (exp) => (exp.compras?.invoices || []).filter((invoice) => invoice.active !== false && !invoice.voided && !/^(anulada|cancelada|inactiva)$/.test(norm$2(invoice.status)) && (!invoice.oiNumber || String(invoice.oiNumber) === String(exp.importaciones?.oiNumber || "")));
 var sourceFingerprint = (exp) => JSON.stringify([
 	exp.importaciones?.oiNumber || "",
 	relevantWarehouseInvoices(exp).map((invoice) => [invoice.id, invoice.currentVersion || invoice.versions?.at(-1)?.version || 1]),
@@ -109169,13 +109506,6 @@ function canEditFollowupDate(state, exp, key) {
 	].includes(role) || areaRole(state, "Importaciones")));
 }
 var getExpedienteStatus = (exp) => exp.stage === "Borrador" ? "Borrador" : shipmentStatus(getFollowupDates(exp));
-function validateV18Date(value, label = "Fecha") {
-	const result = text$2(value);
-	if (!result) return "";
-	const timestamp = Date.parse(`${result}T12:00:00Z`);
-	if (!/^\d{4}-\d{2}-\d{2}$/.test(result) || Number.isNaN(timestamp) || new Date(timestamp).toISOString().slice(0, 10) !== result) throw new Error(`${label} debe ser una fecha válida.`);
-	return result;
-}
 var displayDate = (value) => value ? value.split("-").reverse().join("/") : "Sin fecha";
 var display = (value) => value === "" || value == null ? "Sin dato" : String(value);
 var changeText = (previous, values, schema) => Object.entries(values).filter(([key, value]) => previous[key] !== value).map(([key, value]) => `${schema.find((field) => field.key === key)?.label || key}: ${key.toLowerCase().includes("date") || DATE_FIELDS.some((field) => field.key === key) || ["arrival", "liberated"].includes(key) ? displayDate(previous[key]) : display(previous[key])} → ${key.toLowerCase().includes("date") || DATE_FIELDS.some((field) => field.key === key) || ["arrival", "liberated"].includes(key) ? displayDate(value) : display(value)}`).join(" · ");
@@ -109472,7 +109802,7 @@ function reduceV18(state, action) {
 		const views = warehouseViews(state), item = p.item || {}, previous = views.find((view) => view.id === item.id);
 		if (item.id && !previous) throw Error("La vista no existe.");
 		if (!text$2(item.label) || !text$2(item.destination)) throw Error("Indique nombre y destino de la bodega.");
-		if (views.some((view) => view.id !== item.id && norm$3(view.label) === norm$3(item.label))) throw Error("La vista ya existe.");
+		if (views.some((view) => view.id !== item.id && norm$2(view.label) === norm$2(item.label))) throw Error("La vista ya existe.");
 		if (!Array.isArray(item.roles) || item.roles.some((role) => role !== "Almacen")) throw Error("Seleccione únicamente perfiles existentes de Almacén.");
 		if (item.transport && item.transport !== "except-aerial" && !catalogOptions$1(state, "transportTypes").includes(item.transport)) throw Error("Seleccione un transporte del catálogo vigente.");
 		const saved = {
@@ -109534,7 +109864,7 @@ function reduceV18(state, action) {
 		if (values.id && !previous) throw new Error("El registro del catálogo no existe.");
 		const observed = previous?.source?.kind === "AIRTABLE_SNAPSHOT";
 		const active = observed && values.active == null ? previous.active ?? null : values.active === void 0 ? previous?.active ?? true : Boolean(values.active);
-		if (catalog.some((item) => item.id !== previous?.id && norm$3(item.label) === norm$3(label))) throw new Error("El registro ya existe en este catálogo.");
+		if (catalog.some((item) => item.id !== previous?.id && norm$2(item.label) === norm$2(label))) throw new Error("El registro ya existe en este catálogo.");
 		const recordMeta = observed ? {
 			...meta$2("CATALOGOS"),
 			decision_id: "DEC-061",
@@ -109656,7 +109986,7 @@ function enrichV18Opening(previous, next, action) {
 	const exp = next.expedientes.find((item) => !previous.expedientes.some((before) => before.id === item.id)), p = action.payload || {};
 	if (!exp) return next;
 	const master = getSupplierMaster(previous, exp.supplier, exp.company);
-	if ((previous.supplierMasters || []).some((row) => norm$3(row.label) === norm$3(exp.supplier) && norm$3(row.company) === norm$3(exp.company) && row.active === false) && !master) throw new Error("El proveedor está inactivo para esta compañía en el maestro de la demo.");
+	if ((previous.supplierMasters || []).some((row) => norm$2(row.label) === norm$2(exp.supplier) && norm$2(row.company) === norm$2(exp.company) && row.active === false) && !master) throw new Error("El proveedor está inactivo para esta compañía en el maestro de la demo.");
 	const importer = text$2(p.importer || master?.importer), transportType = text$2(p.transportType || p.mode);
 	if (!importer || !transportType) throw new Error("Selecciona importador y tipo de transporte antes de abrir el expediente.");
 	for (const [key, value, label] of [[
@@ -110557,6 +110887,11 @@ var ROLE_PROFILES = [
 ];
 var normalize$3 = (value) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 var roleOf = (state) => state.ui?.role || "Admin";
+function actorForRole(state, role, profile = ROLE_PROFILES.find((item) => item.id === role)) {
+	if (state.ui?.dataProfile === "REAL_LOCAL" && role === "Compras") return state.ui.realBuyerActor || state.catalogs?.buyers?.find((item) => item.active !== false)?.label || "Comprador por seleccionar";
+	if (state.ui?.dataProfile === "REAL_LOCAL" && role === "Importaciones") return state.ui.realImporterActor || state.catalogs?.importers?.find((item) => item.active !== false)?.label || profile?.name;
+	return profile?.name;
+}
 var profileOf = (state) => {
 	const profile = ROLE_PROFILES.find((item) => item.id === roleOf(state));
 	return state.ui?.dataProfile === "REAL_LOCAL" && roleOf(state) === "Compras" && state.ui?.actor ? {
@@ -110642,6 +110977,7 @@ function canReadDocument(state, doc) {
 }
 function visibleSession(state) {
 	state = projectEarlyOpenings(state);
+	if (state.projectedMirrorRole === roleOf(state)) return state;
 	if (state.projectedStatementAccount && state.projectedStatementAccount.role === roleOf(state)) return state;
 	if (isAdmin(state)) return state;
 	if (isWarehouseRole(state)) {
@@ -110877,11 +111213,11 @@ function visibleSession(state) {
 		accountingDeliveryCurrentById: Object.fromEntries(expedientes.map((exp) => [exp.id, accountingDeliveryCurrent(state, exp)])),
 		paymentStatements: roleOf(state) === "Pagos" ? state.paymentStatements || [] : [],
 		paymentSupplierConfig: roleOf(state) === "Pagos" || isPurchaseChief(state) ? state.paymentSupplierConfig || [] : [],
-		comprasOrderSources: projectOrderSourceBalances(state, (state.comprasOrderSources || []).filter((source) => expedientes.some((exp) => exp.company === source.company && exp.supplier === source.supplier) && canReadDocument(state, state.documents.find((doc) => doc.id === source.versions?.at(-1)?.documentId))).map((source) => ({
+		comprasOrderSources: state.projectedPurchaseReview ? state.comprasOrderSources : projectOrderSourceBalances(state, (state.comprasOrderSources || []).filter((source) => expedientes.some((exp) => exp.company === source.company && exp.supplier === source.supplier) && canReadDocument(state, state.documents.find((doc) => doc.id === source.versions?.at(-1)?.documentId))).map((source) => ({
 			...source,
 			versions: source.versions.filter((version) => canReadDocument(state, state.documents.find((doc) => doc.id === version.documentId)))
 		})), expedientes),
-		comprasOrderApplications: (state.comprasOrderApplications || []).filter((application) => ids.has(application.expedienteId)),
+		comprasOrderApplications: (state.comprasOrderApplications || []).filter((application) => ids.has(application.expedienteId) || state.projectedPurchaseReview && application.balanceOnly),
 		comprasOrderRelations: (state.comprasOrderRelations || []).filter((relation) => expedientes.some((exp) => exp.company === relation.company && exp.supplier === relation.supplier)),
 		costingGroups: state.costingGroups?.filter((group) => group.expedienteIds.every((id) => ids.has(id))),
 		mirrorRules: state.mirrorRules?.map((rule) => !rule.expedienteId || ids.has(rule.expedienteId) ? rule : {
@@ -112351,7 +112687,7 @@ function purchaseAttributesForAgency(rows, master, invoiceNumber) {
 //#endregion
 //#region src/modules/importaciones/agencyTranslation.js
 var clean$7 = (value) => String(value ?? "").trim();
-var norm$2 = (value) => clean$7(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+var norm$1 = (value) => clean$7(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 var AGENCY_TRANSLATION_HEADERS = [
 	"FACTURA",
 	"ARTICULO",
@@ -112373,7 +112709,7 @@ var agencyOiSupported = (source) => Boolean(source?.rows?.length && (source.sour
 function agencyTranslationData(source, { state = {}, expediente = {}, manualValues = {}, brandSource, brandOverride, descriptionSource, unitSource, unitRuleVersion, unitCorrections = {}, at } = {}) {
 	if (!agencyOiSupported(source)) throw Error("Carga una OI de JDE o la muestra tabular de OI con artículo, línea, cantidad y FOB.");
 	const cells = source.rawCells?.cells || [], byAddress = new Map(cells.map((cell) => [cell.cell, cell.value]));
-	const headers = new Map(cells.filter((cell) => /^[A-Z]+1$/.test(cell.cell)).map((cell) => [norm$2(cell.value), cell.cell.replace(/\d/g, "")]));
+	const headers = new Map(cells.filter((cell) => /^[A-Z]+1$/.test(cell.cell)).map((cell) => [norm$1(cell.value), cell.cell.replace(/\d/g, "")]));
 	const masterOnly = brandSource === "master";
 	if (masterOnly && brandOverride != null && typeof brandOverride !== "string") throw Error("La marca para todas las líneas debe ser texto.");
 	const allLinesBrand = masterOnly ? clean$7(brandOverride) : "";
@@ -112386,7 +112722,7 @@ function agencyTranslationData(source, { state = {}, expediente = {}, manualValu
 		rows: source.rows.map((line, index) => {
 			const row = line.source?.row;
 			const get = (label) => {
-				const col = headers.get(norm$2(label));
+				const col = headers.get(norm$1(label));
 				return col && row ? byAddress.get(`${col}${row}`) : void 0;
 			};
 			const master = masterRows[index];
@@ -112852,7 +113188,15 @@ var timestampFields = new Set([
 	"modifiedAt"
 ]);
 var businessData = (exp) => Object.entries(exp).filter(([key]) => !timestampFields.has(key));
-var caseDocuments = (state, id) => (state.documents || []).filter((doc) => doc.expedienteIds?.includes(id));
+function indexCaseDocuments(documents = []) {
+	const indexed = /* @__PURE__ */ new Map();
+	for (const document of documents) for (const id of new Set(document.expedienteIds || [])) {
+		const related = indexed.get(id) || [];
+		related.push(document);
+		indexed.set(id, related);
+	}
+	return indexed;
+}
 var sameEntries = (left, right, matches) => left.length === right.length && left.every((item, index) => matches(item, right[index]));
 function samePlainData(left, right, depth = 0) {
 	if (Object.is(left, right)) return true;
@@ -112875,6 +113219,7 @@ function stampExpedienteChanges(previous, next, action) {
 	if (!valid(action.at)) return next;
 	const previousById = new Map(previous.expedientes.map((exp) => [exp.id, exp]));
 	const sameDocumentCollection = previous.documents === next.documents;
+	let previousDocuments, nextDocuments;
 	return {
 		...next,
 		expedientes: next.expedientes.map((exp) => {
@@ -112884,10 +113229,16 @@ function stampExpedienteChanges(previous, next, action) {
 				createdAt: expedienteCreatedAt(exp) || action.at,
 				updatedAt: action.at
 			};
-			const oldData = businessData(before), newData = businessData(exp);
-			if (sameEntries(oldData, newData, ([key, value], [nextKey, nextValue]) => key === nextKey && samePlainData(value, nextValue)) || JSON.stringify(Object.fromEntries(oldData)) === JSON.stringify(Object.fromEntries(newData))) {
+			let dataUnchanged = before === exp;
+			if (!dataUnchanged) {
+				const oldData = businessData(before), newData = businessData(exp);
+				dataUnchanged = sameEntries(oldData, newData, ([key, value], [nextKey, nextValue]) => key === nextKey && samePlainData(value, nextValue)) || JSON.stringify(Object.fromEntries(oldData)) === JSON.stringify(Object.fromEntries(newData));
+			}
+			if (dataUnchanged) {
 				if (sameDocumentCollection) return exp;
-				const oldDocs = caseDocuments(previous, exp.id), newDocs = caseDocuments(next, exp.id);
+				previousDocuments ||= indexCaseDocuments(previous.documents);
+				nextDocuments ||= indexCaseDocuments(next.documents);
+				const oldDocs = previousDocuments.get(exp.id) || [], newDocs = nextDocuments.get(exp.id) || [];
 				if (samePlainData(oldDocs, newDocs) || JSON.stringify(oldDocs) === JSON.stringify(newDocs)) return exp;
 			}
 			return {
@@ -115159,8 +115510,17 @@ var BULLETIN_VAT_POLICY = "DEC-328";
 var REPLAY_PREVIOUS_VAT = Symbol("replayPreviousVat");
 var BULLETIN_DAI_POLICY = "DEC-391";
 var REPLAY_PREVIOUS_DAI = Symbol("replayPreviousDai");
+var REGISTERED_COST_SOURCES = "DEC-20261201-ATLAS-COSTEO-FUENTES-REGISTRADAS-01";
+var REPLAY_PREVIOUS_COST_SOURCES = Symbol("replayPreviousCostSources");
 var declarationKey = (value) => String(value ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 var fiscalService = (service) => service.noAdditionalPayment && !service.insurancePolicy && service.type !== "Seguro";
+var declaredBulletin = (service) => service.type === "Impuestos" || service.type === "Boletín de impuestos";
+var isBulletin = (service) => declaredBulletin(service) || [
+	"dai",
+	"isc",
+	"otherIsc",
+	"iva"
+].some((field) => Number(service[field]) > 0);
 var timestamp$1 = (value) => Date.parse(value) || 0;
 function valueVatSources(sources, rate) {
 	return sources.map((source) => {
@@ -115172,18 +115532,17 @@ function valueVatSources(sources, rate) {
 		};
 	});
 }
-function registeredBulletinTax(state, expediente, tax) {
+function activeBulletins(state, expediente, include) {
 	const group = state.costingGroups?.find((item) => item.expedienteIds.includes(expediente.id));
 	const members = group ? state.expedientes.filter((item) => group.expedienteIds.includes(item.id)) : [expediente];
 	const active = /* @__PURE__ */ new Map();
 	for (const member of members) for (const service of member.importaciones?.services || []) {
-		if (!fiscalService(service)) continue;
-		if (tax === "dai" && !(Number(service.dai) > 0) && !["Impuestos", "Boletín de impuestos"].includes(service.type)) continue;
+		if (!fiscalService(service) || !include(service)) continue;
 		const liquidation = declarationKey(service.declaration) || declarationKey(service.number);
+		if (!liquidation) continue;
 		const index = state.documents.findIndex((item) => item.id === service.documentId);
 		const document = state.documents[index];
 		const version = document?.versions?.at(-1);
-		if (!liquidation) continue;
 		const record = {
 			service,
 			document,
@@ -115199,6 +115558,9 @@ function registeredBulletinTax(state, expediente, tax) {
 			index
 		});
 	}
+	return active;
+}
+function readBulletinTax(state, expediente, tax, active) {
 	const sources = [];
 	let pending = false, hasAssociation = false;
 	for (const [liquidation, { service, document, version, ids }] of active) {
@@ -115227,8 +115589,23 @@ function registeredBulletinTax(state, expediente, tax) {
 		hasAssociation
 	};
 }
-var registeredBulletinVat = (state, expediente) => registeredBulletinTax(state, expediente, "iva");
-var registeredBulletinDai = (state, expediente) => registeredBulletinTax(state, expediente, "dai");
+var registeredBulletinVat = (state, expediente) => readBulletinTax(state, expediente, "iva", activeBulletins(state, expediente, () => true));
+var registeredBulletinDai = (state, expediente) => readBulletinTax(state, expediente, "dai", activeBulletins(state, expediente, (service) => declaredBulletin(service) || Number(service.dai) > 0));
+function registeredCosteoBulletin(state, expediente) {
+	const active = activeBulletins(state, expediente, isBulletin);
+	return {
+		vat: readBulletinTax(state, expediente, "iva", active),
+		taxes: [
+			["dai", "DAI"],
+			["isc", "ISC"],
+			["otherIsc", "Otros ISC"]
+		].flatMap(([field, concept]) => readBulletinTax(state, expediente, field, active).sources.map((row) => ({
+			...row,
+			concept,
+			tax: field === "otherIsc" ? "otros-isc" : field
+		})))
+	};
+}
 //#endregion
 //#region src/modules/costeo/reportData.js
 function reportHeader(exp, group = null, details = {}, actor = "", members = [], { invoiceTerms: includeInvoiceTerms = true } = {}) {
@@ -115528,7 +115905,26 @@ var configRate = (state) => {
 	requireCondition(Number.isFinite(rate) && rate > 0, "Configure un tipo de cambio global positivo.");
 	return rate;
 };
-function sourceFob(exp) {
+function usesRegisteredCostSources(state) {
+	return !state[REPLAY_PREVIOUS_COST_SOURCES] && state.ui?.dataProfile === "REAL_LOCAL";
+}
+function purchaseFobForCosteo(exp) {
+	if (exp.purchaseFobUSD != null) return exp.purchaseFobUSD;
+	let cents = 0;
+	for (const invoice of exp.compras?.invoices || []) {
+		const currency = invoice.currency || exp.compras.currency || "USD";
+		for (const line of invoice.lines || []) {
+			const unitCost = currency === "USD" ? line.unitCost : line.unitCostUSD;
+			if (unitCost == null || unitCost === "" || line.quantity == null) return 0;
+			const value = invoiceLineCents(line.quantity, unitCost);
+			if (!Number.isFinite(value) || value < 0) return 0;
+			cents += value;
+		}
+	}
+	return fromCents(cents);
+}
+function sourceFob(exp, state) {
+	if (state && usesRegisteredCostSources(state)) return purchaseFobForCosteo(exp);
 	const cost = exp.costeo || {};
 	if (cost.receivedPackage?.totalFob != null) return Number(cost.receivedPackage.totalFob);
 	if (current(cost.followup)) return current(cost.followup).fob;
@@ -115541,6 +115937,11 @@ function sourceObligation(state, id) {
 	return state.obligations.find((row) => row.id === id) || state.expedientes.flatMap((exp) => exp.importaciones?.services || []).find((service) => service.id === id && service.noAdditionalPayment && service.amountBasis === "net");
 }
 function classifiedCharge(state, row) {
+	if (row.sourceLocationPending) return {
+		...row,
+		classificationPending: true,
+		reportRow: null
+	};
 	const classification = resolveCostConcept(state, row), taxRow = reportRowFor(row);
 	if (row.purchaseSource && taxRow !== classification?.reportRow) return {
 		...row,
@@ -115608,75 +116009,100 @@ var distributionSignature = (concept, ids) => JSON.stringify({
 	reportRow: concept.reportRow,
 	costConceptId: concept.costConceptId
 });
+function indexServiceSources(state) {
+	let byId, byExpediente, obligations, bulletins;
+	const projected = /* @__PURE__ */ new Map();
+	return (reference) => {
+		if (!byId) {
+			byId = /* @__PURE__ */ new Map();
+			byExpediente = /* @__PURE__ */ new Map();
+			obligations = /* @__PURE__ */ new Map();
+			bulletins = /* @__PURE__ */ new Map();
+			for (const obligation of state.obligations || []) if (!obligations.has(obligation.id)) obligations.set(obligation.id, obligation);
+			for (const exp of state.expedientes) for (const service of exp.importaciones?.services || []) {
+				if (service.noAdditionalPayment && service.amountBasis === "net" && !bulletins.has(service.id)) bulletins.set(service.id, service);
+				if (byId.has(service.id)) continue;
+				byId.set(service.id, service);
+				for (const id of new Set(service.expedienteIds || [])) {
+					const list = byExpediente.get(id) || [];
+					list.push(service);
+					byExpediente.set(id, list);
+				}
+			}
+		}
+		return (reference ? byExpediente.get(reference) || [] : [...byId.values()]).map((service) => {
+			if (!projected.has(service.id)) projected.set(service.id, projectServiceSource(state, service, obligations.get(service.id) || bulletins.get(service.id)));
+			return projected.get(service.id);
+		}).filter(Boolean);
+	};
+}
 function serviceSources(state, reference) {
-	const byId = /* @__PURE__ */ new Map();
-	for (const exp of state.expedientes) for (const service of exp.importaciones?.services || []) if (!byId.has(service.id)) byId.set(service.id, service);
-	return [...byId.values()].filter((service) => !reference || service.expedienteIds?.includes(reference)).map((service) => {
-		const obligation = sourceObligation(state, service.id);
-		if (!obligation) return null;
-		const ids = [...new Set(service.expedienteIds || obligation.expedienteIds || [])];
-		const concepts = service.concepts?.length ? service.concepts : [{
-			description: service.type || "Servicio",
-			amount: service.total
-		}];
-		const gross = concepts.reduce((sum, concept) => sum + toCents(amount(concept.amount)), 0);
-		const ivaCents = toCents(amount(service.iva || 0)), taxCents = toCents(amount(service.dai || 0)) + toCents(amount(service.isc || 0)), totalCents = obligation.totalCents ?? toCents(obligation.total);
-		const netCapture = service.amountBasis === "net" || gross + ivaCents + taxCents === totalCents && gross !== totalCents;
-		requireCondition((netCapture ? gross + ivaCents + taxCents : gross) === totalCents, "Los conceptos de la fuente deben coincidir con la factura de servicio.");
-		requireCondition(ivaCents <= totalCents, "El IVA registrado no puede superar la factura de servicio.");
-		const vatWeights = concepts.map((concept) => toCents(concept.amount) * (netCapture && concept.taxable === false ? 0 : 1));
-		const ivaRows = ivaCents && !service.noAdditionalPayment ? apportioned(ivaCents, vatWeights, concepts.map((concept, index) => sourceConceptId(concept, index))) : [];
-		return {
-			service,
-			obligation,
-			ids,
-			concepts: concepts.map((concept, index) => {
-				const conceptId = sourceConceptId(concept, index), key = sourceConceptKey(obligation.id, conceptId);
-				const linkedReimbursement = ids.some((id) => (expFor(state, id).importaciones?.reimbursementLinks || []).some((link) => link.serviceId === service.id && link.conceptIds?.map(String).includes(conceptId)));
-				const costable = concept.costable !== false && concept.costTreatment !== "reimbursement" && !linkedReimbursement;
-				const declaredNet = concept.costAmount == null ? null : amount(concept.costAmount);
-				const vat = ivaRows.find((row) => row.expedienteId === conceptId)?.amountCents || 0;
-				const net = declaredNet == null ? fromCents(toCents(concept.amount) - (netCapture ? 0 : vat)) : declaredNet;
-				requireCondition(toCents(net) <= toCents(concept.amount), "El costo del concepto no puede superar su importe de origen.");
-				const classification = resolveCostConcept(state, concept);
-				const block = classification?.block || concept.block || concept.costBlock || service.costBlock || "unclassified";
-				const udc = classification?.udc ?? (own$1(concept, "udc") ? concept.udc : own$1(service, "udc") ? service.udc : null);
-				const number = service.number || obligation.number || "";
-				const sourceReference = service.insurancePolicy ? `Póliza ${number}` : number;
-				return {
-					id: key,
-					chargeId: key,
-					sourceConceptKey: key,
-					conceptId,
-					obligationId: obligation.id,
-					concept: requiredText(concept.description || concept.concept, "Concepto de origen"),
-					currency: obligation.currency,
-					...service.sourceExchangeRate ? { sourceExchangeRate: service.sourceExchangeRate } : {},
-					total: net,
-					grossAmount: amount(concept.amount),
-					iva: fromCents(vat),
-					documentId: service.documentId || obligation.documentId,
-					sourceVersion: state.documents.find((doc) => doc.id === (service.documentId || obligation.documentId))?.versions?.at(-1)?.version,
-					block,
-					udc,
-					reportRow: classification?.reportRow || null,
-					costConceptId: classification?.id || null,
-					costConceptSnapshot: classification ? clone$1(classification) : null,
-					sourceReference,
-					classificationPending: !classification,
-					costable,
-					costTreatment: costable ? "cost" : concept.costTreatment || "reimbursement",
-					source: service.insurancePolicy ? sourceReference : `${service.noAdditionalPayment ? "Boletín" : "Factura"} ${number || obligation.id}`,
-					serviceSource: true,
-					directExpedienteId: concept.expedienteId || concept.directExpedienteId || null
-				};
-			})
-		};
-	}).filter(Boolean);
+	return indexServiceSources(state)(reference);
+}
+function projectServiceSource(state, service, obligation) {
+	if (!obligation) return null;
+	const ids = [...new Set(service.expedienteIds || obligation.expedienteIds || [])];
+	const concepts = service.concepts?.length ? service.concepts : [{
+		description: service.type || "Servicio",
+		amount: service.total
+	}];
+	const gross = concepts.reduce((sum, concept) => sum + toCents(amount(concept.amount)), 0);
+	const ivaCents = toCents(amount(service.iva || 0)), taxCents = toCents(amount(service.dai || 0)) + toCents(amount(service.isc || 0)), totalCents = obligation.totalCents ?? toCents(obligation.total);
+	const netCapture = service.amountBasis === "net" || gross + ivaCents + taxCents === totalCents && gross !== totalCents;
+	requireCondition((netCapture ? gross + ivaCents + taxCents : gross) === totalCents, "Los conceptos de la fuente deben coincidir con la factura de servicio.");
+	requireCondition(ivaCents <= totalCents, "El IVA registrado no puede superar la factura de servicio.");
+	const vatWeights = concepts.map((concept) => toCents(concept.amount) * (netCapture && concept.taxable === false ? 0 : 1));
+	const ivaRows = ivaCents && !service.noAdditionalPayment ? apportioned(ivaCents, vatWeights, concepts.map((concept, index) => sourceConceptId(concept, index))) : [];
+	return {
+		service,
+		obligation,
+		ids,
+		concepts: concepts.map((concept, index) => {
+			const conceptId = sourceConceptId(concept, index), key = sourceConceptKey(obligation.id, conceptId);
+			const linkedReimbursement = ids.some((id) => (expFor(state, id).importaciones?.reimbursementLinks || []).some((link) => link.serviceId === service.id && link.conceptIds?.map(String).includes(conceptId)));
+			const costable = concept.costable !== false && concept.costTreatment !== "reimbursement" && !linkedReimbursement;
+			const declaredNet = concept.costAmount == null ? null : amount(concept.costAmount);
+			const vat = ivaRows.find((row) => row.expedienteId === conceptId)?.amountCents || 0;
+			const net = declaredNet == null ? fromCents(toCents(concept.amount) - (netCapture ? 0 : vat)) : declaredNet;
+			requireCondition(toCents(net) <= toCents(concept.amount), "El costo del concepto no puede superar su importe de origen.");
+			const classification = resolveCostConcept(state, concept);
+			const block = classification?.block || concept.block || concept.costBlock || service.costBlock || "unclassified";
+			const udc = classification?.udc ?? (own$1(concept, "udc") ? concept.udc : own$1(service, "udc") ? service.udc : null);
+			const number = service.number || obligation.number || "";
+			const sourceReference = service.insurancePolicy ? `Póliza ${number}` : number;
+			return {
+				id: key,
+				chargeId: key,
+				sourceConceptKey: key,
+				conceptId,
+				obligationId: obligation.id,
+				concept: requiredText(concept.description || concept.concept, "Concepto de origen"),
+				currency: obligation.currency,
+				...service.sourceExchangeRate ? { sourceExchangeRate: service.sourceExchangeRate } : {},
+				total: net,
+				grossAmount: amount(concept.amount),
+				iva: fromCents(vat),
+				documentId: service.documentId || obligation.documentId,
+				sourceVersion: state.documents.find((doc) => doc.id === (service.documentId || obligation.documentId))?.versions?.at(-1)?.version,
+				block,
+				udc,
+				reportRow: classification?.reportRow || null,
+				costConceptId: classification?.id || null,
+				costConceptSnapshot: classification ? clone$1(classification) : null,
+				sourceReference,
+				classificationPending: !classification,
+				costable,
+				costTreatment: costable ? "cost" : concept.costTreatment || "reimbursement",
+				source: service.insurancePolicy ? sourceReference : `${service.noAdditionalPayment ? "Boletín" : "Factura"} ${number || obligation.id}`,
+				serviceSource: true,
+				directExpedienteId: concept.expedienteId || concept.directExpedienteId || null
+			};
+		})
+	};
 }
 function sourceDistribution(state, source, concept) {
 	const stored = (state.costeoDistributions || []).find((row) => row.obligationId === source.obligation.id && row.conceptId === concept.conceptId);
-	const ids = source.ids, weights = ids.map((id) => sourceFob(expFor(state, id)));
+	const ids = source.ids, weights = ids.map((id) => sourceFob(expFor(state, id), state));
 	const ready = weights.every((value) => Number.isFinite(value) && value > 0);
 	const sourceSignature = distributionSignature(concept, ids);
 	if (stored && stored.sourceSignature === sourceSignature && stored.total === concept.total && stored.currency === concept.currency && stored.rows.length === ids.length && stored.rows.every((row) => ids.includes(row.expedienteId))) return {
@@ -115709,7 +116135,10 @@ function sourceDistribution(state, source, concept) {
 	};
 }
 function getCosteoDistributions(state, reference) {
-	return serviceSources(state, reference).flatMap((source) => source.concepts.map((concept) => {
+	return distributionsFromSources(state, serviceSources(state, reference));
+}
+function distributionsFromSources(state, sources) {
+	return sources.flatMap((source) => source.concepts.map((concept) => {
 		const distribution = sourceDistribution(state, source, concept);
 		return {
 			...concept,
@@ -115717,16 +116146,16 @@ function getCosteoDistributions(state, reference) {
 			rows: distribution.rows.map((row) => ({
 				...row,
 				oiNumber: oiFor(expFor(state, row.expedienteId)),
-				fob: sourceFob(expFor(state, row.expedienteId))
+				fob: sourceFob(expFor(state, row.expedienteId), state)
 			}))
 		};
 	}));
 }
-function serviceVat(state, expedienteId) {
+function serviceVat(state, expedienteId, serviceSources) {
 	const rate = configRate(state);
 	let usdCents = 0, nioCents = 0;
 	const sources = [];
-	for (const source of serviceSources(state, expedienteId)) {
+	for (const source of serviceSources) {
 		if (source.service.noAdditionalPayment) continue;
 		const sourceVat = amount(source.service.iva || 0);
 		if (!sourceVat) continue;
@@ -115742,7 +116171,7 @@ function serviceVat(state, expedienteId) {
 		for (const concept of concepts) {
 			const distribution = sourceDistribution(state, source, concept);
 			if (!distribution.ready) continue;
-			const invoiceWeights = distribution.rows.some((row) => row.amountCents > 0) ? distribution.rows.map((row) => row.amountCents) : distribution.rows.some((row) => row.percent > 0) ? distribution.rows.map((row) => row.percent || 0) : source.ids.map((id) => sourceFob(expFor(state, id)));
+			const invoiceWeights = distribution.rows.some((row) => row.amountCents > 0) ? distribution.rows.map((row) => row.amountCents) : distribution.rows.some((row) => row.percent > 0) ? distribution.rows.map((row) => row.percent || 0) : source.ids.map((id) => sourceFob(expFor(state, id), state));
 			const allocatedCents = (rows) => apportioned(rows.find((row) => row.expedienteId === concept.conceptId).amountCents, invoiceWeights, source.ids).find((row) => row.expedienteId === expedienteId).amountCents;
 			usdCents += allocatedCents(usdRows);
 			nioCents += allocatedCents(nioRows);
@@ -115829,7 +116258,28 @@ var purchaseChargeTypes = [
 		reportRow: 15
 	}
 ];
-function purchaseCharges(exp) {
+function purchaseCharges(exp, registered = false) {
+	if (registered) {
+		const compras = exp?.compras || {};
+		return (compras.invoices || []).flatMap((invoice) => purchaseChargeTypes.flatMap(({ key, ...type }) => {
+			const value = Number(invoice.charges?.[key]);
+			if (!(value > 0)) return [];
+			return [{
+				...type,
+				id: `compra:${invoice.id}:${key}`,
+				amount: value,
+				currency: invoice.currency || compras.currency || "USD",
+				block: "external",
+				documentId: invoice.documentId,
+				sourceVersion: invoice.documentVersion,
+				source: invoice.number ? `Factura comercial ${invoice.number}` : "Cargos del expediente en Compras",
+				...invoice.sourceExchangeRate && { sourceExchangeRate: invoice.sourceExchangeRate },
+				purchaseSource: true,
+				sourceLocked: true,
+				originExpedienteId: exp.id
+			}];
+		}));
+	}
 	const delivery = exp?.costeo?.receivedPackage;
 	const invoice = exp?.compras?.invoices?.find((row) => row.id === delivery?.invoiceId);
 	if (!invoice?.charges || !(invoice.costeoChargeSource || delivery?.documentIds?.includes(invoice.documentId))) return [];
@@ -115892,17 +116342,73 @@ function bulletinDaiCharge(state, row, expedienteId) {
 		daiBeforeBulletin: original
 	};
 }
-function serviceDraft(state, exp, draft, legacyVat = false, legacyDai = false) {
+function registeredFiscalDraft(state, exp, draft, services, commercial) {
+	const rate = configRate(state);
+	const { vat, taxes } = registeredCosteoBulletin(state, exp);
+	const vatSources = valueVatSources(vat.sources, rate);
+	const sum = (field) => fromCents(vatSources.reduce((total, row) => total + toCents(row[field]), 0));
+	const iva = sum("usd");
+	const fiscal = taxes.map(({ tax, reference, liquidation, ...source }) => ({
+		...source,
+		id: "boletin:" + liquidation + ":" + tax,
+		source: "Boletín de Servicios",
+		sourceReference: reference,
+		sourceLocked: true,
+		block: "customs",
+		udc: null,
+		taxSourceExpedienteId: exp.id,
+		registeredBulletinTax: tax,
+		...tax === "otros-isc" && {
+			costable: false,
+			costTreatment: "calculation_base"
+		}
+	}));
+	const expenses = services.map((row) => {
+		const current = costConceptCatalog(state).find((entry) => entry.id === row.costConceptId);
+		return (current?.version > (row.costConceptSnapshot?.version ?? 0) ? current.block : row.block) === "external" && row.costable !== false ? {
+			...row,
+			block: "unclassified",
+			reportRow: null,
+			costable: false,
+			sourceLocationPending: true
+		} : row;
+	});
+	return {
+		...draft,
+		fob: purchaseFobForCosteo(exp),
+		costSourcesPolicy: REGISTERED_COST_SOURCES,
+		charges: normalizeCharges([
+			...commercial,
+			...expenses,
+			...fiscal
+		], state),
+		vatPolicy: BULLETIN_VAT_POLICY,
+		iva,
+		sourceBaseIva: iva,
+		sourceBaseIvaNIO: sum("nio"),
+		sourceIvaExchangeRate: rate,
+		sourceServiceIva: 0,
+		sourceServiceIvaNIO: 0,
+		sourceBulletinVat: null,
+		sourceFiscalIvaBeforeBulletin: null,
+		fiscalVatPending: vat.pending,
+		vatSources,
+		manualFixtureIva: false
+	};
+}
+function serviceDraft(state, exp, draft, legacyVat = false, legacyDai = false, lookup = indexServiceSources(state)) {
 	if (configuredRate(state) == null) return draft;
 	draft = {
 		...draft,
 		charges: (draft.charges || []).map((row) => classifiedCharge(state, row))
 	};
-	const commercial = purchaseCharges(exp);
+	const registered = usesRegisteredCostSources(state);
+	const commercial = purchaseCharges(exp, registered);
 	const refreshCommercial = commercial.length > 0 || draft.charges.some((row) => row.purchaseSource);
 	if (refreshCommercial) draft.charges = draft.charges.filter((row) => !row.purchaseSource).concat(commercial);
-	const sources = getCosteoDistributions(state, exp.id);
-	if (legacyVat && !sources.length) {
+	const serviceSources = lookup(exp.id);
+	const sources = distributionsFromSources(state, serviceSources);
+	if (legacyVat && !registered && !sources.length) {
 		if (refreshCommercial) draft.charges = normalizeCharges(draft.charges, state);
 		if (!(draft.charges || []).some((row) => row.serviceSource) && !draft.sourceBulletinVat && !draft.sourceServiceIva) return draft;
 		const base = draft.sourceBulletinVat ? draft.sourceFiscalIvaBeforeBulletin ?? 0 : draft.sourceBaseIva ?? amount(draft.iva || 0) - amount(draft.sourceServiceIva || 0), nio = amount(base * configRate(state));
@@ -115946,7 +116452,8 @@ function serviceDraft(state, exp, draft, legacyVat = false, legacyDai = false) {
 			sourceLocked: true
 		};
 	});
-	const vat = sources.length ? serviceVat(state, exp.id) : {
+	if (registered) return registeredFiscalDraft(state, exp, draft, services, commercial);
+	const vat = sources.length ? serviceVat(state, exp.id, serviceSources) : {
 		usd: 0,
 		nio: 0,
 		sources: []
@@ -115960,7 +116467,7 @@ function serviceDraft(state, exp, draft, legacyVat = false, legacyDai = false) {
 	let inheritedVat = draft.sourceBaseIva ?? (draft.sourceServiceIva == null ? draft.iva || 0 : amount(draft.iva || 0) - amount(draft.sourceServiceIva));
 	let baseNio = amount(inheritedVat * rate), sourceBulletinVat = null, fiscalVatPending = Boolean(draft.fiscalVatPending);
 	const fiscal = exp.costeo.followup.importedTaxSnapshot?.fiscalVat;
-	const bulletins = serviceSources(state, exp.id).filter((source) => source.service.noAdditionalPayment && Number(source.service.iva) > 0);
+	const bulletins = serviceSources.filter((source) => source.service.noAdditionalPayment && Number(source.service.iva) > 0);
 	const inheritedBeforeBulletin = draft.sourceFiscalIvaBeforeBulletin ?? inheritedVat;
 	if (fiscal?.amount == null && bulletins.length) if (bulletins.length === 1 && bulletins[0].ids.length === 1) {
 		const source = bulletins[0], value = Number(source.service.iva);
@@ -116010,13 +116517,13 @@ function serviceDraft(state, exp, draft, legacyVat = false, legacyDai = false) {
 		vatSources: [...fiscalSources, ...vat.sources]
 	};
 }
-function groupSourceCharges(state, ids, legacyVat, legacyDai) {
+function groupSourceCharges(state, ids, legacyVat, legacyDai, lookup = indexServiceSources(state)) {
 	const rows = ids.flatMap((id) => {
 		const exp = expFor(state, id), followup = exp.costeo.followup;
 		return serviceDraft(state, exp, followup.draft || current(followup) || {
 			charges: [],
 			iva: 0
-		}, legacyVat, legacyDai).charges.map((row) => ({
+		}, legacyVat, legacyDai, lookup).charges.map((row) => ({
 			...row,
 			id: `${id}:${row.id}`,
 			originExpedienteId: id
@@ -116047,28 +116554,32 @@ function groupSourceCharges(state, ids, legacyVat, legacyDai) {
 	}
 	return result;
 }
-function groupVatDraft(state, group, legacyVat = false) {
-	if (group.draft.manualFixtureIva) return {};
+function groupVatDraft(state, group, legacyVat = false, lookup = indexServiceSources(state)) {
+	if (group.draft.manualFixtureIva && !usesRegisteredCostSources(state)) return {};
 	const members = group.expedienteIds.map((id) => {
 		const exp = expFor(state, id), followup = exp.costeo.followup;
 		return serviceDraft(state, exp, followup.draft || current(followup) || {
 			charges: [],
 			iva: 0
-		}, legacyVat);
+		}, legacyVat, false, lookup);
 	});
 	const rate = configRate(state);
 	const sum = (selector) => fromCents(members.reduce((total, row) => total + toCents(selector(row)), 0));
 	const vatSources = group.expedienteIds.flatMap((id, index) => {
 		const followup = expFor(state, id).costeo.followup;
-		return (legacyVat ? followup.draft || current(followup) : members[index])?.vatSources?.map((row) => ({
+		return (legacyVat && !usesRegisteredCostSources(state) ? followup.draft || current(followup) : members[index])?.vatSources?.map((row) => ({
 			...row,
 			expedienteId: id
 		})) || [];
 	});
 	return {
-		...legacyVat ? {} : {
+		...legacyVat && !usesRegisteredCostSources(state) ? {} : {
 			vatPolicy: BULLETIN_VAT_POLICY,
 			fiscalVatPending: members.some((row) => row.fiscalVatPending)
+		},
+		...usesRegisteredCostSources(state) && {
+			costSourcesPolicy: "DEC-20261201-ATLAS-COSTEO-FUENTES-REGISTRADAS-01",
+			manualFixtureIva: false
 		},
 		iva: sum((row) => row.iva || 0),
 		vatSources,
@@ -116079,28 +116590,33 @@ function groupVatDraft(state, group, legacyVat = false) {
 		sourceIvaExchangeRate: rate
 	};
 }
+function refreshedGroupCharges(state, group, legacyVat, legacyDai, lookup) {
+	const sourceRows = groupSourceCharges(state, group.expedienteIds, legacyVat, legacyDai, lookup);
+	if (usesRegisteredCostSources(state)) return sourceRows;
+	const old = group.draft.charges.filter((row) => !row.serviceSource && !row.purchaseSource);
+	return (legacyDai ? old : old.map((row) => bulletinDaiCharge(state, row, row.taxSourceExpedienteId))).concat(sourceRows.filter((row) => row.serviceSource || row.purchaseSource));
+}
 function refreshDraftSources(state, legacyVat = false, legacyDai = false) {
-	for (const group of state.costingGroups || []) if (group.draft && !group.versions.length && (group.fromImportaciones || group.shipmentMembershipPending)) group.draft.fob = fromCents(group.expedienteIds.reduce((sum, id) => sum + toCents(sourceFob(expFor(state, id))), 0));
+	for (const group of state.costingGroups || []) if (group.draft && !group.versions.length && (group.fromImportaciones || group.shipmentMembershipPending)) group.draft.fob = fromCents(group.expedienteIds.reduce((sum, id) => sum + toCents(sourceFob(expFor(state, id), state)), 0));
 	if (configuredRate(state) == null) return;
-	for (const exp of state.expedientes) if (exp.costeo.followup.draft && !exp.costeo.followup.draft.exchangeRateCorrection) exp.costeo.followup.draft = serviceDraft(state, exp, exp.costeo.followup.draft, legacyVat, legacyDai);
+	const lookup = indexServiceSources(state);
+	for (const exp of state.expedientes) if (exp.costeo.followup.draft && !exp.costeo.followup.draft.exchangeRateCorrection) exp.costeo.followup.draft = serviceDraft(state, exp, exp.costeo.followup.draft, legacyVat, legacyDai, lookup);
 	for (const group of state.costingGroups || []) if (group.draft && !group.draft.exchangeRateCorrection) {
 		if (group.shipmentMembershipPending) {
-			const source = groupSourceCharges(state, group.expedienteIds, legacyVat, legacyDai), keys = new Set(source.map((row) => row.id));
+			const source = groupSourceCharges(state, group.expedienteIds, legacyVat, legacyDai, lookup), keys = new Set(source.map((row) => row.id));
 			group.draft.charges = source.concat(group.draft.charges.filter((row) => !row.sourceLocked && !row.serviceSource && !row.importedTax && !keys.has(row.id)));
-			group.draft.fob = fromCents(group.expedienteIds.reduce((sum, id) => sum + toCents(sourceFob(expFor(state, id))), 0));
+			group.draft.fob = fromCents(group.expedienteIds.reduce((sum, id) => sum + toCents(sourceFob(expFor(state, id), state)), 0));
 			delete group.shipmentMembershipPending;
 		}
-		const sourceRows = groupSourceCharges(state, group.expedienteIds, legacyVat, legacyDai);
-		const old = group.draft.charges.filter((row) => !row.serviceSource && !row.purchaseSource);
-		const inherited = legacyDai ? old : old.map((row) => bulletinDaiCharge(state, row, row.taxSourceExpedienteId));
-		group.draft.charges = inherited.concat(sourceRows.filter((row) => row.serviceSource || row.purchaseSource));
-		Object.assign(group.draft, groupVatDraft(state, group, legacyVat));
-		group.allocations = defaultAllocations(state, group, group.draft).map((row) => group.allocations?.find((prior) => prior.chargeId === row.chargeId && !group.draft.charges.find((charge) => charge.id === row.chargeId).serviceSource && prior.total === row.total && prior.currency === row.currency) || row);
+		group.draft.charges = refreshedGroupCharges(state, group, legacyVat, legacyDai, lookup);
+		if (usesRegisteredCostSources(state)) group.draft.fob = fromCents(group.expedienteIds.reduce((sum, id) => sum + toCents(sourceFob(expFor(state, id), state)), 0));
+		Object.assign(group.draft, groupVatDraft(state, group, legacyVat, lookup));
+		group.allocations = defaultAllocations(state, group, group.draft).map((row) => group.allocations?.find((prior) => prior.chargeId === row.chargeId && !group.draft.charges.find((charge) => charge.id === row.chargeId).serviceSource && (!usesRegisteredCostSources(state) || row.basis !== "Directo por OI") && prior.total === row.total && prior.currency === row.currency) || row);
 	}
 }
 function newFollowup(exp, state) {
 	const inherited = exp.costeo?.draft;
-	const fob = amount(sourceFob(exp));
+	const fob = amount(sourceFob(exp, state));
 	const charges = (fob > 0 ? inherited?.charges || [] : []).filter((row) => ![
 		"flete",
 		"otros",
@@ -116138,9 +116654,9 @@ function newFollowup(exp, state) {
 		releasedAt: null
 	};
 }
-function initializeCosteoFollowup(source, legacyVat = true, legacySources = false, legacyDai = false, deliveryOnly = false) {
+function initializeCosteoFollowup(source, legacyVat = true, legacySources = false, legacyDai = false, costingOnly = false, previousCostSources = true) {
 	const { articleMaster, ...operationalState } = legacySources ? source : costeoStateFromSources(source);
-	const state = deliveryOnly ? {
+	const state = costingOnly ? {
 		...operationalState,
 		expedientes: operationalState.expedientes.map((exp) => ({
 			...exp,
@@ -116150,6 +116666,7 @@ function initializeCosteoFollowup(source, legacyVat = true, legacySources = fals
 		costeoConfig: clone$1(operationalState.costeoConfig),
 		mirrorRules: clone$1(operationalState.mirrorRules)
 	} : clone$1(operationalState);
+	if (previousCostSources) state[REPLAY_PREVIOUS_COST_SOURCES] = true;
 	if (Object.hasOwn(source, "articleMaster")) state.articleMaster = articleMaster;
 	state.documents ||= [];
 	state.obligations ||= [];
@@ -116224,6 +116741,7 @@ function initializeCosteoFollowup(source, legacyVat = true, legacySources = fals
 		exp.costeo.followup ||= newFollowup(exp, state);
 	}
 	refreshDraftSources(state, legacyVat, legacyDai);
+	delete state[REPLAY_PREVIOUS_COST_SOURCES];
 	return state;
 }
 function getCosteoGroup(state, reference) {
@@ -116268,7 +116786,32 @@ function apportioned(totalCents, weights, ids) {
 	}));
 }
 function defaultAllocations(state, group, draft) {
-	const ids = group.expedienteIds, weights = ids.map((id) => sourceFob(expFor(state, id)));
+	const ids = group.expedienteIds, weights = ids.map((id) => sourceFob(expFor(state, id), state));
+	if (usesRegisteredCostSources(state)) return draft.charges.map((charge) => {
+		const anchor = charge.taxSourceExpedienteId || charge.originExpedienteId;
+		const rows = charge.serviceSource ? charge.invoiceRows : ids.map((expedienteId) => {
+			const assigned = expedienteId === anchor ? charge.amount : 0;
+			return {
+				expedienteId,
+				amount: assigned,
+				amountCents: toCents(assigned),
+				percent: expedienteId === anchor ? 100 : 0
+			};
+		});
+		return {
+			chargeId: charge.id,
+			total: charge.amount,
+			currency: charge.currency,
+			basis: charge.allocationBasis || "Directo por OI",
+			observation: charge.allocationObservation || "",
+			rows: ids.map((expedienteId) => rows.find((row) => row.expedienteId === expedienteId) || {
+				expedienteId,
+				amount: 0,
+				amountCents: 0,
+				percent: 0
+			})
+		};
+	});
 	return draft.charges.map((charge) => ({
 		chargeId: charge.id,
 		total: charge.amount,
@@ -116399,34 +116942,37 @@ function taxesFromSnapshot(snapshot, expedienteId) {
 		verified: true
 	}));
 }
-function syncCosteoImportPackage(previous, next, action) {
+function syncCosteoImportPackage(previous, next, action, shipmentDeliveries) {
 	if (next.ui?.designVersion !== "v18") return next;
 	const legacyVat = action[REPLAY_PREVIOUS_VAT] === true;
 	const legacyDai = action[REPLAY_PREVIOUS_DAI] === true;
 	const legacySources = action[REPLAY_LEGACY_COSTEO_SOURCES] === true;
+	const previousCostSources = action[REPLAY_PREVIOUS_COST_SOURCES] === true;
+	const registered = usesRegisteredCostSources(next) && !previousCostSources;
 	if ([
 		"IMPORT_SAVE_GENERAL",
 		"IMPORT_ADD_SHIPMENT_MEMBER",
 		"IMPORT_EDIT_SHIPMENT_NUMBERS"
-	].includes(action.type) && next.costingGroups?.some((group) => group.fromImportaciones || group.shipmentMembershipPending)) return initializeCosteoFollowup(next, legacyVat, legacySources, legacyDai);
+	].includes(action.type) && next.costingGroups?.some((group) => group.fromImportaciones || group.shipmentMembershipPending)) return initializeCosteoFollowup(next, legacyVat, legacySources, legacyDai, false, previousCostSources);
+	const commercialSources = (exp) => [purchaseCharges(exp, registered), registered && exp ? purchaseFobForCosteo(exp) : null];
 	const purchaseUpdate = [
 		"COMPRA_UPDATE_INVOICE",
 		"COMPRA_ADD_INVOICE",
 		"COMPRA_REMOVE_INVOICE"
-	].includes(action.type) && JSON.stringify(purchaseCharges(previous.expedientes.find((exp) => exp.id === action.payload?.expedienteId))) !== JSON.stringify(purchaseCharges(next.expedientes.find((exp) => exp.id === action.payload?.expedienteId)));
+	].includes(action.type) && JSON.stringify(commercialSources(previous.expedientes.find((exp) => exp.id === action.payload?.expedienteId))) !== JSON.stringify(commercialSources(next.expedientes.find((exp) => exp.id === action.payload?.expedienteId)));
 	if (purchaseUpdate || [
 		"IMPORT_SAVE_SERVICE",
 		"IMPORT_UPDATE_SERVICE",
 		"IMPORT18_LINK_REIMBURSEMENT"
 	].includes(action.type)) {
-		const refreshed = initializeCosteoFollowup(next, legacyVat, legacySources, legacyDai);
+		const refreshed = initializeCosteoFollowup(next, legacyVat, legacySources, legacyDai, true, previousCostSources);
+		const previousServices = indexServiceSources(previous), refreshedServices = indexServiceSources(refreshed);
 		for (const exp of refreshed.expedientes) if (exp.costeo.followup.versions.length && !exp.costeo.followup.draft) {
-			const before = getCosteoDistributions(previous, exp.id), after = getCosteoDistributions(refreshed, exp.id);
+			const before = distributionsFromSources(previous, previousServices(exp.id));
+			const after = distributionsFromSources(refreshed, refreshedServices(exp.id));
 			const oldExp = previous.expedientes.find((item) => item.id === exp.id);
-			const changedVat = !legacyVat && oldExp && JSON.stringify(registeredBulletinVat(previous, oldExp)) !== JSON.stringify(registeredBulletinVat(refreshed, exp));
-			const changedPurchase = purchaseUpdate && !exp.costeo.followup.finalizedAt && oldExp && JSON.stringify(purchaseCharges(oldExp)) !== JSON.stringify(purchaseCharges(exp));
-			const changedDai = !legacyDai && oldExp && JSON.stringify(registeredBulletinDai(previous, oldExp)) !== JSON.stringify(registeredBulletinDai(refreshed, exp));
-			if (changedVat || changedDai || changedPurchase || JSON.stringify(before) !== JSON.stringify(after)) {
+			const changedPurchase = purchaseUpdate && !exp.costeo.followup.finalizedAt && oldExp && JSON.stringify(commercialSources(oldExp)) !== JSON.stringify(commercialSources(exp));
+			if (oldExp && (registered ? JSON.stringify(registeredCosteoBulletin(previous, oldExp)) !== JSON.stringify(registeredCosteoBulletin(refreshed, exp)) : !legacyVat && JSON.stringify(registeredBulletinVat(previous, oldExp)) !== JSON.stringify(registeredBulletinVat(refreshed, exp)) || !legacyDai && JSON.stringify(registeredBulletinDai(previous, oldExp)) !== JSON.stringify(registeredBulletinDai(refreshed, exp))) || changedPurchase || JSON.stringify(before) !== JSON.stringify(after)) {
 				exp.costeo.followup.pendingServiceSnapshot = {
 					at: action.at,
 					action: action.type,
@@ -116438,13 +116984,15 @@ function syncCosteoImportPackage(previous, next, action) {
 		return refreshed;
 	}
 	if (action.type !== "IMPORT_DELIVER_COSTEO") return next;
+	if (registered) return initializeCosteoFollowup(next, legacyVat, legacySources, legacyDai, true, false);
+	if (shipmentDeliveries) return shipmentDeliveries.reduce((state, delivery) => syncCosteoImportPackage(previous, state, delivery), next);
 	const id = action.payload?.expedienteId;
 	const sourceExp = next.expedientes.find((exp) => exp.id === id);
 	if (!sourceExp) return next;
 	const fiscalVat = costeoDeliveryFiscal(sourceExp, { legacyVat });
 	if (!fiscalVat) return next;
 	const snapshot = externalTaxSnapshot(sourceExp, action.at, fiscalVat);
-	const state = initializeCosteoFollowup(next, legacyVat, legacySources, legacyDai, true), exp = expFor(state, id), followup = exp.costeo.followup;
+	const state = initializeCosteoFollowup(next, legacyVat, legacySources, legacyDai, true, previousCostSources), exp = expFor(state, id), followup = exp.costeo.followup;
 	const previousSnapshot = previous.expedientes.find((row) => row.id === id)?.costeo?.followup?.importedTaxSnapshot;
 	if (previousSnapshot?.documentId === snapshot.documentId && previousSnapshot.version === snapshot.version && JSON.stringify(previousSnapshot.fiscalVat) === JSON.stringify(snapshot.fiscalVat)) return state;
 	if (followup.versions.length) {
@@ -116478,10 +117026,12 @@ function syncCosteoImportPackage(previous, next, action) {
 			}));
 		});
 		group.draft.charges = group.draft.charges.filter((row) => !row.importedTax && !isImportedTax(row) && !/:(dai|isc|otros-isc)$/.test(row.id)).concat(imported);
-		group.draft.fob = fromCents(group.expedienteIds.reduce((sum, expedienteId) => sum + toCents(sourceFob(expFor(state, expedienteId))), 0));
+		group.draft.fob = fromCents(group.expedienteIds.reduce((sum, expedienteId) => sum + toCents(sourceFob(expFor(state, expedienteId), state)), 0));
 		group.allocations = defaultAllocations(state, group, group.draft);
 	}
+	if (previousCostSources) state[REPLAY_PREVIOUS_COST_SOURCES] = true;
 	refreshDraftSources(state, legacyVat, legacyDai);
+	delete state[REPLAY_PREVIOUS_COST_SOURCES];
 	return state;
 }
 var SERVICE_LOCATION_POLICY = "DEC-20261201-ATLAS-SERVICIOS-MONEDA-FLETE-01";
@@ -116489,7 +117039,7 @@ var REPLAY_CAPTURED_SERVICE_LOCATION = Symbol("replayCapturedServiceLocation");
 function financialSummary(draft, rate, state, replayCapturedServiceLocation = false) {
 	const catalog = new Map((replayCapturedServiceLocation ? [] : costConceptCatalog(state)).map((item) => [item.id, item]));
 	const charges = draft.charges.map((source) => {
-		const location = source.serviceSource ? catalog.get(source.costConceptId) : null;
+		const location = source.serviceSource && !source.sourceLocationPending ? catalog.get(source.costConceptId) : null;
 		const row = location?.reportRow && location.block && location.version > (source.costConceptSnapshot?.version ?? 0) ? {
 			...source,
 			block: location.block,
@@ -116511,7 +117061,7 @@ function financialSummary(draft, rate, state, replayCapturedServiceLocation = fa
 	].map((block) => [block, charges.filter((row) => row.block === block)]));
 	const blockTotals = Object.fromEntries(Object.entries(blocks).map(([block, rows]) => {
 		const usdUnrounded = rows.reduce((sum, row) => sum + row.amountUSDUnrounded, block === "external" ? draft.fob : 0);
-		const nio = block === "internment" ? amount(rows.reduce((sum, row) => sum + row.amountNIO, 0)) : amount(usdUnrounded * rate);
+		const nio = block === "internment" || block === "customs" && draft.costSourcesPolicy === "DEC-20261201-ATLAS-COSTEO-FUENTES-REGISTRADAS-01" ? amount(rows.reduce((sum, row) => sum + row.amountNIO, 0)) : amount(usdUnrounded * rate);
 		return [block, {
 			usd: amount(usdUnrounded),
 			usdUnrounded,
@@ -116600,6 +117150,7 @@ function costeoCalculationProblems(state, reference, { showClassification = true
 	if (!(Number(h1.exchangeRate) > 0)) problems.push("Configura un tipo de cambio global positivo.");
 	if (!(Number(h1.fob) > 0)) problems.push("El FOB debe ser mayor que cero.");
 	for (const charge of h1.charges || []) {
+		if (charge.sourceLocationPending) problems.push(`Selecciona una ubicación de Importaciones para ${charge.concept} en el catálogo de conceptos.`);
 		if (showClassification && charge.costable !== false && charge.classificationPending) problems.push(`Clasifica ${charge.concept} en el documento de Importaciones.`);
 		if (charge.serviceSource && !charge.allocationReady) problems.push(`Completa las bases o el reparto de ${charge.concept}.`);
 		if (charge.requiresSupport && !(charge.documentId && state.documents.some((doc) => doc.id === charge.documentId))) problems.push(`Completa el soporte de ${charge.concept}.`);
@@ -116611,13 +117162,23 @@ function getH1(state, reference) {
 	const exp = group ? null : state.expedientes.find((item) => item.id === (typeof reference === "object" ? reference?.expedienteId || reference?.id : reference));
 	const followup = group || exp?.costeo?.followup;
 	if (!followup) return null;
+	const lookup = indexServiceSources(state);
 	const legacyResult = exp ? legacyResultFor(exp) : false;
 	const version = current(followup);
 	let data = followup.draft || version;
 	let allocations = group?.allocations || [];
 	if (followup.draft && !followup.draft.exchangeRateCorrection) {
-		if (exp) data = serviceDraft(state, exp, followup.draft, legacyResult);
-		else if (configuredRate(state) != null) {
+		if (exp) data = serviceDraft(state, exp, followup.draft, legacyResult, false, lookup);
+		else if (configuredRate(state) != null && usesRegisteredCostSources(state)) {
+			const charges = refreshedGroupCharges(state, group, false, false, lookup);
+			data = {
+				...data,
+				charges,
+				fob: fromCents(group.expedienteIds.reduce((sum, id) => sum + toCents(sourceFob(expFor(state, id), state)), 0)),
+				...groupVatDraft(state, group, false, lookup)
+			};
+			allocations = defaultAllocations(state, group, data);
+		} else if (configuredRate(state) != null) {
 			const original = new Map(data.charges.map((row) => [row.id, row]));
 			const authoritative = group.expedienteIds.map((id) => expFor(state, id)).filter((member) => !state.projectedCaseFacts || member.compras?.invoices?.some((invoice) => invoice.id === member.costeo?.receivedPackage?.invoiceId && invoice.charges));
 			const replaced = new Set(authoritative.map((member) => member.id));
@@ -116631,7 +117192,7 @@ function getH1(state, reference) {
 			data = {
 				...data,
 				charges,
-				...groupVatDraft(state, group)
+				...groupVatDraft(state, group, false, lookup)
 			};
 			allocations = allocations.filter((row) => currentIds.has(row.chargeId) && !adjustments.has(row.chargeId)).concat(defaultAllocations(state, group, { charges: charges.filter((row) => adjustments.has(row.id)) }));
 		}
@@ -116665,12 +117226,12 @@ function getH1(state, reference) {
 		shipmentDocument: group?.shipmentDocument || documentFor(exp || {}),
 		expedienteIds: group?.expedienteIds || [exp?.id],
 		oiNumber: exp ? oiFor(exp) : null,
-		distributions: exp ? getCosteoDistributions(state, exp.id) : [],
+		distributions: exp ? distributionsFromSources(state, lookup(exp.id)) : [],
 		allocations,
 		memberFobs: group ? group.expedienteIds.map((id) => ({
 			expedienteId: id,
 			oiNumber: oiFor(expFor(state, id)),
-			fob: sourceFob(expFor(state, id))
+			fob: sourceFob(expFor(state, id), state)
 		})) : []
 	};
 }
@@ -116698,6 +117259,21 @@ function getH2(state, reference) {
 		amountUnrounded: rawTotals.get(udc) || 0,
 		percent: percentageTotals.get(udc) || 0
 	}));
+	const fiscal = /* @__PURE__ */ new Map();
+	const nonUdc = (h1.charges || []).filter((row) => row.udc == null && row.costTreatment !== "calculation_base" && !row.sourceLocationPending);
+	for (const row of nonUdc.filter((row) => row.registeredBulletinTax)) {
+		const id = row.registeredBulletinTax;
+		const value = fiscal.get(id) || {
+			id,
+			udc: null,
+			concept: row.concept,
+			amount: 0
+		};
+		fiscal.set(id, {
+			...value,
+			amount: fromCents(toCents(value.amount) + toCents(row.amountUSD))
+		});
+	}
 	const expectedAmounts = [
 		{
 			id: "FOB",
@@ -116711,12 +117287,13 @@ function getH2(state, reference) {
 			concept,
 			amount
 		})),
-		...(h1.charges || []).filter((row) => row.udc == null && row.costTreatment !== "calculation_base").map((row) => ({
+		...nonUdc.filter((row) => !row.registeredBulletinTax).map((row) => ({
 			id: row.id,
 			udc: null,
 			concept: row.concept,
 			amount: row.amountUSD
-		}))
+		})),
+		...fiscal.values()
 	];
 	return {
 		percentages,
@@ -116790,8 +117367,14 @@ function costeoClosingProblem(comparison) {
 	return cents < closingLimitCents ? "" : "Para cerrar, la diferencia absoluta debe ser menor a US$6.00.";
 }
 function getMirrorRows(state) {
+	const externalByRule = /* @__PURE__ */ new Map();
+	for (const [index, item] of (state.mirrorAvailability?.rows || []).entries()) if (!externalByRule.has(item.ruleId)) externalByRule.set(item.ruleId, {
+		index,
+		item
+	});
 	return (state.mirrorRules || []).map((row) => {
-		const external = state.mirrorAvailability?.rows?.find((item) => item.ruleId === row.ruleId || item.ruleId === row.id);
+		const byCode = externalByRule.get(row.ruleId), byId = externalByRule.get(row.id);
+		const external = (byCode && (!byId || byCode.index < byId.index) ? byCode : byId)?.item;
 		const availabilityStatus = [
 			"reserved",
 			"applied",
@@ -117057,7 +117640,9 @@ function reduceCosteoFollowup(source, action) {
 	const legacyVat = action[REPLAY_PREVIOUS_VAT] === true;
 	const legacyDai = action[REPLAY_PREVIOUS_DAI] === true;
 	const legacySources = action[REPLAY_LEGACY_COSTEO_SOURCES] === true;
-	const state = initializeCosteoFollowup(source, legacyVat, legacySources, legacyDai), p = action.payload || {}, at = action.at || (/* @__PURE__ */ new Date()).toISOString(), actor = action.actor || "Administrador";
+	const previousCostSources = action[REPLAY_PREVIOUS_COST_SOURCES] === true;
+	const state = initializeCosteoFollowup(source, legacyVat, legacySources, legacyDai, false, previousCostSources), p = action.payload || {}, at = action.at || (/* @__PURE__ */ new Date()).toISOString(), actor = action.actor || "Administrador";
+	if (previousCostSources) state[REPLAY_PREVIOUS_COST_SOURCES] = true;
 	const group = state.costingGroups?.find((item) => item.id === p.groupId);
 	requireCondition(![
 		...p.expedienteIds || [],
@@ -117175,7 +117760,7 @@ function reduceCosteoFollowup(source, action) {
 			const exps = ids.map((id) => expFor(state, id));
 			requireCondition(exps.every((item) => documentFor(item) === shipmentDocument), "Todos los expedientes deben compartir el mismo BL, guía o carta de porte.");
 			requireCondition(exps.every((item) => !item.costeo.groupId && !item.costeo.followup.versions.length && !legacyResultFor(item)), "Seleccione expedientes sin otro consolidado ni costeo calculado.");
-			requireCondition(exps.every((item) => oiFor(item) && sourceFob(item) > 0), "Cada expediente requiere OI y FOB positivo.");
+			requireCondition(exps.every((item) => oiFor(item) && sourceFob(item, state) > 0), "Cada expediente requiere OI y FOB positivo.");
 			requireCondition(new Set(exps.map(oiFor)).size === exps.length, "No repita una OI en el consolidado.");
 			const id = `COST-G-${String(state.costingGroups.length + 1).padStart(4, "0")}`;
 			const charges = groupSourceCharges(state, ids, legacyVat, legacyDai), deduplications = charges.filter((row) => row.serviceSource).map((row) => ({
@@ -117189,7 +117774,7 @@ function reduceCosteoFollowup(source, action) {
 			}));
 			normalizeCharges(charges, state);
 			const draft = {
-				fob: fromCents(exps.reduce((sum, item) => sum + toCents(sourceFob(item)), 0)),
+				fob: fromCents(exps.reduce((sum, item) => sum + toCents(sourceFob(item, state)), 0)),
 				iva: fromCents(exps.reduce((sum, item) => sum + toCents(item.costeo.followup.draft.iva), 0)),
 				exchangeRate: configuredRate(state),
 				exchangeRateVersion: state.costeoConfig.exchangeRate.version,
@@ -117241,6 +117826,7 @@ function reduceCosteoFollowup(source, action) {
 				observations: String(p.details.observations || "").trim(),
 				invoiceIncoterms: reviewInvoiceIncoterms(state, ids, p.details.invoiceIncoterms, owner.draft.reportDetails?.invoiceIncoterms)
 			};
+			if (usesRegisteredCostSources(state)) refreshDraftSources(state, legacyVat, legacyDai);
 			owner.draft.exchangeRate = owner.draft.exchangeRateCorrection?.value ?? configRate(state);
 			if (p.confirmed === true) owner.draft.coverageReview = {
 				fingerprint: coverageFingerprint(owner.draft),
@@ -117253,6 +117839,7 @@ function reduceCosteoFollowup(source, action) {
 		}
 		case "COST18_SAVE_H1": {
 			const { owner, ids, group } = scopeFor(state, p);
+			requireCondition(!usesRegisteredCostSources(state), "Edita los importes en Compras o en Servicios de Importaciones.");
 			requireCondition(!owner.draft?.exchangeRateCorrection || canCorrectRate, "Solo Admin o Jefe de Importaciones puede modificar una corrección de tipo de cambio histórico.");
 			for (const id of ids) ensureEditable(expFor(state, id).costeo.followup);
 			requireCondition(p.draft && typeof p.draft === "object", "Capture los datos de H1.");
@@ -117330,7 +117917,7 @@ function reduceCosteoFollowup(source, action) {
 				});
 			}
 			if (own$1(p.draft, "exchangeRate")) requireCondition(Number(p.draft.exchangeRate) === configRate(state), "El tipo de cambio se administra globalmente.");
-			if (group) requireCondition(toCents(draft.fob) === ids.reduce((sum, id) => sum + toCents(sourceFob(expFor(state, id))), 0), "El FOB global debe coincidir con la suma de FOB de las OI.");
+			if (group) requireCondition(toCents(draft.fob) === ids.reduce((sum, id) => sum + toCents(sourceFob(expFor(state, id), state)), 0), "El FOB global debe coincidir con la suma de FOB de las OI.");
 			if (group && admin) draft.manualFixtureIva = toCents(draft.iva) !== ids.reduce((sum, id) => sum + toCents(expFor(state, id).costeo.followup.draft?.iva ?? current(expFor(state, id).costeo.followup)?.iva ?? 0), 0);
 			const previousAllocations = group?.allocations || [];
 			owner.draft = draft;
@@ -117379,6 +117966,7 @@ function reduceCosteoFollowup(source, action) {
 			const charge = group.draft.charges.find((row) => row.id === p.chargeId);
 			requireCondition(charge, "El concepto no existe en el consolidado.");
 			requireCondition(!charge.serviceSource, "Distribuye el concepto de la factura entre sus expedientes asociados.");
+			requireCondition(!usesRegisteredCostSources(state) || group.allocations.find((row) => row.chargeId === charge.id)?.basis !== "Directo por OI", "El importe pertenece al expediente de origen.");
 			requireCondition(Array.isArray(p.allocations) && p.allocations.length === group.expedienteIds.length && new Set(p.allocations.map((row) => row.expedienteId)).size === p.allocations.length && p.allocations.every((row) => group.expedienteIds.includes(row.expedienteId)), "Distribuya una vez a cada OI del consolidado.");
 			const rows = p.allocations.map((row) => ({
 				expedienteId: row.expedienteId,
@@ -117455,6 +118043,10 @@ function reduceCosteoFollowup(source, action) {
 					...item.followupDates,
 					costDate: ""
 				};
+				if (usesRegisteredCostSources(state)) {
+					delete target.pendingTaxSnapshot;
+					continue;
+				}
 				if (!pending) continue;
 				const replacement = taxesFromSnapshot(pending, id).map((row) => group ? {
 					...row,
@@ -117489,6 +118081,7 @@ function reduceCosteoFollowup(source, action) {
 				const numbers = ids.map((id) => oiFor(expFor(state, id)));
 				requireCondition(numbers.every(Boolean) && new Set(numbers).size === ids.length, "Cada expediente del consolidado requiere una OI distinta.");
 			}
+			if (usesRegisteredCostSources(state)) refreshDraftSources(state, legacyVat, legacyDai);
 			const rate = owner.draft.exchangeRateCorrection?.value ?? configRate(state), draft = {
 				...clone$1(owner.draft),
 				exchangeRate: rate,
@@ -117497,6 +118090,7 @@ function reduceCosteoFollowup(source, action) {
 			requireCondition(draft.fob > 0, "FOB debe ser positivo.");
 			requireCondition(reportCoverage(draft).confirmed, "Costeo debe revisar los conceptos sin registro y confirmar el IVA antes de calcular.");
 			for (const charge of draft.charges) {
+				requireCondition(!charge.sourceLocationPending, "Corrige la ubicación de los servicios clasificados como gastos exteriores.");
 				requireCondition(charge.costable === false || !charge.classificationPending, `Clasifica el concepto ${charge.concept} en el documento de Importaciones antes de calcular.`);
 				requireCondition(!charge.serviceSource || charge.allocationReady, `Completa las bases o el reparto de ${charge.concept} en los expedientes asociados.`);
 				requireCondition(!charge.requiresSupport || charge.documentId && state.documents.some((row) => row.id === charge.documentId), `Complete el soporte de ${charge.concept}.`);
@@ -117539,6 +118133,7 @@ function reduceCosteoFollowup(source, action) {
 				key: null
 			} : null);
 			closed.reportHeader.target = costTargetLabel(closed.costTarget);
+			if (draft.costSourcesPolicy === "DEC-20261201-ATLAS-COSTEO-FUENTES-REGISTRADAS-01") closed.reportHeader.fobSource = "Facturas de Compras";
 			delete closed.signature;
 			delete closed.signatureHistory;
 			owner.versions.push(closed);
@@ -117546,7 +118141,7 @@ function reduceCosteoFollowup(source, action) {
 			owner.draft = null;
 			owner.status = "calculated";
 			if (group) {
-				const weights = ids.map((id) => sourceFob(expFor(state, id)));
+				const weights = ids.map((id) => sourceFob(expFor(state, id), state));
 				const fobNioRows = apportioned(toCents(closed.fobNIO), weights, ids);
 				const memberVat = new Map(ids.map((id) => {
 					const member = expFor(state, id).costeo.followup;
@@ -117582,6 +118177,7 @@ function reduceCosteoFollowup(source, action) {
 					for (const id of ids) {
 						const sourceAmount = allocation.rows.find((row) => row.expedienteId === id).amount, amountUSD = converted.find((row) => row.expedienteId === id).amount;
 						const raw = convertCostCurrency(charge.costable === false ? 0 : sourceAmount, charge.currency, rate, charge.sourceExchangeRate);
+						if (draft.costSourcesPolicy === "DEC-20261201-ATLAS-COSTEO-FUENTES-REGISTRADAS-01" && (charge.taxSourceExpedienteId || charge.originExpedienteId) && id !== (charge.taxSourceExpedienteId || charge.originExpedienteId)) continue;
 						perOiCharges.get(id).push({
 							...charge,
 							amount: sourceAmount,
@@ -117594,12 +118190,12 @@ function reduceCosteoFollowup(source, action) {
 						});
 					}
 				}
-				const memberUsd = ids.map((id) => sourceFob(expFor(state, id)) + perOiCharges.get(id).reduce((sum, row) => sum + row.amountUSDUnrounded, 0));
+				const memberUsd = ids.map((id) => sourceFob(expFor(state, id), state) + perOiCharges.get(id).reduce((sum, row) => sum + row.amountUSDUnrounded, 0));
 				const usdTotals = apportioned(toCents(closed.totalCostUSD), memberUsd, ids);
-				const memberExternal = ids.map((id) => sourceFob(expFor(state, id)) + perOiCharges.get(id).filter((row) => row.block === "external").reduce((sum, row) => sum + row.amountUSDUnrounded, 0));
+				const memberExternal = ids.map((id) => sourceFob(expFor(state, id), state) + perOiCharges.get(id).filter((row) => row.block === "external").reduce((sum, row) => sum + row.amountUSDUnrounded, 0));
 				const exteriorNio = apportioned(toCents(closed.blockTotals.external.nio), memberExternal, ids);
 				for (const id of ids) {
-					const item = expFor(state, id), target = item.costeo.followup, fob = sourceFob(item), charges = perOiCharges.get(id);
+					const item = expFor(state, id), target = item.costeo.followup, fob = sourceFob(item, state), charges = perOiCharges.get(id);
 					const vatSource = legacyVat ? target.draft || current(target) || {} : memberVat.get(id);
 					const totalCostUSD = usdTotals.find((row) => row.expedienteId === id).amount;
 					const fobNIO = fobNioRows.find((row) => row.expedienteId === id).amount;
@@ -117613,7 +118209,7 @@ function reduceCosteoFollowup(source, action) {
 						return [block, {
 							usd: amount(usdUnrounded),
 							usdUnrounded,
-							nio: block === "external" ? exteriorNio.find((row) => row.expedienteId === id).amount : block === "customs" ? amount(usdUnrounded * rate) : amount(rows.reduce((sum, row) => sum + row.amountNIO, 0))
+							nio: block === "external" ? exteriorNio.find((row) => row.expedienteId === id).amount : block === "customs" && draft.costSourcesPolicy !== "DEC-20261201-ATLAS-COSTEO-FUENTES-REGISTRADAS-01" ? amount(usdUnrounded * rate) : amount(rows.reduce((sum, row) => sum + row.amountNIO, 0))
 						}];
 					}));
 					const version = Math.max(0, ...target.versions.map((row) => row.version)) + 1;
@@ -117654,6 +118250,7 @@ function reduceCosteoFollowup(source, action) {
 					});
 					target.versions.at(-1).costTarget = costTargets.get(id);
 					target.versions.at(-1).reportHeader.target = costTargetLabel(costTargets.get(id));
+					if (draft.costSourcesPolicy === "DEC-20261201-ATLAS-COSTEO-FUENTES-REGISTRADAS-01") target.versions.at(-1).reportHeader.fobSource = "Facturas de Compras";
 					target.currentVersion = version;
 					target.draft = null;
 					target.status = "calculated";
@@ -118228,6 +118825,10 @@ function reduceCosteoFollowup(source, action) {
 				const pendingIds = group ? group.expedienteIds : [exp.id];
 				for (const id of pendingIds) {
 					const member = expFor(state, id), pending = member.costeo.followup.pendingTaxSnapshot;
+					if (usesRegisteredCostSources(state)) {
+						delete member.costeo.followup.pendingTaxSnapshot;
+						continue;
+					}
 					if (!pending) continue;
 					const replacement = taxesFromSnapshot(pending, id).map((row) => group ? {
 						...row,
@@ -118243,7 +118844,7 @@ function reduceCosteoFollowup(source, action) {
 					member.costeo.followup.importedTaxSnapshot = pending;
 					delete member.costeo.followup.pendingTaxSnapshot;
 				}
-				target.draft.fob = group ? fromCents(group.expedienteIds.reduce((sum, id) => sum + toCents(sourceFob(expFor(state, id))), 0)) : amount(exp.costeo.receivedPackage?.totalFob ?? previous.fob, "FOB", true);
+				target.draft.fob = group ? fromCents(group.expedienteIds.reduce((sum, id) => sum + toCents(sourceFob(expFor(state, id), state)), 0)) : amount(exp.costeo.receivedPackage?.totalFob ?? previous.fob, "FOB", true);
 				for (const id of pendingIds) {
 					expFor(state, id).costeo.followup.pendingServiceSnapshot = null;
 					expFor(state, id).followupDates = {
@@ -118553,6 +119154,7 @@ function reduceCosteoFollowup(source, action) {
 		}
 		default: throw new Error(`Acción Costeo no implementada: ${action.type}`);
 	}
+	delete state[REPLAY_PREVIOUS_COST_SOURCES];
 	return legacySources ? state : costeoStateFromSources(state);
 }
 //#endregion
@@ -118666,6 +119268,7 @@ function validDate(value) {
 	return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T12:00:00Z`)) && (/* @__PURE__ */ new Date(`${value}T12:00:00Z`)).toISOString().slice(0, 10) === value;
 }
 var dates = (exp) => getFollowupDates(exp);
+var isOperationalNotice = (notice) => notice.test_id === meta$1.test_id;
 function initializeOperationalNotifications(state) {
 	return {
 		...state,
@@ -118685,6 +119288,60 @@ function initializeOperationalNotifications(state) {
 		}
 	};
 }
+function operationalNoticeRow(notice) {
+	return Object.fromEntries([
+		"id",
+		"expedienteId",
+		"subject",
+		"title",
+		"body",
+		"at",
+		"status",
+		"resolution"
+	].filter((key) => Object.hasOwn(notice, key)).map((key) => [key, notice[key]]));
+}
+function operationalDateNotices(exp, oldDates, newDates, action) {
+	const notices = [];
+	for (const field of [
+		"etd",
+		"eta",
+		"embarked",
+		"nicaraguaArrival",
+		"fiscalArrival"
+	]) {
+		if (oldDates[field] === newDates[field]) continue;
+		const id = `${action.id}:operational:${exp.id}:${field}`;
+		const event = field === "embarked" && newDates[field] ? "Mercadería en tránsito" : ["nicaraguaArrival", "fiscalArrival"].includes(field) && newDates[field] ? "Arribo registrado" : `${labels[field]} actualizada`;
+		const oi = exp.importaciones?.oiNumber || "Por confirmar";
+		const shipment = exp.importaciones?.shipment?.bl || exp.importaciones?.shipment?.reference || "Por confirmar";
+		const body = [
+			`${labels[field]} anterior: ${oldDates[field] || "Por confirmar"}`,
+			`${labels[field]} nueva: ${newDates[field] || "Por confirmar"}`,
+			`Expediente: ${exp.id}`,
+			`Proveedor: ${exp.supplier}`,
+			`Compañía: ${exp.company}`,
+			`OI: ${oi}`,
+			`Documento de embarque: ${shipment}`
+		].join("\n");
+		notices.push({
+			id,
+			expedienteId: exp.id,
+			area: "Importaciones",
+			recipients: ["Importaciones", "Compras"],
+			cc: [],
+			title: event,
+			subject: `${event} · ${exp.id} · OI ${oi}`,
+			body,
+			field,
+			previousValue: oldDates[field],
+			newValue: newDates[field],
+			at: action.at,
+			status: "registrado_local",
+			...meta$1
+		});
+	}
+	return notices;
+}
 function syncOperationalNotifications(before, after, action) {
 	if (![
 		"EXPEDIENTE_UPDATE_DATES",
@@ -118693,46 +119350,15 @@ function syncOperationalNotifications(before, after, action) {
 		"IMPORT_UPDATE_OPENING"
 	].includes(action.type)) return after;
 	const notifications = [...after.notifications || []];
+	const known = new Set(notifications.map((notice) => notice.id));
+	const previousExpediente = findPreviousExpediente(before.expedientes);
 	for (const exp of after.expedientes || []) {
-		const old = before.expedientes?.find((item) => item.id === exp.id || exp.previousIds?.includes(item.id));
-		if (!old) continue;
-		const oldDates = dates(old), newDates = dates(exp);
-		for (const field of [
-			"etd",
-			"eta",
-			"embarked",
-			"nicaraguaArrival",
-			"fiscalArrival"
-		]) {
-			if (oldDates[field] === newDates[field]) continue;
-			const id = `${action.id}:operational:${exp.id}:${field}`;
-			if (notifications.some((item) => item.id === id)) continue;
-			const event = field === "embarked" && newDates[field] ? "Mercadería en tránsito" : ["nicaraguaArrival", "fiscalArrival"].includes(field) && newDates[field] ? "Arribo registrado" : `${labels[field]} actualizada`;
-			const body = [
-				`${labels[field]} anterior: ${oldDates[field] || "Por confirmar"}`,
-				`${labels[field]} nueva: ${newDates[field] || "Por confirmar"}`,
-				`Expediente: ${exp.id}`,
-				`Proveedor: ${exp.supplier}`,
-				`Compañía: ${exp.company}`,
-				`OI: ${exp.importaciones?.oiNumber || "Por confirmar"}`,
-				`Documento de embarque: ${exp.importaciones?.shipment?.bl || exp.importaciones?.shipment?.reference || "Por confirmar"}`
-			].join("\n");
-			notifications.push({
-				id,
-				expedienteId: exp.id,
-				area: "Importaciones",
-				recipients: ["Importaciones", "Compras"],
-				cc: [],
-				title: event,
-				subject: `${event} · ${exp.id} · OI ${exp.importaciones?.oiNumber || "Por confirmar"}`,
-				body,
-				field,
-				previousValue: oldDates[field],
-				newValue: newDates[field],
-				at: action.at,
-				status: "registrado_local",
-				...meta$1
-			});
+		const old = previousExpediente(exp);
+		if (!old || old === exp) continue;
+		for (const notice of operationalDateNotices(exp, dates(old), dates(exp), action)) {
+			if (known.has(notice.id)) continue;
+			notifications.push(notice);
+			known.add(notice.id);
 		}
 	}
 	return {
@@ -118944,7 +119570,7 @@ var GOAL_INDICATORS = [
 	"TOTAL"
 ];
 var clean$1 = (value) => String(value ?? "").trim();
-var norm$1 = (value) => clean$1(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ");
+var norm = (value) => clean$1(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ");
 var timeGoalNumber = (value) => value == null || clean$1(value) === "" ? null : /^-?\d+(?:[.,]\d+)?$/.test(clean$1(value)) && Number.isFinite(Number(clean$1(value).replace(",", "."))) ? Number(clean$1(value).replace(",", ".")) : null;
 function timeGoalContext(exp) {
 	return {
@@ -118957,7 +119583,7 @@ var keyOf = (value) => JSON.stringify([
 	value.supplier,
 	value.origin,
 	value.transport
-].map(norm$1));
+].map(norm));
 var expKey = (exp) => keyOf(timeGoalContext(exp));
 var rowKey = (row) => JSON.stringify([
 	row.supplier,
@@ -118966,7 +119592,7 @@ var rowKey = (row) => JSON.stringify([
 	row.port,
 	row.transport,
 	row.indicator
-].map(norm$1));
+].map(norm));
 var goalLabel = (row) => `${row.supplier} · ${row.origin || "Sin procedencia"} · ${row.transport} · ${row.indicator}`;
 function timeGoalCandidates(state, exp) {
 	return (state.timeGoals?.rows || []).filter((row) => row.active !== false && row.indicator === "TOTAL" && row.days !== null && keyOf(row) === expKey(exp));
@@ -119141,8 +119767,10 @@ function syncTimeGoals(previous, next, action) {
 	if (!next.timeGoals) return next;
 	const changedRow = action.type === "ADMIN_SAVE_TIME_GOAL" ? next.timeGoals.rows.find((row) => row.id === (action.payload.item?.id || `TG-${action.id}`)) : null;
 	const oldRow = changedRow && previous.timeGoals?.rows.find((row) => row.id === changedRow.id), events = [];
+	const previousExpediente = findPreviousExpediente(previous.expedientes);
 	const expedientes = next.expedientes.map((exp) => {
-		const before = previous.expedientes.find((item) => item.id === exp.id || exp.previousIds?.includes(item.id));
+		const before = previousExpediente(exp);
+		if (before === exp && !changedRow) return exp;
 		if (!before) return {
 			...exp,
 			timeGoalData: {
@@ -119167,7 +119795,7 @@ function syncTimeGoals(previous, next, action) {
 			["supplier", "Proveedor"],
 			["origin", "Procedencia"],
 			["transport", "Transporte"]
-		].filter(([key]) => norm$1(beforeContext[key]) !== norm$1(afterContext[key])).map(([key, label]) => `${label}: ${beforeContext[key] || "Sin dato"} → ${afterContext[key] || "Sin dato"}`).join(" · ") : "Catálogo actualizado";
+		].filter(([key]) => norm(beforeContext[key]) !== norm(afterContext[key])).map(([key, label]) => `${label}: ${beforeContext[key] || "Sin dato"} → ${afterContext[key] || "Sin dato"}`).join(" · ") : "Catálogo actualizado";
 		const describe = (value) => value.days === null ? value.status === "ambiguous" ? "Meta por revisar" : "Sin meta configurada" : `${value.days} días`;
 		const event = {
 			id: `${action.id}:time-goal:${exp.id}`,
@@ -119380,6 +120008,7 @@ function reduceSession(state, action) {
 	let next = shipmentDeliveries ? shipmentDeliveries.reduce((pending, delivery) => reduceImportaciones(pending, delivery), state) : reduceExpedienteLifecycle(state, action) || reduceOperationalShipment(state, action) || reduceAgencyDocuments(state, action) || reduceTimeGoals(state, action) || reduceArticleMaster(state, action) || reduceSupplierMasters(state, action) || reduceSupplierPaymentCondition(state, action) || reduceOperationalNotifications(state, action) || reduceCosteoFollowup(state, action) || reduceImportFollowup(state, action) || reduceV18(state, action) || reduceCompras(state, action) || reduceImportaciones(state, action) || reduceFinance(state, action);
 	if (next === state && (action.type === "IMPORT18_COMPARE" || action.type === "IMPORT18_CONFIRM_REVIEW" && operationalShipment(state, state.expedientes.find((item) => item.id === action.payload?.expedienteId))?.tariffReview)) return state;
 	if (!next) throw Error(`Acción no implementada: ${action.type}`);
+	if (action.type === "ADMIN_LOAD_ARTICLE_MASTER") next = checkPurchaseDeliveriesAtCatalogChange(next, action);
 	if (action.type === "IMPORT_EDIT_SHIPMENT_NUMBERS" && action.payload.dates?.length) {
 		const dates = {
 			...action,
@@ -119393,7 +120022,7 @@ function reduceSession(state, action) {
 	if (!action[LEGACY_INDIVIDUAL_TARIFF]) next = invalidateChangedTariffGroups(next, action);
 	next = enrichV18Opening(state, next, action);
 	next = postConfirmedRevolvingInvoices(state, next, action);
-	if (state.ui?.designVersion === "v18") for (const delivery of shipmentDeliveries || [action]) next = syncCosteoImportPackage(state, next, delivery);
+	if (state.ui?.designVersion === "v18") next = syncCosteoImportPackage(state, next, action, shipmentDeliveries);
 	if (state.ui?.designVersion === "v18") next = syncV18Command(state, next, action);
 	const target = next.expedientes.find((exp) => exp.id === action.payload?.expedienteId);
 	const shipment = operationalShipment(next, target);
@@ -119439,15 +120068,28 @@ function reduceSession(state, action) {
 			...group?.expedienteIds || [],
 			...shipmentIds
 		]);
-		const history = [...(next.history || []).filter((item) => !existing.includes(item)), ...events];
+		const replaced = new Set(existing);
+		const eventsByExpediente = /* @__PURE__ */ new Map();
+		for (const item of events) {
+			const recorded = eventsByExpediente.get(item.expedienteId) || [];
+			recorded.push(item);
+			eventsByExpediente.set(item.expedienteId, recorded);
+		}
+		const history = [...(next.history || []).filter((item) => !replaced.has(item)), ...events];
+		const expedientes = next.expedientes.map((exp) => {
+			const additions = !existing.length && ids.has(exp.id) ? events : eventsByExpediente.get(exp.id);
+			const previous = exp.history || [];
+			if (!additions?.length && exp.history && (!replaced.size || !previous.some((item) => replaced.has(item)))) return exp;
+			return {
+				...exp,
+				history: [...previous.filter((item) => !replaced.has(item)), ...additions || []]
+			};
+		});
 		return {
 			...next,
 			history,
 			processedActions: [...state.processedActions || [], action.id],
-			expedientes: next.expedientes.map((exp) => ({
-				...exp,
-				history: [...(exp.history || []).filter((item) => !existing.includes(item)), ...events.filter((item) => item.expedienteId === exp.id || !existing.length && ids.has(exp.id))]
-			}))
+			expedientes
 		};
 	}
 	const history = (next.history || []).some((e) => e.id === action.id) ? next.history : [...next.history || [], event];
@@ -119556,6 +120198,11 @@ var vatSourceActions = new Set([
 ]);
 var usesVatPolicy = (type) => type?.startsWith("COST18_") || vatSourceActions.has(type);
 var usesDaiPolicy = (action) => usesVatPolicy(action.type) || ["IMPORT_ADD_SHIPMENT_MEMBER", "IMPORT_EDIT_SHIPMENT_NUMBERS"].includes(action.type) || action.type === "COMPRA_UPDATE_INVOICE" && action.payload?.chargesOnly;
+var usesRegisteredSourcesPolicy = (action) => usesDaiPolicy(action) || [
+	"COMPRA_ADD_INVOICE",
+	"COMPRA_REMOVE_INVOICE",
+	"COMPRA_UPDATE_INVOICE"
+].includes(action.type);
 var usesCosteoSourcePolicy = (type) => usesVatPolicy(type) || type === "IMPORT_REQUEST_SERVICE_PAYMENT" || /^(COST_|PAY_|ACCOUNT_)/.test(type || "");
 var uiFields = [
 	"activeOpeningDraftId",
@@ -119663,6 +120310,10 @@ async function prepareEntry(action, ui, storeAttachment, after, before) {
 		...currentAction,
 		costeoBulletinDaiPolicy: BULLETIN_DAI_POLICY
 	};
+	if (usesRegisteredSourcesPolicy(action)) currentAction = {
+		...currentAction,
+		costeoRegisteredSourcesPolicy: REGISTERED_COST_SOURCES
+	};
 	if (usesCosteoSourcePolicy(action.type)) currentAction = {
 		...currentAction,
 		costeoSourcePolicy: COSTEO_SOURCE_POLICY
@@ -119685,7 +120336,15 @@ async function prepareEntry(action, ui, storeAttachment, after, before) {
 			...currentAction,
 			servicePaymentCorrectionPolicy: 1
 		};
-		if (before && after && action.payload.file) {
+		const { file, keepPrincipal } = action.payload;
+		if (keepPrincipal && Object.hasOwn(action.payload, "file")) {
+			const payload = { ...action.payload };
+			delete payload.file;
+			currentAction = {
+				...currentAction,
+				payload
+			};
+		} else if (before && after && file) {
 			const service = before.expedientes.flatMap((exp) => exp.importaciones?.services ?? []).find((item) => item.id === action.payload.serviceId);
 			const prior = before.documents.find((doc) => doc.id === service?.documentId)?.versions.at(-1);
 			const saved = after.documents.find((doc) => doc.id === service?.documentId)?.versions.at(-1);
@@ -119758,6 +120417,7 @@ function applyJournalEntries(state, entries) {
 		if (action.type === "COST18_FINALIZE" && action.costeoClosingPolicy !== "DEC-297") action[REPLAY_BEFORE_WAREHOUSE_CLOSE] = true;
 		if (usesVatPolicy(action.type) && action.costeoVatPolicy !== "DEC-328") action[REPLAY_PREVIOUS_VAT] = true;
 		if (usesDaiPolicy(action) && action.costeoBulletinDaiPolicy !== "DEC-391") action[REPLAY_PREVIOUS_DAI] = true;
+		if (usesRegisteredSourcesPolicy(action) && action.costeoRegisteredSourcesPolicy !== "DEC-20261201-ATLAS-COSTEO-FUENTES-REGISTRADAS-01") action[REPLAY_PREVIOUS_COST_SOURCES] = true;
 		if (usesCosteoSourcePolicy(action.type) && action.costeoSourcePolicy !== "DEC-330") action[REPLAY_LEGACY_COSTEO_SOURCES] = true;
 		if (action.type === "COST18_CALCULATE" && action.serviceLocationPolicy !== "DEC-20261201-ATLAS-SERVICIOS-MONEDA-FLETE-01") action[REPLAY_CAPTURED_SERVICE_LOCATION] = true;
 		if (action.type === "IMPORT_SAVE_SERVICE" && !action.insuranceServicePolicy) action[REPLAY_LEGACY_INSURANCE_SERVICE] = true;
@@ -119767,9 +120427,6 @@ function applyJournalEntries(state, entries) {
 		state = sessionReducer(before, action);
 	}
 	return state;
-}
-function replayEntries(initial, entries) {
-	return restoreJournalUI(initial, applyJournalEntries(initial, entries));
 }
 function restoreJournalUI(initial, state, { pendingReplay = false } = {}) {
 	const working = pendingReplay ? state : costeoStateFromSources(state);
@@ -119787,7 +120444,7 @@ function restoreJournalUI(initial, state, { pendingReplay = false } = {}) {
 }
 //#endregion
 //#region src/adapters/web/startupRead.js
-var webCheckpointContract = "1af43f2f5bdb3e973cd548c911735d87ac56e4265a8c39b4f46c34fc55435b8a";
+var webCheckpointContract = "3a20eb2474dab536e5fa888f2e9b02b1b74a66eac136a383f393153b8a3a3456";
 var webReaderContract = "operativas-2";
 var startupRequest;
 function stateReadPath(simple, contract, after, reader = "") {
@@ -119811,6 +120468,7 @@ function projectPurchaseScreen(state, exp) {
 	const compras = exp.compras || {};
 	const invoices = compras.invoices || [];
 	const orders = ordersForAdvance(state, exp.id);
+	const previousDelivery = confirmedHistoricalPurchaseDelivery(state, exp);
 	const review = compras.jde?.versions?.length && (compras.expedienteReview || compras.expedienteTranslations?.length) ? getExpedienteReviewState(state, exp) : null;
 	const obligations = (state.obligations || []).filter((item) => item.expedienteIds?.includes(exp.id) || invoices.some((invoice) => invoice.id === item.id) || item.id === "PROFORMA-" + exp.id);
 	const documentRelated = new Set(obligations.map((item) => item.id));
@@ -119885,7 +120543,8 @@ function projectPurchaseScreen(state, exp) {
 						"order",
 						"orderType",
 						"quantity",
-						"unitCost"
+						"unitCost",
+						"unitCostUSD"
 					])),
 					orderedReferences: invoicePaymentReference(exp, invoice).oc
 				})),
@@ -119898,6 +120557,7 @@ function projectPurchaseScreen(state, exp) {
 			},
 			importaciones: {
 				...select$1(exp.importaciones, [
+					"oiNumber",
 					"returned",
 					"release",
 					"awaitingComprasTranslation",
@@ -119920,7 +120580,7 @@ function projectPurchaseScreen(state, exp) {
 				projectedAdvance: exp.warehouse.source?.kind === "AIRTABLE_SNAPSHOT" && !exp.warehouse.calculationEdited ? exp.warehouse.advance : warehouseCalculations(exp.warehouse).advance
 			} }
 		},
-		payments,
+		payments: payments.map(paymentWithoutDueDetails),
 		obligations,
 		visibleObligationBalances: Object.fromEntries(obligations.map((item) => [item.id, getObligationBalances(state, item.id)])),
 		advanceLinks: (state.advanceLinks || []).filter((item) => documentRelated.has(item.sourceObligationId) || documentRelated.has(item.targetObligationId)),
@@ -119935,96 +120595,182 @@ function projectPurchaseScreen(state, exp) {
 		]),
 		supplierMasters: (state.supplierMasters || []).filter((item) => scopes.some((scope) => item.label === scope.supplier)),
 		providerBuyers: state.providerBuyers?.filter((item) => item.proveedor === exp.supplier),
-		supplierPaymentConditions: condition ? (state.supplierPaymentConditions || []).filter((item) => item.id === condition.id) : [],
+		supplierPaymentConditions: condition ? (state.supplierPaymentConditions || []).filter((item) => item.supplierKey === condition.supplierKey) : [],
 		revolvingAccountSummaries: accounts,
 		facts: {
 			paymentCondition: condition,
 			difference: difference || null,
 			orderDifference: review ? compareAdvanceOrders(orders, review) : null,
 			translationAvailable: Boolean(review?.canGenerate),
-			currentTranslation: review?.currentTranslation ? review.translation.version : null,
+			currentTranslation: previousDelivery?.version ?? (review?.currentTranslation ? review.translation.version : null),
 			tariffPurchaseReview: {
-				complete: Boolean(review?.compared && review.reviewed.complete),
-				delivered: Boolean(review?.deliveredRevision),
-				reason: review?.reason || ""
+				complete: Boolean(previousDelivery || review?.compared && review.reviewed.complete),
+				delivered: Boolean(previousDelivery || review?.deliveredRevision),
+				reason: previousDelivery ? "" : review?.reason || ""
 			},
 			canResolveReturn: Boolean(exp.importaciones?.returned && !purchaseReturnNeedsInvoiceReview(exp) && (!invoices.length || review?.currentTranslation))
 		}
 	};
 }
-//#endregion
-//#region src/modules/pagos/paymentSearch.js
-var norm = (value) => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-var unique = (values) => [...new Set(values.filter(Boolean))];
-var emptyPaymentFilters = () => ({
-	management: "",
-	expediente: "",
-	invoice: "",
-	proforma: "",
-	supplier: "",
-	supplierCode: "",
-	getpay: "",
-	company: "",
-	status: "todas"
-});
-var proforma = (ob) => /^PROFORMA[-:]/i.test(ob.id) || ob.type === "proforma" || ob.kind === "proforma";
-var contains = (value, term) => norm(value).includes(norm(term));
-var matchesCompany = (company, filter) => !filter || norm(company) === norm(filter);
-function paymentCompanyOptions(state) {
-	const catalog = companyDirectoryOptions(state);
-	const recorded = [...state.payments || [], ...state.obligations || []].map((item) => item.company);
-	const labels = /* @__PURE__ */ new Map();
-	for (const label of [...catalog, ...recorded]) {
-		const key = norm(label);
-		if (key && !labels.has(key)) labels.set(key, label);
-	}
-	return [...labels.values()].sort((left, right) => left.localeCompare(right, "es", { numeric: true }));
-}
-function paymentSearchContext(state, payment) {
-	const obligations = (payment.applications || []).map((app) => state.obligations.find((item) => item.id === app.obligationId)).filter(Boolean);
+function projectPurchaseInvoiceCapture(state, exp, listing, purchase, documents) {
+	const compras = exp.compras || {}, projected = purchase.expediente;
+	const invoices = (compras.invoices || []).map((invoice, index) => ({
+		...projected.compras.invoices[index],
+		...select$1(invoice, ["incoterm", "documentType"]),
+		lines: invoice.lines || []
+	}));
+	const documentIds = new Set([
+		compras.openingDocumentId,
+		...invoices.map((invoice) => invoice.documentId),
+		...projected.compras.orders.map((order) => order.documentId)
+	]);
 	return {
-		payment,
-		expedienteIds: unique([...payment.expedienteIds || [], ...obligations.flatMap((ob) => ob.expedienteIds || [])]),
-		invoices: unique(payment.invoiceReferences?.map((invoice) => invoice.number) || obligations.filter((ob) => !proforma(ob)).map((ob) => ob.number || ob.id)),
-		proformas: unique(obligations.filter(proforma).map((ob) => ob.number || ob.id))
+		expediente: {
+			...listing,
+			...projected,
+			compras: {
+				...projected.compras,
+				...select$1(compras, ["selectedInvoiceId", "lineAttributes"]),
+				invoices,
+				jde: { versions: [] }
+			},
+			importaciones: {
+				...listing.importaciones,
+				...projected.importaciones,
+				agency: {
+					...projected.importaciones.agency,
+					notices: (exp.importaciones?.agency?.notices || []).map((notice) => select$1(notice, ["agencyInvoiceIds"]))
+				}
+			}
+		},
+		documents: documents.filter((doc) => documentIds.has(doc.id)),
+		obligations: purchase.obligations,
+		payments: purchase.payments,
+		reservations: purchase.reservations,
+		advanceLinks: purchase.advanceLinks,
+		revolvingAccountSummaries: purchase.revolvingAccountSummaries,
+		visibleObligationBalances: purchase.visibleObligationBalances,
+		catalogs: {
+			...purchase.catalogs,
+			...select$1(state.catalogs, ["companies", "currencies"])
+		},
+		supplierMasters: purchase.supplierMasters,
+		providerBuyers: purchase.providerBuyers,
+		supplierPaymentConditions: purchase.supplierPaymentConditions,
+		ui: purchase.ui,
+		facts: purchase.facts
 	};
 }
-function filterPaymentRows(state, filters = {}) {
-	return state.payments.map((payment) => paymentSearchContext(state, payment)).filter(({ payment: p, expedienteIds, invoices, proformas }) => contains(p.id, filters.management) && contains(expedienteIds.join(" "), filters.expediente) && contains(invoices.join(" "), filters.invoice) && contains(proformas.join(" "), filters.proforma) && contains(p.getpay?.reference, filters.getpay) && matchesSupplierFilters(p.supplier, supplierFilterCode(state, p.supplier, p.company), filters.supplier, filters.supplierCode) && matchesCompany(p.company, filters.company) && (!filters.status || filters.status === "todas" || filters.status === "pendientes" && followupPending(p) || filters.status === p.getpay?.status || filters.status === getpayRegistration(p.getpay?.reference)));
-}
-function paymentBoardRows(state, filters, mode, asOf, canGroup = true) {
-	const payments = mode === "documentos" ? [] : filterPaymentRows(state, filters).flatMap((row) => {
-		const payment = row.payment, balances = getPaymentBalances(payment);
-		if (mode === "vencimientos" && (!payment.dueDate || payment.dueDate > asOf || balances.reservedCents <= 0 || payment.getpay?.status === "cancelado")) return [];
-		return [{
-			...row,
-			id: payment.id,
-			company: payment.company,
-			supplier: payment.supplier,
-			currency: payment.currency,
-			amount: mode === "vencimientos" ? balances.reserved : balances.amount
-		}];
-	});
-	if (!canGroup || !["todos", "documentos"].includes(mode) || filters.management || filters.getpay || !["todas", "por_pagar"].includes(filters.status || "todas")) return payments;
-	const open = state.obligations.flatMap((document) => {
-		const available = getObligationBalances(state, document.id).available;
-		if (available <= 0 || revolvingPaymentProfile(state, document) || state.payments.some((payment) => serviceCorrectionPending(payment) && payment.applications.some((row) => row.obligationId === document.id))) return [];
-		const invoices = proforma(document) ? [] : [document.number || document.id], proformas = invoices.length ? [] : [document.number || document.id];
-		const expedienteIds = document.expedienteIds || [];
-		if (!contains(expedienteIds.join(" "), filters.expediente) || !contains(invoices.join(" "), filters.invoice) || !contains(proformas.join(" "), filters.proforma) || !matchesSupplierFilters(document.supplier, supplierFilterCode(state, document.supplier, document.company), filters.supplier, filters.supplierCode) || !matchesCompany(document.company, filters.company)) return [];
-		return [{
-			id: document.id,
-			document,
-			invoices,
-			proformas,
-			expedienteIds,
-			company: document.company,
-			supplier: document.supplier,
-			currency: document.currency,
-			amount: available
-		}];
-	});
-	return [...payments, ...open];
+function projectPurchaseReview(state, exp, capture, listings, documentLookup, caseDocuments) {
+	const compras = exp.compras || {};
+	const jdeVersions = compras.jde?.versions || [];
+	const source = jdeVersions.at(-1);
+	const activeRefs = new Map((source?.sourceRefs || []).map((ref) => [ref.sourceId, ref.version]));
+	const identity = (key) => compras.reviewIdentityContext?.[key] || exp[key];
+	const matchesSupplier = (row) => row.company === identity("company") && row.supplier === identity("supplier") || row.company === exp.company && row.supplier === exp.supplier;
+	const sources = (state.comprasOrderSources || []).filter((row) => activeRefs.has(row.id) || matchesSupplier(row));
+	const applications = [...new Set(sources.flatMap((row) => orderApplications(state, row)))];
+	const focusedSources = sources.map((item) => ({
+		...item,
+		versions: item.versions.filter((version, index) => index === item.versions.length - 1 || version.version === activeRefs.get(item.id))
+	}));
+	const balanceFields = [
+		"sourceId",
+		"company",
+		"supplier",
+		"orderType",
+		"order",
+		"orderLine",
+		"quantity",
+		"status"
+	];
+	const invoices = capture.expediente.compras.invoices.map((invoice, index) => ({
+		...invoice,
+		versions: (compras.invoices[index].versions || []).map((version) => select$1(version, [
+			"version",
+			"at",
+			"documentId",
+			"documentVersion"
+		])),
+		translations: (compras.invoices[index].translations || []).map((version) => select$1(version, [
+			"version",
+			"documentId",
+			"invoiceVersion",
+			"jdeVersion",
+			"reviewPolicy",
+			"at",
+			"actor"
+		]))
+	}));
+	const documents = [...new Set([
+		...capture.documents.map((doc) => doc.id),
+		...caseDocuments.filter((doc) => /packing/i.test(`${doc.type || ""} ${doc.title || ""}`)).map((doc) => doc.id),
+		exp.importaciones?.returned?.documentId,
+		compras.jde?.documentId,
+		...jdeVersions.map((item) => item.documentId),
+		...focusedSources.flatMap((item) => item.versions.map((version) => version.documentId)),
+		...(compras.expedienteTranslations || []).map((item) => item.documentId),
+		...(compras.deliveries || []).map((item) => item.documentId),
+		...invoices.flatMap((invoice) => invoice.translations.map((item) => item.documentId))
+	])].map((id) => documentLookup.get(id)).filter(Boolean);
+	const related = [...new Set(documents.flatMap((doc) => doc.expedienteIds || []))].filter((id) => id !== exp.id && listings.has(id)).map((id) => listings.get(id));
+	return {
+		...capture,
+		expediente: {
+			...capture.expediente,
+			compras: {
+				...capture.expediente.compras,
+				invoices,
+				...select$1(compras, [
+					"reviewIdentityContext",
+					"deliveries",
+					"orderRelations",
+					"comparison"
+				]),
+				expedienteReview: select$1(compras.expedienteReview, [
+					"fingerprint",
+					"at",
+					"actor"
+				]),
+				expedienteTranslations: (compras.expedienteTranslations || []).map((version) => ({
+					...select$1(version, [
+						"version",
+						"documentId",
+						"reviewPolicy",
+						"fingerprint",
+						"jdeVersion",
+						"observations",
+						"at",
+						"actor"
+					]),
+					manifest: { invoices: (version.manifest?.invoices || []).map((invoice) => select$1(invoice, ["number", "version"])) }
+				})),
+				jde: {
+					...select$1(compras.jde, ["documentId"]),
+					versions: jdeVersions.map((version, index) => index === jdeVersions.length - 1 ? version : select$1(version, [
+						"version",
+						"documentId",
+						"at",
+						"actor",
+						"reason",
+						"kind"
+					]))
+				}
+			}
+		},
+		related,
+		documents,
+		comprasOrderRelations: (state.comprasOrderRelations || []).filter(matchesSupplier),
+		comprasOrderSources: projectOrderSourceBalances(state, focusedSources, [exp]),
+		comprasOrderApplications: applications.map((value) => ({
+			...select$1(value, balanceFields),
+			...value.expedienteId === exp.id ? select$1(value, [
+				"id",
+				"expedienteId",
+				"invoiceId"
+			]) : { balanceOnly: true }
+		}))
+	};
 }
 //#endregion
 //#region src/modules/pagos/observedPayments.js
@@ -120069,6 +120815,68 @@ function observedPaymentRows(state) {
 //#endregion
 //#region src/adapters/web/paymentManagementProjection.js
 var PAYMENT_MANAGEMENT_RESOURCE = "pagos-gestiones";
+function paymentProjectionBalances(state) {
+	const obligations = new Map(state.obligations.map((obligation) => [obligation.id, obligation]));
+	const applications = Map.groupBy(state.payments.flatMap((payment) => payment.applications || []), (item) => item.obligationId);
+	const revolving = Map.groupBy(state.revolvingApplications || [], (item) => item.obligationId);
+	const advances = Map.groupBy(state.advanceLinks || [], (item) => item.sourceObligationId);
+	const receiving = Map.groupBy((state.advanceLinks || []).filter((item) => item.sourceObligationId !== item.targetObligationId), (item) => item.targetObligationId);
+	return Object.fromEntries(state.obligations.map((obligation) => {
+		const { id } = obligation;
+		const related = obligations.get(obligation.proformaObligationId);
+		return [id, state.visibleObligationBalances?.[id] || getObligationBalances({
+			obligations: related && related.id !== id ? [obligation, related] : [obligation],
+			payments: [{ applications: [...applications.get(id) || [], ...related && related.id !== id ? applications.get(related.id) || [] : []] }],
+			advanceLinks: [...advances.get(id) || [], ...receiving.get(id) || []],
+			revolvingApplications: revolving.get(id)
+		}, id)];
+	}));
+}
+function groupedPaymentCapture(state, correctingDocuments) {
+	const groups = /* @__PURE__ */ new Map();
+	const currencies = new Map(currencyOptions(state).map((option) => [option.value, option]));
+	const options = {
+		company: [...new Set(state.obligations.map((item) => item.company || ""))],
+		supplier: [...new Set(state.obligations.map((item) => item.supplier || ""))],
+		currency: [...new Set(state.obligations.map((item) => item.currency).filter(Boolean))].map((value) => currencies.get(value) || {
+			value,
+			label: value
+		})
+	};
+	for (const document of state.obligations) {
+		const { id, number, company = "", supplier = "", currency = "NIO" } = document;
+		const selection = {
+			company,
+			supplier,
+			currency
+		};
+		const key = JSON.stringify(selection);
+		if (!groups.has(key)) groups.set(key, {
+			selection,
+			count: 0,
+			rows: []
+		});
+		const group = groups.get(key);
+		group.count++;
+		if (correctingDocuments.has(id) || revolvingPaymentProfile(state, document)) continue;
+		const { total, paid, reserved, available } = state.visibleObligationBalances[id];
+		group.rows.push({
+			id,
+			number,
+			total,
+			paid,
+			reserved,
+			available
+		});
+	}
+	return {
+		options,
+		groups: [...groups.values()].sort((a, b) => b.count - a.count).map(({ selection, rows }) => ({
+			selection,
+			rows
+		}))
+	};
+}
 function projectPaymentManagement(state) {
 	const payments = state.payments || [], obligations = state.obligations || [];
 	const source = {
@@ -120076,6 +120884,8 @@ function projectPaymentManagement(state) {
 		payments,
 		obligations
 	};
+	source.visibleObligationBalances = paymentProjectionBalances(source);
+	const correctingDocuments = paymentDocumentsUnderCorrection(source);
 	const supplierCodes = /* @__PURE__ */ new Map();
 	function codeFor({ company, supplier }) {
 		const key = JSON.stringify([company, supplier]);
@@ -120089,7 +120899,7 @@ function projectPaymentManagement(state) {
 			supplierNames: [...new Set(directory.map((row) => row.supplier).filter(Boolean))].sort(),
 			supplierCodes: [...new Set(directory.map(codeFor).filter(Boolean))].sort()
 		},
-		rows: paymentBoardRows(source, emptyPaymentFilters(), "todos", "").map((row) => {
+		rows: paymentBoardRows(source, emptyPaymentFilters(), "todos", "", true, correctingDocuments).map((row) => {
 			const { id, company, supplier, currency, amount, expedienteIds, invoices, proformas, payment, document } = row;
 			const code = codeFor(row);
 			return {
@@ -120131,7 +120941,9 @@ function projectPaymentManagement(state) {
 				}).map(([key, value]) => [key, supplierFilterText(value)]))
 			};
 		}),
-		hasHistory: hasObservedPaymentRows(state)
+		hasHistory: hasObservedPaymentRows(state),
+		independentCapture: independentPaymentOptions(state),
+		groupedCapture: groupedPaymentCapture(source, correctingDocuments)
 	};
 }
 //#endregion
@@ -120334,11 +121146,7 @@ function requestScreens(request, invoices, documentLookup) {
 		invoiceDocuments: documentsFor(invoices.map((invoice) => invoice.documentId))
 	};
 }
-function projectTransportScreens(state, documentLookup) {
-	const requests = state.transportRequests || [];
-	const active = (state.expedientes || []).filter((exp) => !expedienteDeleted(exp));
-	const cases = new Map(active.map((exp) => [exp.id, transportCase(state, exp)]));
-	const carrierRows = carriers(state);
+function projectTransportLinkDirectory(state, active = state.expedientes.filter((exp) => !expedienteDeleted(exp)), cases = new Map(active.map((exp) => [exp.id, transportCase(state, exp)]))) {
 	const linkGroups = /* @__PURE__ */ new Map();
 	for (const exp of active) {
 		const { bl } = transportTarget(state, exp);
@@ -120350,6 +121158,21 @@ function projectTransportScreens(state, documentLookup) {
 		});
 		linkGroups.get(key).members.push(cases.get(exp.id));
 	}
+	return {
+		resource: "transportista-vinculos",
+		key: "",
+		data: {
+			rows: [...linkGroups.values()],
+			filters: {},
+			real: state.ui?.dataProfile === "REAL_LOCAL"
+		}
+	};
+}
+function projectTransportScreens(state, documentLookup) {
+	const requests = state.transportRequests || [];
+	const active = (state.expedientes || []).filter((exp) => !expedienteDeleted(exp));
+	const cases = new Map(active.map((exp) => [exp.id, transportCase(state, exp)]));
+	const carrierRows = carriers(state);
 	const capture = {
 		catalogs: Object.fromEntries(captureCatalogs.filter((key) => Array.isArray(state.catalogs?.[key])).map((key) => [key, state.catalogs[key].map((row) => pick$5(row, companyFields))])),
 		supplierMasters: merchandiseSuppliers(state).map((row) => pick$5(row, supplierFields$1))
@@ -120379,15 +121202,7 @@ function projectTransportScreens(state, documentLookup) {
 				catalogs: pick$5(state.catalogs, ["buyers", "importers"])
 			}
 		},
-		{
-			resource: "transportista-vinculos",
-			key: "",
-			data: {
-				rows: [...linkGroups.values()],
-				filters: {},
-				real: state.ui?.dataProfile === "REAL_LOCAL"
-			}
-		},
+		projectTransportLinkDirectory(state, active, cases),
 		...requests.map((request) => {
 			const shipment = shipmentScope(state, request.link);
 			const invoices = freightInvoices({
@@ -120507,6 +121322,47 @@ function statementAccountListRow(account) {
 		hasProjection: Boolean(projected || account.projections?.length)
 	};
 }
+[...[
+	...[...Object.values({
+		liquidation: "costeo-consolidado",
+		jde: "costeo-consolidado-jde",
+		comparison: "costeo-consolidado-comprobacion"
+	}), "costeo-consolidado-cierre"],
+	"costeo-revisar-expediente",
+	"devolver-el-expediente-a-importaciones",
+	"devolucion-registrada",
+	"preparar-liquidacion",
+	"adjuntar-soporte-del-cargo",
+	"datos-listos-para-calcular",
+	"distribuir-un-cargo-compartido",
+	"revisar-resultado-de-liquidacion",
+	"revisar-distribucion-madre-e-hijas",
+	"previsualizar-liquidacion",
+	"pdf-generado-y-archivado",
+	"pdfs-de-liquidacion-consolidada",
+	"revisar-valores-para-jde",
+	"reservar-regla-espejo",
+	"regla-reservada-y-valores-listos",
+	"registrar-ejecucion-externa-en-jde",
+	"esperar-resultado-de-jde",
+	"importar-resultado-costos-jd",
+	"comprobar-diferencias-del-resultado",
+	"registrar-revision-y-preparar-correccion",
+	"revalidar-la-liquidacion-para-el-segundo-intento",
+	"resultado-del-segundo-intento-revisado",
+	"previsualizar-aviso-a-cpd",
+	"esperar-confirmacion-de-cpd",
+	"registrar-controles-de-liberacion",
+	"liberar-regla-tras-completar-controles",
+	"regla-liberada-y-costeo-concluido",
+	"version-corregida-lista-para-ejecutar",
+	"registrar-la-segunda-ejecucion-en-jde",
+	"esperar-el-segundo-resultado-jde",
+	"importar-costos-jd-del-segundo-intento",
+	"registrar-una-revision-sin-reintento",
+	"previsualizar-pdfs-madre-e-hijas",
+	"decision-de-continuar-registrada"
+]];
 var IMPORT_GENERAL_SLUGS = [
 	"importaciones-inicio",
 	"registrar-oi",
@@ -120524,6 +121380,7 @@ var IMPORT_SERVICE_CAPTURE_SLUGS = [
 var IMPORT_SERVICE_SELECTOR_SLUGS = ["seleccionar-expedientes-servicio", "servicios-ocr-seleccionar-expedientes"];
 Boolean("https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/atlas-demo-web") && new URLSearchParams(globalThis.location?.search).get("espacio");
 new URLSearchParams(globalThis.location?.search).get("espacio");
+var ARTICLE_CONSULTATION = "articulos-factura";
 async function readAdminCatalogEditor(endpoint, catalogo, role, registro) {
 	const page = await querySharedScreen(endpoint, "administracion-catalogo", null, { params: {
 		catalogo,
@@ -120651,7 +121508,55 @@ function projectAccountExpediente(exp, inScope) {
 		}
 	};
 }
-function projectStatementAccount(state, account, documentFor) {
+function indexStatementOrderSources(state) {
+	const sources = state.comprasOrderSources || [];
+	const legacy = /* @__PURE__ */ new Map(), payments = /* @__PURE__ */ new Map(), revolving = /* @__PURE__ */ new Map(), configs = /* @__PURE__ */ new Map();
+	const indexedScopes = /* @__PURE__ */ new Map();
+	function add(index, key, position) {
+		if (!index.has(key)) index.set(key, /* @__PURE__ */ new Set());
+		index.get(key).add(position);
+	}
+	for (const [position, source] of sources.entries()) {
+		const currencies = new Set(source.versions?.map((version) => pedidoCurrency(version.row?.orderCurrency)));
+		for (const currency of currencies) {
+			const scope = {
+				...source,
+				currency
+			};
+			const scopeKey = JSON.stringify([
+				scope.company,
+				scope.supplier,
+				scope.supplierMasterId,
+				scope.code,
+				scope.accountScope,
+				currency
+			]);
+			let keys = indexedScopes.get(scopeKey);
+			if (!keys) {
+				keys = {
+					legacy: supplierScopeKey(scope),
+					payment: paymentAccountKey(state, scope),
+					revolving: revolvingScopeKey(state, scope),
+					config: currentSupplierConfig(state, scope)
+				};
+				indexedScopes.set(scopeKey, keys);
+			}
+			add(legacy, keys.legacy, position);
+			add(payments, keys.payment, position);
+			add(revolving, keys.revolving, position);
+			if (keys.config) add(configs, keys.config, position);
+		}
+	}
+	return (account, key, config) => {
+		const direct = supplierCurrencyAccount(state, account) ? payments.get(paymentAccountKey(state, account)) : legacy.get(supplierScopeKey(account));
+		return [...new Set([
+			...direct || [],
+			...revolving.get(key) || [],
+			...configs.get(config) || []
+		])].sort((a, b) => a - b).map((position) => sources[position]);
+	};
+}
+function projectStatementAccount(state, account, documentFor, orderSources = indexStatementOrderSources(state)) {
 	const key = revolvingScopeKey(state, account);
 	const supplierKey = paymentSupplierKey(state, account);
 	const config = currentSupplierConfig(state, account);
@@ -120685,10 +121590,7 @@ function projectStatementAccount(state, account, documentFor) {
 		...exp,
 		currency: exp.compras.currency
 	}));
-	const sources = (state.comprasOrderSources || []).filter((source) => source.versions?.some((version) => inScope({
-		...source,
-		currency: pedidoCurrency(version.row?.orderCurrency)
-	})));
+	const sources = orderSources(account, key, config);
 	const orderUses = [...new Set(sources.flatMap((source) => orderApplications(state, source)))];
 	const documentIds = new Set([
 		...[
@@ -120716,7 +121618,7 @@ function projectStatementAccount(state, account, documentFor) {
 		recordedPaymentAccounts: state.recordedPaymentAccounts ? [account] : void 0,
 		paymentStatements: statements,
 		paymentSupplierConfig: configs,
-		payments,
+		payments: payments.map(paymentWithoutDueDetails),
 		obligations,
 		expedientes,
 		advanceLinks: [...relatedAdvances],
@@ -120812,8 +121714,23 @@ function projectStatementDirectory(state, entries) {
 		}))
 	};
 }
+function invoiceObligationIds(state) {
+	const invoiceIds = /* @__PURE__ */ new Set();
+	const documentsByCase = /* @__PURE__ */ new Map();
+	for (const exp of state.expedientes || []) {
+		const documents = /* @__PURE__ */ new Set();
+		for (const invoice of exp.compras?.invoices || []) {
+			invoiceIds.add(invoice.id);
+			if (invoice.documentId) documents.add(invoice.documentId);
+		}
+		if (documents.size) documentsByCase.set(exp.id, documents);
+	}
+	return new Set((state.obligations || []).filter((obligation) => invoiceIds.has(obligation.id) || obligation.expedienteIds?.some((id) => documentsByCase.get(id)?.has(obligation.documentId))).map((obligation) => obligation.id));
+}
 function projectPaymentScreens(state, listings, documentMetadata) {
 	const payments = new Map((state.payments || []).map((payment) => [payment.id, payment]));
+	const linkedInvoices = invoiceObligationIds(state);
+	const hasInvoice = (id) => linkedInvoices.has(id);
 	const obligations = new Map((state.obligations || []).map((document) => [document.id, document]));
 	const statements = new Map((state.paymentStatements || []).map((statement) => [statement.id, statement]));
 	const docs = new Map((state.documents || []).map((document) => [document.id, document]));
@@ -120850,6 +121767,7 @@ function projectPaymentScreens(state, listings, documentMetadata) {
 			...(payment.invoiceReferences || []).map((file) => file.documentId)
 		].filter(Boolean))].map(documentFor).filter(Boolean);
 		const cut = statements.get(payment.statementId);
+		const pauseEligible = Boolean(invoicePaymentPauseEligible(state, payment, hasInvoice));
 		return {
 			resource: "pagos-seguimiento",
 			key: payment.id,
@@ -120867,7 +121785,8 @@ function projectPaymentScreens(state, listings, documentMetadata) {
 				documents,
 				files,
 				facts: {
-					canPause: Boolean(mayPauseInvoicePayment(state, payment)),
+					canPause: hasGetPayId(payment) && pauseEligible,
+					pauseEligible,
 					canReturnService: Boolean(servicePaymentForCorrection(state, payment)),
 					revolving: Boolean(revolvingPaymentProfile(state, payment) || related.some((item) => revolvingPaymentProfile(state, item))),
 					proposal: supplierPaymentProposal(state, payment),
@@ -120880,6 +121799,7 @@ function projectPaymentScreens(state, listings, documentMetadata) {
 		};
 	});
 	const entries = statementAccountEntries(state, state.recordedPaymentAccounts);
+	const orderSources = indexStatementOrderSources(state);
 	return [
 		{
 			resource: "pagos-cuentas",
@@ -120892,7 +121812,7 @@ function projectPaymentScreens(state, listings, documentMetadata) {
 			data: projectPaymentMovements(state, documentFor)
 		},
 		...entries.map((account) => {
-			const data = projectStatementAccount(state, account, documentFor);
+			const data = projectStatementAccount(state, account, documentFor, orderSources);
 			data.expedientes = data.expedientes.map(annotateExpediente);
 			return {
 				resource: "pagos-cuenta",
@@ -120964,6 +121884,7 @@ function projectCosteoQueue(state, listings) {
 	const costeoIds = new Set(costings.flatMap((row) => row.expedienteIds));
 	const candidates = sortExpedientesByModification(state.expedientes.filter((exp) => !expedienteDeleted(exp) && (costeoIds.has(exp.id) || stages.has(exp.stage) && visibleList(exp))));
 	const candidateIds = new Set(candidates.map((exp) => exp.id));
+	const order = new Map(state.expedientes.map((exp, index) => [exp.id, index]));
 	const groups = new Map((state.costingGroups || []).filter((group) => group.shipmentDocument?.trim() && group.expedienteIds.length > 1 && group.expedienteIds.every((id) => candidateIds.has(id))).flatMap((group) => {
 		const projected = {
 			id: group.id,
@@ -121015,6 +121936,8 @@ function projectCosteoQueue(state, listings) {
 					costing,
 					group: groups.get(exp.id),
 					shipmentSearch: normalize(shipmentReference(exp)),
+					dateSortOrder: order.get(exp.id),
+					dateSortAt: expedienteUpdatedAt(exp),
 					access: access(exp),
 					categories: {
 						status: costing?.statusLabel || getExpedienteStatus(exp),
@@ -121298,46 +122221,81 @@ var summaryMember = (exp) => ({
 	importaciones: { oiNumber: exp.importaciones?.oiNumber || exp.warehouse?.oi || "" },
 	accounting: { status: exp.accounting?.status }
 });
-function accountingDetail(folder, documents) {
+function accountingDetail(state, folder, documents, paymentByCase) {
 	const files = folder.files.map(({ doc, version, name, pdf }) => ({
 		documentId: doc.id,
 		version: version.version,
 		name,
 		pdf
 	}));
-	const members = folder.members.map((exp) => {
-		const response = exp.accounting?.folderReturns?.findLast((item) => item.status === "atendida" && item.response);
-		return {
-			...summaryMember(exp),
-			accounting: {
-				status: exp.accounting?.status,
-				observations: (exp.accounting?.observations || []).filter((item) => item.status !== "atendida").map((item) => select(item, [
-					"id",
-					"status",
-					"documentId",
-					"observation",
-					"rejection",
-					"response",
-					"actor",
-					"at"
-				])),
-				folderReturns: response ? [response] : []
-			}
-		};
-	});
+	const versions = /* @__PURE__ */ new Map();
+	const allowVersion = (id, version) => {
+		const allowed = versions.get(id) || /* @__PURE__ */ new Set();
+		if (version != null) allowed.add(version);
+		versions.set(id, allowed);
+	};
+	for (const file of files) allowVersion(file.documentId, file.version);
+	const currentDocuments = new Set(versions.keys());
 	return {
-		members,
+		members: folder.members.map((exp) => {
+			const response = exp.accounting?.folderReturns?.findLast((item) => item.status === "atendida" && item.response);
+			if (response?.response?.documentId) allowVersion(response.response.documentId, documents.get(response.response.documentId)?.versions.at(-1)?.version);
+			const observations = exp.accounting?.observations || [];
+			const selected = observations.find((item) => item.status === "respondida") || observations.at(-1);
+			if (selected && currentDocuments.has(selected.documentId) && documents.get(selected.documentId)?.expedienteIds?.includes(exp.id)) {
+				allowVersion(selected.documentId, selected.observedVersion);
+				allowVersion(selected.documentId, selected.response?.version);
+			}
+			const followup = exp.costeo?.followup;
+			return {
+				...summaryMember(exp),
+				compras: { invoices: (exp.compras?.invoices || []).map((item) => select(item, ["id", "number"])) },
+				costeo: { followup: {
+					...select(followup, ["currentVersion", "activeAttemptId"]),
+					versions: (followup?.versions || []).filter((row) => row.version === followup.currentVersion).map((row) => select(row, [
+						"version",
+						"pdfDocumentId",
+						"h2DocumentId"
+					])),
+					attempts: (followup?.attempts || []).filter((row) => row.id === followup.activeAttemptId).map((row) => select(row, [
+						"id",
+						"number",
+						"status",
+						"sourceDocumentId"
+					]))
+				} },
+				accounting: {
+					status: exp.accounting?.status,
+					observations: observations.map((item) => select(item, [
+						"id",
+						"status",
+						"documentId",
+						"observedVersion",
+						"observation",
+						"rejection",
+						"response",
+						"actor",
+						"at"
+					])),
+					conformities: (exp.accounting?.conformities || []).slice(-1).map((item) => select(item, ["actor", "at"])),
+					folderReturns: response ? [response] : []
+				},
+				accountingDeliveryCurrent: accountingDeliveryCurrent(state, exp),
+				paymentSummary: paymentByCase.get(exp.id) || []
+			};
+		}),
 		files,
-		documents: [...new Set([...files.map((file) => file.documentId), ...members.flatMap((exp) => exp.accounting.folderReturns.map((item) => item.response?.documentId)).filter(Boolean)])].flatMap((id) => {
+		accountingReviewProjection: 1,
+		documents: [...versions].flatMap(([id, selected]) => {
 			const doc = documents.get(id);
 			return doc?.versions?.length ? [{
 				...doc,
-				versions: doc.versions.slice(-1)
+				versions: doc.versions.filter((version) => selected.has(version.version))
 			}] : [];
 		})
 	};
 }
-function costeoAuxiliaryReads(state) {
+function projectCosteoAuxiliaryReads(state) {
 	const access = costeoQueueAccess(state);
 	const byExpediente = Object.fromEntries(state.expedientes.map((exp) => [exp.id, access(exp)]));
 	const real = state.ui?.dataProfile === "REAL_LOCAL";
@@ -121384,7 +122342,7 @@ function costeoAuxiliaryReads(state) {
 	}];
 }
 function projectFinancialQueues(state, documents, listings) {
-	const entries = [], rows = [], visited = /* @__PURE__ */ new Set();
+	const folders = [], rows = [], visited = /* @__PURE__ */ new Set();
 	const byExpediente = /* @__PURE__ */ new Map();
 	for (const exp of state.expedientes) {
 		const context = accountingFolderContext(state, exp);
@@ -121422,25 +122380,41 @@ function projectFinancialQueues(state, documents, listings) {
 		};
 		rows.push(row);
 		for (const member of folder.members) byExpediente.set(member.id, owner);
-		entries.push({
-			resource: "contabilidad-carpeta",
-			key: owner,
-			data: {
-				...select(row, [
-					"label",
-					"period",
-					"expedienteId",
-					"permissions"
-				]),
-				group: folder.group ? select(folder.group, [
-					"id",
-					"shipmentDocument",
-					"expedienteIds"
-				]) : null,
-				...accountingDetail(folder, documents)
-			}
+		folders.push({
+			owner,
+			row,
+			folder
 		});
 	}
+	const paymentByCase = /* @__PURE__ */ new Map(), obligationNumbers = new Map((state.obligations || []).map((row) => [row.id, row.number]));
+	for (const payment of state.payments || []) {
+		const ids = payment.expedienteIds?.filter((id) => byExpediente.has(id));
+		if (!ids?.length) continue;
+		const summary = accountingPaymentSummary(payment, obligationNumbers);
+		for (const id of ids) {
+			const linked = paymentByCase.get(id) || [];
+			linked.push(summary);
+			paymentByCase.set(id, linked);
+		}
+	}
+	const entries = folders.map(({ owner, row, folder }) => ({
+		resource: "contabilidad-carpeta",
+		key: owner,
+		data: {
+			...select(row, [
+				"label",
+				"period",
+				"expedienteId",
+				"permissions"
+			]),
+			group: folder.group ? select(folder.group, [
+				"id",
+				"shipmentDocument",
+				"expedienteIds"
+			]) : null,
+			...accountingDetail(state, folder, documents, paymentByCase)
+		}
+	}));
 	rows.sort((a, b) => b.period.localeCompare(a.period) || a.label.localeCompare(b.label));
 	return [
 		{
@@ -121454,7 +122428,7 @@ function projectFinancialQueues(state, documents, listings) {
 		},
 		...entries,
 		...projectCosteoQueue(state, listings),
-		...costeoAuxiliaryReads(state)
+		...projectCosteoAuxiliaryReads(state)
 	];
 }
 //#endregion
@@ -121949,13 +122923,21 @@ var adminContextViews = [
 	"exchangeRate",
 	"costConcepts",
 	"documents",
-	"documentRequirements"
+	"documentRequirements",
+	"timeGoals",
+	"warehouseViews",
+	"paymentProfiles",
+	"mirrorRules",
+	"alerts"
 ];
+var tariffAdminViews = ["tariffRules", "sacParameters"];
 var adminItemUsesQuery = (item) => Boolean(item?.catalog || [
 	"users",
 	"suppliers",
 	"providerBuyers",
-	...adminContextViews
+	"reassignment",
+	...adminContextViews,
+	...tariffAdminViews
 ].includes(item?.id));
 //#endregion
 //#region src/adapters/web/adminScreenProjection.js
@@ -121971,7 +122953,7 @@ var standard = [
 	"name",
 	"active"
 ];
-var editable = [
+var editable$1 = [
 	...standard,
 	"transportTypes",
 	"nationalizedInId",
@@ -122009,7 +122991,7 @@ var catalogOptions = (state, keys) => Object.fromEntries(keys.map((key) => [key,
 	"active"
 ]))]));
 var permissions = (key) => roles.filter((role) => canConfigureCatalog({ ui: { role } }, key));
-function rowEntry(record, index, { fields = editable, visible = standard, search } = {}) {
+function rowEntry(record, index, { fields = editable$1, visible = standard, search } = {}) {
 	return {
 		key: String(record.id || record.label || index),
 		row: pick$2(record, visible),
@@ -122048,8 +123030,8 @@ function suppliers$1(state) {
 				})?.label
 			},
 			item: {
-				record: editRecord(record, master ? supplierFields : editable),
-				baseRecord: editRecord(baseRecord, editable),
+				record: editRecord(record, master ? supplierFields : editable$1),
+				baseRecord: editRecord(baseRecord, editable$1),
 				catalog,
 				type
 			},
@@ -122099,6 +123081,93 @@ function buyerDirectory(state) {
 		rows,
 		filters: { companies: [...new Set(rows.map((record) => record.company))] }
 	};
+}
+function paymentProfiles(state) {
+	const accountsBySupplier = /* @__PURE__ */ new Map();
+	for (const account of statementAccountEntries(state, state.recordedPaymentAccounts)) {
+		if (!account.currency) continue;
+		const key = paymentSupplierKey(state, account);
+		const config = currentSupplierConfig(state, account);
+		if (!accountsBySupplier.has(key)) accountsBySupplier.set(key, []);
+		accountsBySupplier.get(key).push({
+			id: account.id,
+			currency: account.currency,
+			openingDate: config?.openingDate || account.openingDate,
+			openingCents: config?.openingBalance == null ? account.openingCents : Math.round(config.openingBalance * 100)
+		});
+	}
+	const rows = paymentProfileSuppliers(state).map((supplier) => {
+		const condition = supplierPaymentCondition(state, supplier);
+		return {
+			key: supplier.key,
+			row: {
+				...supplier,
+				condition: condition && pick$2(condition, ["label", "version"])
+			},
+			item: {
+				condition,
+				accounts: accountsBySupplier.get(supplier.key) || []
+			}
+		};
+	});
+	return {
+		rows,
+		editor: {},
+		context: { projectedPaymentProfiles: rows.map((entry) => entry.row) }
+	};
+}
+function mirrorCatalog(state) {
+	const rows = getMirrorRows(state);
+	const expedientes = new Map((state.expedientes || []).map((exp) => [exp.id, exp]));
+	return { roleContexts: Object.fromEntries([
+		"Admin",
+		"JefeImportaciones",
+		"Costeo"
+	].map((role) => {
+		const profile = {
+			...state,
+			ui: {
+				...state.ui,
+				role
+			}
+		};
+		const linked = /* @__PURE__ */ new Set();
+		return [role, {
+			projectedMirrorRows: rows.map((row) => {
+				const visible = pick$2(row, [
+					"id",
+					"ruleId",
+					"availabilityStatus",
+					"available",
+					"status",
+					"active",
+					"stkConfirmed",
+					"expedienteId",
+					"externalExpedienteId",
+					"oiNumber",
+					"externalOi",
+					"externalSourceOnly",
+					"reservedAt",
+					"reservedBy",
+					"availabilityCheckedAt",
+					"availabilityCheckedBy",
+					"appliedAt"
+				]);
+				for (const id of [row.expedienteId, row.externalExpedienteId]) if (id && canReadExpediente(profile, expedientes.get(id))) linked.add(id);
+				if (expedientes.has(row.expedienteId) && !linked.has(row.expedienteId)) Object.assign(visible, {
+					expedienteId: null,
+					oiNumber: null,
+					reservedBy: null
+				});
+				if (expedientes.has(row.externalExpedienteId) && !linked.has(row.externalExpedienteId)) Object.assign(visible, {
+					externalExpedienteId: null,
+					externalOi: null
+				});
+				return visible;
+			}),
+			expedientes: [...linked].map((id) => ({ id }))
+		}];
+	})) };
 }
 function projectAdminScreens(state) {
 	const entries = /* @__PURE__ */ new Map();
@@ -122150,6 +123219,32 @@ function projectAdminScreens(state) {
 			"active"
 		])) } },
 		documents: { documentCatalog: catalog },
+		timeGoals: {
+			timeGoals: {
+				version: 1,
+				rows: [],
+				history: [],
+				...pick$2(state.timeGoals, [
+					"version",
+					"rows",
+					"history"
+				])
+			},
+			catalogs: catalogOptions(state, [
+				"origins",
+				"suppliers",
+				"ports",
+				"transportTypes"
+			])
+		},
+		warehouseViews: {
+			warehouseViews: warehouseViews(state),
+			expedientes: state.expedientes.filter((exp) => exp.warehouse && !expedienteDeleted(exp)).map((exp) => ({
+				id: exp.id,
+				warehouse: pick$2(exp.warehouse, ["destination"])
+			})),
+			catalogs: catalogOptions(state, ["transportTypes"])
+		},
 		documentRequirements: {
 			documentCatalog: catalog.map((item) => pick$2(item, [
 				"id",
@@ -122168,12 +123263,33 @@ function projectAdminScreens(state) {
 			catalogs: catalogOptions(state, ["companies", "transportTypes"])
 		}
 	};
+	entries.get("mirrorRules").permissions.push("Costeo");
 	return [menu, ...[...entries.values()].filter(({ item }) => adminItemUsesQuery(item)).map(({ item, permissions }) => {
 		let data;
 		if (item.catalog) data = genericCatalog(state, item.catalog);
 		else if (item.id === "suppliers") data = suppliers$1(state);
 		else if (item.id === "providerBuyers") data = buyerDirectory(state);
-		else if (item.id === "users") data = { rows: userCatalog(state).map((record, index) => rowEntry(record, index, {
+		else if (item.id === "reassignment") data = { context: {
+			ui: menu.data.ui,
+			catalogKeys: menu.data.rows.filter((row) => row.catalog && row.permissions.includes("Admin")).map((row) => row.catalog)
+		} };
+		else if (item.id === "paymentProfiles") data = paymentProfiles(state);
+		else if (item.id === "mirrorRules") data = mirrorCatalog(state);
+		else if (item.id === "alerts") {
+			const { config, evaluations } = initializeOperationalNotifications(state).operationalNotifications;
+			data = {
+				rows: (state.notifications || []).filter(isOperationalNotice).map((notice) => ({ row: operationalNoticeRow(notice) })).toReversed(),
+				context: { operationalNotifications: {
+					config,
+					evaluations: (evaluations || []).map((row) => pick$2(row, [
+						"expedienteId",
+						"asOf",
+						"status",
+						"elapsedDays"
+					]))
+				} }
+			};
+		} else if (item.id === "users") data = { rows: userCatalog(state).map((record, index) => rowEntry(record, index, {
 			fields: [...standard, "email"],
 			visible: [
 				...standard,
@@ -122332,6 +123448,115 @@ function projectImportGeneral(state, exp, listing, group, related, documents, pu
 	context.timeGoals = { rows: timeGoalCandidates(state, exp) };
 	context.documents = context.documents.filter((doc) => doc.id === exp.importaciones?.returned?.documentId || doc.id === context.expediente.costeo.followup.returns[0]?.evidenceId);
 	return context;
+}
+//#endregion
+//#region src/adapters/web/importTariffProjection.js
+var IMPORT_TARIFF_RESOURCE = "importaciones-aranceles";
+var TARIFF_CATALOG_RESOURCE = "catalogo-arancelario";
+function reviewDocuments(review) {
+	if (!review) return [];
+	return [
+		...tariffDocumentRefs(review.sources || {}),
+		...tariffDocumentRefs(review.confirmed?.sources || {}),
+		...review.versions || [],
+		...review.preferenceReviews || [],
+		review.boletin,
+		review.externalResult,
+		review.evaluatedResult,
+		review.computedResult
+	].map((item) => item?.documentId);
+}
+function tariffMember(exp, listing, detailed = false) {
+	const { review, agency, delivery, returned, services, awaitingComprasTranslation } = exp.importaciones || {};
+	const invoice = importInvoice(exp);
+	const relatedReview = review && {
+		status: review.status,
+		mode: review.mode,
+		confirmed: review.confirmed,
+		sources: review.sources,
+		boletin: review.boletin,
+		...Object.fromEntries([
+			"computedResult",
+			"externalResult",
+			"evaluatedResult"
+		].flatMap((key) => {
+			const source = review[key];
+			return source ? [[key, {
+				documentId: source.documentId,
+				version: source.version,
+				rows: source.rows?.slice(0, 1)
+			}]] : [];
+		}))
+	};
+	return {
+		...listing,
+		compras: {
+			...listing.compras,
+			selectedInvoiceId: invoice?.id,
+			deliveries: exp.compras?.deliveries?.length ? [exp.compras.deliveries.at(-1)] : []
+		},
+		importaciones: {
+			...listing.importaciones,
+			awaitingComprasTranslation,
+			returned,
+			delivery,
+			review: detailed ? review : relatedReview,
+			agency: {
+				...listing.importaciones?.agency,
+				notices: agency?.notices?.length ? [true] : [],
+				translation: agency?.translation && { mode: agency.translation.mode }
+			},
+			services: (services || []).filter((row) => row.noAdditionalPayment && !row.insurancePolicy && row.type !== "Seguro").map((row) => ({
+				id: row.id,
+				documentId: row.documentId,
+				type: row.type,
+				noAdditionalPayment: row.noAdditionalPayment,
+				otherIsc: row.otherIsc,
+				currency: row.currency,
+				number: row.number,
+				oiNumber: row.oiNumber,
+				declaration: row.declaration
+			}))
+		}
+	};
+}
+function projectImportTariffs(state, exp, general, group, related, documents, shipmentDocuments, tariffMemberFacts) {
+	const members = group?.operationalShipment ? related : [];
+	const primary = tariffMember(exp, general.expediente, members.length === 0);
+	primary.costeo = general.expediente.costeo;
+	const relatedMembers = members.map(({ exp, listing }) => tariffMember(exp, listing));
+	const scopedGroup = group?.operationalShipment && {
+		...general.costingGroups[0],
+		tariffReview: group.tariffReview
+	};
+	const documentIds = new Set(general.documents.map((doc) => doc.id));
+	for (const doc of shipmentDocuments) if (doc?.type === "Boletín") documentIds.add(doc.id);
+	for (const member of [primary, ...relatedMembers]) {
+		for (const id of reviewDocuments(member.importaciones.review)) documentIds.add(id);
+		for (const row of member.importaciones.services) documentIds.add(row.documentId);
+		documentIds.add(importInvoice(member)?.documentId);
+	}
+	for (const id of reviewDocuments(scopedGroup?.tariffReview)) documentIds.add(id);
+	const scopedDocuments = [...documentIds].filter((id) => documents.has(id)).map((id) => documents.get(id));
+	const facts = Object.fromEntries(members.map(({ exp: member }) => {
+		if (!tariffMemberFacts.has(member.id)) tariffMemberFacts.set(member.id, {
+			tariffPurchaseReview: purchaseStatusForTariffs(state, member),
+			awaitingTranslation: awaitingPurchaseTranslation(state, member)
+		});
+		return [member.id, tariffMemberFacts.get(member.id)];
+	}));
+	return {
+		expediente: primary,
+		related: relatedMembers,
+		costingGroups: scopedGroup ? [scopedGroup] : [],
+		documents: scopedDocuments,
+		catalogs: general.catalogs,
+		ui: general.ui,
+		facts: {
+			...general.facts,
+			tariffMembers: facts
+		}
+	};
 }
 //#endregion
 //#region src/adapters/web/importOperationsProjection.js
@@ -122613,6 +123838,161 @@ function projectServiceShipmentCandidates(state) {
 	});
 }
 //#endregion
+//#region src/adapters/web/articleConsultationProjection.js
+var articleSearchText = (value) => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+var linkedCases = (records) => new Set(records.flatMap((record) => record.expedienteIds || []));
+function projectArticleConsultation(state) {
+	const paidCases = linkedCases([...state.obligations, ...state.payments]);
+	const accountingCases = linkedCases(state.documents.filter((document) => accountingDocumentRelevant(document, state)));
+	const costing = {
+		...state,
+		ui: {
+			...state.ui,
+			role: "Costeo"
+		}
+	};
+	const imports = {
+		...state,
+		ui: {
+			role: "Importaciones",
+			actor: "",
+			designVersion: "v18"
+		}
+	};
+	const real = state.ui?.dataProfile === "REAL_LOCAL";
+	const actors = Object.fromEntries(Object.entries({
+		Compras: "buyers",
+		Importaciones: "importers"
+	}).map(([role, catalog]) => [role, {
+		defaultLabel: actorForRole(state, role),
+		defaultKey: articleSearchText(actorForRole(state, role)).trim(),
+		catalog,
+		options: real ? (state.catalogs?.[catalog] || []).filter((item) => item.active !== false).map(({ id, label }) => ({
+			id,
+			label,
+			key: articleSearchText(label).trim()
+		})) : []
+	}]));
+	const rows = [];
+	for (const exp of state.expedientes) {
+		const oi = exp.importaciones?.oiNumber || "";
+		const invoices = exp.compras?.invoices || [];
+		const lines = invoices.flatMap((invoice) => (invoice.lines || []).map((line, index) => ({
+			invoiceId: invoice.id,
+			invoice: invoice.number,
+			article: line.article,
+			description: line.description,
+			order: line.order,
+			orderLine: line.orderLine,
+			quantity: line.quantity,
+			index,
+			search: articleSearchText([line.article, line.description].join(" "))
+		})));
+		if (!oi && !lines.length) continue;
+		const deleted = expedienteDeleted(exp);
+		const access = {
+			buyers: [...new Set([exp.buyer, ...authorizedBuyers(exp.supplier, state, exp.company)].filter(Boolean))],
+			importActors: [exp.importer, exp.openedBy].filter(Boolean).map((value) => articleSearchText(value).trim()),
+			openedBy: exp.openedBy,
+			generalImport: canReadExpediente(imports, exp),
+			costing: canReadExpediente(costing, exp),
+			accounting: !deleted && Boolean(exp.accounting?.status && exp.accounting.status !== "pendiente" || accountingCases.has(exp.id)),
+			payments: !deleted && (paidCases.has(exp.id) || invoices.some((invoice) => invoice.documentId && invoice.lines?.length)),
+			deleted
+		};
+		rows.push({
+			id: exp.id,
+			stage: exp.stage,
+			oi,
+			lines,
+			access
+		});
+	}
+	return {
+		resource: ARTICLE_CONSULTATION,
+		key: "",
+		data: {
+			rows,
+			filters: {},
+			ui: {
+				dataProfile: state.ui?.dataProfile,
+				dataAsOf: state.ui?.dataAsOf,
+				scenarioDate: state.ui?.scenarioDate,
+				realBuyerActor: state.ui?.realBuyerActor,
+				realImporterActor: state.ui?.realImporterActor
+			},
+			actors,
+			real
+		}
+	};
+}
+//#endregion
+//#region src/adapters/web/openingDraftProjection.js
+function projectOpeningDraft(draft, attachmentReference) {
+	let complete = true;
+	function encode(value) {
+		if (value instanceof Blob) {
+			const stored = attachmentReference(value);
+			if (!stored || value.size <= 0) {
+				complete = false;
+				return null;
+			}
+			return {
+				...stored,
+				size: value.size
+			};
+		}
+		if (Array.isArray(value)) return value.map(encode);
+		if (value && Object.getPrototypeOf(value) === Object.prototype) return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, encode(item)]));
+		return value;
+	}
+	const { id, openingType, captureMethod, reference, at, actor } = draft;
+	const version = draft.versions?.length;
+	const payload = encode({
+		fields: draft.fields,
+		lines: draft.lines,
+		file: draft.file
+	});
+	return {
+		resource: "apertura-borrador",
+		key: id,
+		data: {
+			id,
+			actor,
+			available: complete && Number.isSafeInteger(version) && version > 0,
+			...complete && {
+				openingType,
+				captureMethod,
+				reference,
+				at,
+				version,
+				...payload
+			}
+		}
+	};
+}
+new Map(DATE_FIELDS.filter((field) => field.editable).map((field) => [field.key, field.label]));
+var dateRecords = (context) => [
+	context?.expediente,
+	...context?.related || [],
+	...context?.expedientes || []
+];
+var warehouseRows = (data) => data.rows.map((item) => item.row);
+var costRows = (data) => data.rows.map((item) => item.member);
+function markFollowupDatePage(page) {
+	if (page.resource === "expedientes") return page;
+	const { data, resource } = page;
+	const records = resource === "almacen-bandeja" ? warehouseRows(data) : resource === "costeo-bandeja" ? costRows(data) : [...dateRecords(data), ...dateRecords(data.workspace)].filter((record) => record?.followupDates);
+	const dateCaseIds = [...new Set(records.map((record) => record.id))];
+	return dateCaseIds.length ? {
+		...page,
+		data: {
+			...data,
+			dateCaseIds
+		}
+	} : page;
+}
+//#endregion
 //#region src/adapters/web/sharedQueryProjection.js
 var fields = (value, keys) => Object.fromEntries(keys.filter((key) => value?.[key] !== void 0).map((key) => [key, value[key]]));
 function openingDraftMetadata(draft) {
@@ -122649,7 +124029,7 @@ function openingDraftMetadata(draft) {
 		}
 	};
 }
-function expedienteListItem(exp) {
+function expedienteListItem(exp, state, grouped) {
 	const purchases = exp.compras;
 	const imports = exp.importaciones;
 	return {
@@ -122668,6 +124048,7 @@ function expedienteListItem(exp) {
 			"createdAt",
 			"updatedAt",
 			"modifiedAt",
+			"status",
 			"openingReference",
 			"demoListVisible",
 			"lifecycle",
@@ -122677,6 +124058,8 @@ function expedienteListItem(exp) {
 			"shipmentDocument"
 		]),
 		followupDates: getFollowupDates(exp),
+		shipmentEditable: !grouped.has(exp.id) && eligibleShipmentExpediente(state, exp),
+		oiEditable: canRegisterInitialOi(exp),
 		...exp.supplierMaster && { supplierMaster: fields(exp.supplierMaster, ["status"]) },
 		compras: {
 			...fields(purchases, [
@@ -122778,10 +124161,11 @@ function documentMetadata(document, attachmentReference) {
 		})
 	};
 }
-function nativeCase(exp, light) {
+function nativeCase(exp, light, includeCostFob) {
 	const imports = exp.importaciones || {};
 	return {
 		...light,
+		...includeCostFob && { purchaseFobUSD: purchaseFobForCosteo(exp) },
 		compras: {
 			...light.compras,
 			...fields(exp.compras, [
@@ -122846,6 +124230,15 @@ function nativeCase(exp, light) {
 		},
 		costeo: exp.costeo || {},
 		accounting: exp.accounting || {},
+		...exp.warehouse && { warehouse: {
+			...light.warehouse,
+			...fields(exp.warehouse, [
+				"state",
+				"worked",
+				"total"
+			]),
+			...exp.warehouse.source?.kind && { source: { kind: exp.warehouse.source.kind } }
+		} },
 		...fields(exp, [
 			"dataProfile",
 			"documents",
@@ -122855,13 +124248,18 @@ function nativeCase(exp, light) {
 }
 function caseContext(state, exp, listings, cases, documents, group, purchase) {
 	const ids = new Set(group?.expedienteIds || [exp.id]);
-	const related = [...ids].filter((id) => id !== exp.id && cases.has(id)).map((id) => nativeCase(cases.get(id), listings.get(id)));
+	const related = [...ids].filter((id) => id !== exp.id && cases.has(id)).map((id) => nativeCase(cases.get(id), listings.get(id), state.ui?.dataProfile === "REAL_LOCAL"));
 	const primary = nativeCase(exp, listings.get(exp.id));
+	const serviceIds = group ? new Set([primary, ...related].flatMap((item) => item.importaciones.services || []).map((service) => service.id)) : null;
 	return {
 		...purchase,
 		expediente: {
 			...primary,
 			...purchase.expediente,
+			...primary.warehouse && { warehouse: {
+				...primary.warehouse,
+				...purchase.expediente.warehouse
+			} },
 			importaciones: {
 				...primary.importaciones,
 				...purchase.expediente.importaciones,
@@ -122878,6 +124276,7 @@ function caseContext(state, exp, listings, cases, documents, group, purchase) {
 				...purchase.catalogs,
 				...fields(state.catalogs, ["costConcepts"])
 			},
+			...group && { obligations: [...new Map([...purchase.obligations, ...state.obligations.filter((item) => serviceIds.has(item.id))].map((item) => [item.id, item])).values()] },
 			mirrorRules: (state.mirrorRules || []).filter((rule) => ids.has(rule.expedienteId) || rule.groupId && rule.groupId === group?.id),
 			costeoDistributions: (state.costeoDistributions || []).filter((item) => item.rows?.some((row) => ids.has(row.expedienteId)) || item.expedienteIds?.some((id) => ids.has(id)) || group && group.id === item.groupId)
 		} : {}
@@ -122903,23 +124302,52 @@ var historyFields = [
 	"reference",
 	"documento",
 	"documentId",
+	"documentVersion",
 	"expedienteId",
 	"type",
 	"tipo",
 	"area"
 ];
-function buildSharedQueries(state, attachmentReference, { paymentManagement = false } = {}) {
+var getPayResources = new Set([
+	"resumen",
+	"compras-facturas",
+	"compras-cotejo",
+	"importaciones-agencia",
+	"importaciones-servicios",
+	"pagos-cuenta"
+]);
+function* sharedQueryPages(state, attachmentReference, { paymentManagement = false, openedExpedienteId } = {}) {
 	state = projectEarlyOpenings(state);
+	const affectedCases = openedExpedienteId ? state.expedientes.filter((exp) => exp.id === openedExpedienteId) : state.expedientes;
+	const affectedState = openedExpedienteId ? {
+		...state,
+		expedientes: affectedCases
+	} : state;
+	const belongsToProjection = (id) => !openedExpedienteId || id === openedExpedienteId;
 	const byDocument = /* @__PURE__ */ new Map(), byEvent = /* @__PURE__ */ new Map(), documentLookup = /* @__PURE__ */ new Map();
 	const openingDrafts = (state.ui?.openingDrafts || []).filter((draft) => !draft.completedExpedienteId);
+	const grouped = new Set((state.costingGroups || []).flatMap((group) => group.expedienteIds));
 	const nextEvent = [...state.processedActions || [], ...(state.history || []).map((event) => event.id)].reduce((maximum, id) => Math.max(maximum, Number(/^EV-(\d+)(?::|$)/.exec(id || "")?.[1]) || 0), 0) + 1;
 	const board = {
-		projectionVersion: paymentManagement ? 11 : 4,
+		projectionVersion: paymentManagement ? 12 : 4,
 		importReleaseProjection: 1,
 		importGeneralProjection: 1,
 		importOperationsProjection: 1,
 		serviceCaptureProjection: 1,
 		serviceSelectorProjection: 1,
+		...paymentManagement && {
+			paymentFollowupProjection: 1,
+			articleConsultationProjection: 1,
+			followupDatesProjection: 1,
+			openingDraftProjection: 1,
+			openingDraftWriteProjection: 1,
+			purchaseReviewProjection: 1,
+			accountingReviewProjection: 1,
+			importTariffProjection: 1,
+			adminOperationalProjection: 1,
+			adminAlertsProjection: 1,
+			openingDraftCount: (state.ui?.openingDrafts || []).length
+		},
 		ui: {
 			...fields(state.ui, [
 				"role",
@@ -122933,7 +124361,7 @@ function buildSharedQueries(state, attachmentReference, { paymentManagement = fa
 			]),
 			openingDrafts: openingDrafts.map(openingDraftMetadata)
 		},
-		expedientes: state.expedientes.map(expedienteListItem),
+		expedientes: state.expedientes.map((exp) => expedienteListItem(exp, state, grouped)),
 		catalogs: fields(state.catalogs, [
 			"buyers",
 			"importers",
@@ -122946,7 +124374,8 @@ function buildSharedQueries(state, attachmentReference, { paymentManagement = fa
 			"transportTypes",
 			"cargoTypes",
 			"shipmentSizes",
-			"currencies"
+			"currencies",
+			"incoterms"
 		]),
 		supplierMasters: (state.supplierMasters || []).map((master) => ({
 			...fields(master, [
@@ -122979,146 +124408,322 @@ function buildSharedQueries(state, attachmentReference, { paymentManagement = fa
 			"expedienteIds"
 		]))
 	};
-	for (const document of state.documents || []) {
+	const sourceDocuments = openedExpedienteId ? (state.documents || []).filter((doc) => doc.expedienteIds?.includes(openedExpedienteId)) : state.documents || [];
+	for (const document of sourceDocuments) {
 		const metadata = documentMetadata(document, attachmentReference);
 		documentLookup.set(document.id, metadata);
 		for (const id of document.expedienteIds || []) appendById(byDocument, id, metadata);
 	}
-	for (const event of state.history || []) if (event.expedienteId) appendById(byEvent, event.expedienteId, fields(event, historyFields));
+	for (const event of state.history || []) if (event.expedienteId && belongsToProjection(event.expedienteId)) appendById(byEvent, event.expedienteId, fields(event, historyFields));
 	const listings = new Map(board.expedientes.map((exp) => [exp.id, exp]));
 	const cases = new Map(state.expedientes.map((exp) => [exp.id, exp]));
-	const originalDocuments = new Map((state.documents || []).map((doc) => [doc.id, doc]));
+	const originalDocuments = new Map(sourceDocuments.map((doc) => [doc.id, doc]));
+	const documentCatalog = getDocumentCatalog(state).map((entry) => fields(entry, [
+		"id",
+		"types",
+		"label",
+		"active",
+		"order",
+		"showToAccounting"
+	]));
+	const documentRows = new Map(sourceDocuments.map((doc) => {
+		const metadata = documentLookup.get(doc.id);
+		const catalogTypeId = documentCatalogEntry(doc, {
+			documentCatalog,
+			expedientes: (doc.expedienteIds || []).map((id) => cases.get(id)).filter(Boolean)
+		})?.id ?? null;
+		const versions = metadata.versions.map((version, index) => ({
+			...version,
+			metadata: {
+				...version.metadata,
+				...fields(doc.versions[index].metadata, [
+					"reference",
+					"complementary",
+					"reason"
+				])
+			}
+		}));
+		return [doc.id, {
+			...metadata,
+			catalogTypeId,
+			versions
+		}];
+	}));
 	const importers = new Map(userCatalog(state).filter((row) => row.active !== false).map((row) => [String(row.label || "").trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(), row]));
-	return [
-		{
-			resource: "expedientes",
-			key: "",
-			data: board
-		},
-		{
+	yield {
+		resource: "expedientes",
+		key: "",
+		data: board
+	};
+	if (openedExpedienteId) {
+		yield* projectServiceShipmentCandidates(affectedState);
+		if (paymentManagement) {
+			yield projectTransportLinkDirectory(state);
+			yield* projectCosteoAuxiliaryReads(state);
+		}
+	} else {
+		if (paymentManagement) {
+			for (const draft of openingDrafts) if (/^BOR-[0-9]{1,16}$/.test(draft.id)) yield projectOpeningDraft(draft, attachmentReference);
+		}
+		yield {
 			resource: "importaciones-catalogos-edicion",
 			key: "",
 			data: projectImportGeneralCatalogs(state)
-		},
-		{
+		};
+		yield {
 			resource: "importaciones-captura-catalogos",
 			key: "",
 			data: projectServiceCaptureCatalogs(state)
-		},
-		...projectServiceInvoiceMatches(state),
-		...projectServiceShipmentCandidates(state),
-		...paymentManagement ? [
-			{
+		};
+		yield* projectServiceInvoiceMatches(state);
+		yield* projectServiceShipmentCandidates(state);
+		if (paymentManagement) {
+			yield {
 				resource: PAYMENT_MANAGEMENT_RESOURCE,
 				key: "",
 				data: projectPaymentManagement(state)
-			},
-			...projectPaymentScreens(state, listings, documentLookup),
-			...projectTransportScreens(state, documentLookup),
-			...projectFinancialQueues(state, documentLookup, listings),
-			...projectWarehouseScreens(state, listings, cases, byDocument),
-			...projectAdminScreens(state)
-		] : [],
-		...state.expedientes.flatMap((exp, index) => {
-			const expediente = board.expedientes[index];
-			const documents = byDocument.get(exp.id) || [];
-			const group = (state.costingGroups || []).find((item) => item.expedienteIds.includes(exp.id));
-			const purchase = projectPurchaseScreen(state, exp);
-			const releaseMembers = (group?.expedienteIds || []).filter((id) => id !== exp.id && listings.has(id)).map((id) => ({
-				exp: cases.get(id),
-				listing: listings.get(id)
-			}));
-			const general = projectImportGeneral(state, exp, expediente, group, releaseMembers, documents, purchase);
-			const shipmentDocuments = [...new Set([exp.id, ...releaseMembers.map(({ exp }) => exp.id)].flatMap((id) => (byDocument.get(id) || []).map((doc) => doc.id)))].map((id) => originalDocuments.get(id));
-			const { servicios, agencia } = projectImportOperations(state, exp, general, group, releaseMembers, documentLookup, shipmentDocuments, importers);
-			const context = {
-				ui: fields(board.ui, [
-					"dataProfile",
-					"scenarioDate",
-					"dataAsOf",
-					"realBuyerActor",
-					"realImporterActor"
-				]),
-				catalogs: {
-					...fields(board.catalogs, ["buyers", "importers"]),
-					...fields(state.catalogs, ["documentTypes"])
-				},
-				supplierMasters: board.supplierMasters.filter((master) => master.label === exp.supplier),
-				providerBuyers: state.providerBuyers?.filter((row) => row.proveedor === exp.supplier)
 			};
-			return [
-				{
-					resource: "resumen",
-					key: exp.id,
-					data: {
-						expediente,
-						workspace: caseContext(state, exp, listings, cases, byDocument, group, purchase)
-					}
-				},
-				{
-					resource: "liberacion",
-					key: exp.id,
-					data: {
-						expediente,
-						workspace: projectReleaseScreen(state, exp, expediente, group, releaseMembers, documents, purchase)
-					}
-				},
-				{
-					resource: "importaciones-general",
-					key: exp.id,
-					data: {
-						expediente,
-						workspace: general
-					}
-				},
-				{
-					resource: "importaciones-servicios",
-					key: exp.id,
-					data: {
-						expediente,
-						workspace: servicios
-					}
-				},
-				{
-					resource: "importaciones-agencia",
-					key: exp.id,
-					data: {
-						expediente,
-						workspace: agencia
-					}
-				},
-				{
-					resource: "documentos",
-					key: exp.id,
-					data: {
-						expediente,
-						documents,
-						...context
-					}
-				},
-				{
-					resource: "historial",
-					key: exp.id,
-					data: {
-						expediente,
-						documents,
-						...context,
-						events: [...(exp.history || []).map((event) => fields(event, historyFields)), ...byEvent.get(exp.id) || []]
-					}
+			yield* projectPaymentScreens(state, listings, documentLookup);
+			yield* projectTransportScreens(state, documentLookup);
+			yield* projectFinancialQueues(state, documentLookup, listings);
+			yield* projectWarehouseScreens(state, listings, cases, byDocument);
+			yield* projectAdminScreens(state);
+			yield projectArticleConsultation(state);
+			yield {
+				resource: TARIFF_CATALOG_RESOURCE,
+				key: "",
+				data: { tariffCatalog: state.tariffCatalog || null }
+			};
+		}
+	}
+	const tariffMemberFacts = /* @__PURE__ */ new Map();
+	for (const exp of affectedCases) {
+		const expediente = listings.get(exp.id);
+		const documents = byDocument.get(exp.id) || [];
+		const documentIds = new Set(documents.map((doc) => doc.id));
+		const group = (state.costingGroups || []).find((item) => item.expedienteIds.includes(exp.id));
+		const purchase = projectPurchaseScreen(state, exp);
+		const purchaseCapture = paymentManagement ? projectPurchaseInvoiceCapture(state, exp, expediente, purchase, documents) : null;
+		const releaseMembers = (group?.expedienteIds || []).filter((id) => id !== exp.id && listings.has(id)).map((id) => ({
+			exp: cases.get(id),
+			listing: listings.get(id)
+		}));
+		const general = projectImportGeneral(state, exp, expediente, group, releaseMembers, documents, purchase);
+		const shipmentDocuments = [...new Set([exp.id, ...releaseMembers.map(({ exp }) => exp.id)].flatMap((id) => (byDocument.get(id) || []).map((doc) => doc.id)))].map((id) => originalDocuments.get(id));
+		const { servicios, agencia } = projectImportOperations(state, exp, general, group, releaseMembers, documentLookup, shipmentDocuments, importers);
+		const recordContext = {
+			...group && {
+				costingGroups: [fields(group, [
+					"id",
+					"expedienteIds",
+					"shipmentDocument",
+					"operationalShipment"
+				])],
+				related: releaseMembers.map(({ listing }) => listing)
+			},
+			ui: fields(board.ui, [
+				"dataProfile",
+				"scenarioDate",
+				"dataAsOf",
+				"realBuyerActor",
+				"realImporterActor"
+			]),
+			catalogs: {
+				...fields(board.catalogs, ["buyers", "importers"]),
+				...fields(state.catalogs, ["documentTypes"])
+			},
+			supplierMasters: board.supplierMasters.filter((master) => master.label === exp.supplier),
+			providerBuyers: state.providerBuyers?.filter((row) => row.proveedor === exp.supplier)
+		};
+		yield* [
+			{
+				resource: "resumen",
+				key: exp.id,
+				data: {
+					expediente,
+					workspace: caseContext(state, exp, listings, cases, byDocument, group, purchase)
 				}
-			];
-		})
-	];
+			},
+			...purchaseCapture ? [{
+				resource: "compras-facturas",
+				key: exp.id,
+				data: {
+					expediente,
+					workspace: purchaseCapture
+				}
+			}, {
+				resource: "compras-cotejo",
+				key: exp.id,
+				data: {
+					expediente,
+					purchaseReviewBuyers: [...new Set([exp.buyer, ...authorizedBuyers(exp.supplier, state, exp.company)].filter(Boolean))],
+					workspace: projectPurchaseReview(state, exp, purchaseCapture, listings, documentLookup, documents)
+				}
+			}] : [],
+			{
+				resource: "liberacion",
+				key: exp.id,
+				data: {
+					expediente,
+					workspace: projectReleaseScreen(state, exp, expediente, group, releaseMembers, documents, purchase)
+				}
+			},
+			{
+				resource: "importaciones-general",
+				key: exp.id,
+				data: {
+					expediente,
+					workspace: general
+				}
+			},
+			{
+				resource: "importaciones-servicios",
+				key: exp.id,
+				data: {
+					expediente,
+					workspace: servicios
+				}
+			},
+			{
+				resource: "importaciones-agencia",
+				key: exp.id,
+				data: {
+					expediente,
+					workspace: agencia
+				}
+			},
+			...paymentManagement ? [{
+				resource: IMPORT_TARIFF_RESOURCE,
+				key: exp.id,
+				data: {
+					expediente,
+					workspace: projectImportTariffs(state, exp, general, group, releaseMembers, documentLookup, shipmentDocuments, tariffMemberFacts)
+				}
+			}] : [],
+			{
+				resource: "documentos",
+				key: exp.id,
+				data: {
+					expediente,
+					documentCatalog,
+					...recordContext,
+					documents: documents.map((doc) => documentRows.get(doc.id)),
+					documentServiceRows: (exp.importaciones?.services || []).filter((service) => documentIds.has(service.documentId)).map((service) => fields(service, [
+						"documentId",
+						"currency",
+						"total",
+						"paymentId"
+					]))
+				}
+			},
+			{
+				resource: "historial",
+				key: exp.id,
+				data: {
+					expediente,
+					documents,
+					...recordContext,
+					...paymentManagement && { caseEventCount: (exp.history || []).length },
+					events: [...(exp.history || []).map((event) => fields(event, historyFields)), ...byEvent.get(exp.id) || []]
+				}
+			}
+		];
+	}
+}
+function* projectedQueries(state, attachmentReference, options) {
+	for (let page of sharedQueryPages(state, attachmentReference, options)) {
+		if (options?.paymentManagement) {
+			page = markFollowupDatePage(page);
+			if (getPayResources.has(page.resource)) {
+				const payments = page.data.workspace?.payments || page.data.payments || [];
+				page = {
+					...page,
+					data: {
+						...page.data,
+						paymentIds: payments.map((payment) => payment.id)
+					}
+				};
+			}
+		}
+		yield page;
+	}
+}
+function buildSharedQueries(state, attachmentReference, options) {
+	return Array.from(projectedQueries(state, attachmentReference, options));
+}
+async function collectQueries(state, attachmentReference, options, pause) {
+	if (!pause) return buildSharedQueries(state, attachmentReference, options);
+	const pages = [];
+	for (const page of projectedQueries(state, attachmentReference, options)) {
+		pages.push(page);
+		const frame = pause();
+		if (frame) await frame;
+	}
+	return pages;
 }
 var pageKey = ({ resource, key }) => JSON.stringify([resource, key]);
+var openingChanges = new Set([
+	"expedientes",
+	"documents",
+	"history",
+	"ui",
+	"processedActions",
+	"expedienteIdentityConfig",
+	"operationalRecordSequences"
+]);
+var unchangedPrefix = (previous = [], next = []) => previous.length <= next.length && previous.every((item, index) => next[index] === item);
+var sameRecords = (previous, next) => previous === next || Array.isArray(previous) && Array.isArray(next) && previous.length === next.length && unchangedPrefix(previous, next);
+async function projectProformaOpeningChanges(before, after, action, attachmentReference, options) {
+	if (!options?.paymentManagement || action.type !== "COMPRA_CREATE_EXPEDIENTE" || action.payload?.openingType !== "op") return null;
+	const newCase = after.expedientes.at(-1);
+	if (!newCase?.compras?.proformaDocumentOnly || newCase.stage !== "Compras" || newCase.warehouse || newCase !== after.expedientes[before.expedientes.length] || after.ui.selectedExpedienteId !== newCase.id || newCase.importaciones?.shipment?.reference || newCase.importaciones?.shipment?.bl || newCase.importaciones?.shipment?.awb || !unchangedPrefix(before.expedientes, after.expedientes) || !unchangedPrefix(before.documents, after.documents) || !unchangedPrefix(before.history, after.history)) return null;
+	if (newCase.compras.invoices?.length || after.documents.slice(before.documents?.length || 0).some((doc) => doc.expedienteIds?.length !== 1 || doc.expedienteIds[0] !== newCase.id)) return null;
+	for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) if (!openingChanges.has(key) && !sameRecords(before[key], after[key])) return null;
+	const oldDrafts = before.ui?.openingDrafts || [], newDrafts = after.ui?.openingDrafts || [];
+	if (oldDrafts.length !== newDrafts.length || oldDrafts.some((draft, index) => {
+		const next = newDrafts[index];
+		return draft !== next && (draft.id !== action.payload.draftId || draft.completedExpedienteId || next?.id !== draft.id || next.completedExpedienteId !== newCase.id);
+	})) return null;
+	const updated = await collectQueries(after, attachmentReference, {
+		...options,
+		openedExpedienteId: newCase.id
+	}, options.pause);
+	if (oldDrafts.some((draft) => draft.id === action.payload.draftId && /^BOR-[0-9]{1,16}$/.test(draft.id))) updated.push({
+		resource: "apertura-borrador",
+		key: action.payload.draftId,
+		data: null
+	});
+	return updated;
+}
+var encoder = new TextEncoder();
+async function pageSignature(page, json) {
+	const { resource, key } = page;
+	return {
+		resource,
+		key,
+		digest: resource === "expedientes" ? "" : new Uint32Array(await crypto.subtle.digest("SHA-256", encoder.encode(json))).join("-")
+	};
+}
+async function refreshSharedQueryDigests(previous, updates) {
+	if (!previous) return void 0;
+	const digests = new Map(previous);
+	for (const page of updates) {
+		const id = pageKey(page);
+		if (page.data === null) digests.delete(id);
+		else digests.set(id, await pageSignature(page, page.resource === "expedientes" ? "" : JSON.stringify(page.data)));
+	}
+	return digests;
+}
 async function sharedQueryChanges(before, after, attachmentReference, options, confirmedDigests) {
-	const pages = buildSharedQueries(after, attachmentReference, options);
-	const previous = confirmedDigests || new Map(buildSharedQueries(before, attachmentReference, options).map((page) => [pageKey(page), page]));
+	const pause = options?.pause;
+	const pages = await collectQueries(after, attachmentReference, options, pause);
+	const previous = confirmedDigests || new Map((await collectQueries(before, attachmentReference, options, pause)).map((page) => [pageKey(page), page]));
 	const digests = /* @__PURE__ */ new Map();
 	const updates = [];
-	const encoder = new TextEncoder();
-	const digestBatchSize = 32;
+	const digestBatchSize = pause ? 8 : 32;
 	for (let offset = 0; offset < pages.length; offset += digestBatchSize) {
+		const frame = pause?.();
+		if (frame) await frame;
 		const batch = await Promise.all(pages.slice(offset, offset + digestBatchSize).map(async (page) => {
 			const id = pageKey(page), { resource, key, data } = page;
 			const prior = previous.get(id);
@@ -123133,17 +124738,12 @@ async function sharedQueryChanges(before, after, attachmentReference, options, c
 				changed: true
 			};
 			const json = JSON.stringify(data);
-			const digest = new Uint32Array(await crypto.subtle.digest("SHA-256", encoder.encode(json))).join("-");
-			const changed = confirmedDigests ? digest !== prior?.digest : json !== JSON.stringify(prior?.data);
+			const signature = await pageSignature(page, json);
 			return {
 				page,
 				id,
-				signature: {
-					resource,
-					key,
-					digest
-				},
-				changed
+				signature,
+				changed: confirmedDigests ? signature.digest !== prior?.digest : json !== JSON.stringify(prior?.data)
 			};
 		}));
 		for (const { page, id, signature, changed } of batch) {
@@ -123170,9 +124770,11 @@ function base64(bytes) {
 	for (let offset = 0; offset < bytes.length; offset += 16384) text += String.fromCharCode(...bytes.subarray(offset, offset + 16384));
 	return btoa(text);
 }
-async function packCaseQueries(pages) {
+async function packCaseQueries(pages, pause) {
 	const packed = [];
 	for (const page of pages) {
+		const frame = pause?.();
+		if (frame) await frame;
 		const { workspace, ...data } = page.data || {};
 		if (!workspace) {
 			packed.push(page);
@@ -123180,7 +124782,13 @@ async function packCaseQueries(pages) {
 		}
 		const json = JSON.stringify(workspace);
 		if (json.length < 16384) {
-			packed.push(page);
+			packed.push(["compras-cotejo", "importaciones-aranceles"].includes(page.resource) ? {
+				...page,
+				data: {
+					...data,
+					workspaceJson: json
+				}
+			} : page);
 			continue;
 		}
 		const stream = new Blob([json]).stream().pipeThrough(new CompressionStream("gzip"));
@@ -123194,6 +124802,10 @@ async function packCaseQueries(pages) {
 	}
 	return packed;
 }
+//#endregion
+//#region src/adapters/web/sharedCaseSession.js
+var openingDraftReferences = /* @__PURE__ */ new WeakMap();
+var openingDraftReference = (file, draftId) => openingDraftReferences.get(file)?.get(draftId);
 //#endregion
 //#region src/adapters/web/webDemo.js
 var storageKey = "atlas-demo.workspace.v1";
@@ -123518,26 +125130,44 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 			syncing = false;
 		}
 	}
-	async function write(action, ui, before, after, key, files, rememberFile, references, onProgress, expectedRevision) {
+	async function write(action, ui, before, after, key, files, rememberFile, references, onProgress, expectedRevision, draftSource) {
 		const entry = await prepareEntry(action, ui, rememberFile, after, before);
-		for (const [completed, { file, path }] of files.entries()) {
+		const referenced = /* @__PURE__ */ new Set();
+		attachmentPaths(entry.action, referenced);
+		if (draftSource && Array.from(referenced).some((path) => !path.startsWith(key + "/"))) entry.openingDraftSourceVersion = draftSource.version;
+		const uploads = files.filter((item) => !item.uploaded && referenced.has(item.path));
+		for (const [completed, item] of uploads.entries()) {
 			onProgress?.({
 				label: "Guardando archivos…",
 				completed,
-				total: files.length
+				total: uploads.length
 			});
 			const query = new URLSearchParams({
-				path,
+				path: item.path,
 				revision: expectedRevision
 			});
-			const body = await materializeFile(file);
+			const body = await materializeFile(item.file);
 			await retryTransient(() => request("upload?" + query, {
 				method: "POST",
 				headers: { "Content-Type": "application/octet-stream" },
-				body
+				body,
+				signal: AbortSignal.timeout(12e4)
 			}));
+			item.uploaded = true;
 		}
-		onProgress?.({ label: "Esperando confirmación del guardado…" });
+		let pause;
+		if (shared && publishScreenQueries && typeof window !== "undefined") {
+			onProgress?.({ label: "Preparando la confirmación del guardado…" });
+			const nextTask = () => globalThis.scheduler?.yield?.() ?? new Promise((resolve) => setTimeout(resolve, 0));
+			await nextTask();
+			let lastPause = performance.now();
+			pause = () => {
+				if (performance.now() - lastPause < 12) return;
+				return nextTask().then(() => {
+					lastPause = performance.now();
+				});
+			};
+		}
 		const commit = {
 			revision: expectedRevision,
 			key,
@@ -123546,47 +125176,67 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 		};
 		async function send(path, value) {
 			const body = JSON.stringify(value);
+			onProgress?.({ label: "Esperando confirmación del guardado…" });
 			return retryTransient(async () => (await request(path, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
-				body
+				body,
+				signal: AbortSignal.timeout(45e3)
 			})).json());
 		}
 		let confirmed;
 		if (shared && publishScreenQueries) {
-			const projection = await sharedQueryChanges(before, after, (file) => references.get(file) || fileReferences.get(file), { paymentManagement: true }, confirmedQueries?.revision === expectedRevision ? confirmedQueries.digests : void 0);
+			const confirmedDigests = confirmedQueries?.revision === expectedRevision ? confirmedQueries.digests : void 0;
+			const referenceFor = (file) => references.get(file) || fileReferences.get(file);
+			const projectionOptions = {
+				paymentManagement: true,
+				pause
+			};
+			const openingUpdates = await projectProformaOpeningChanges(before, after, action, referenceFor, projectionOptions);
+			const openingDigests = openingUpdates ? await refreshSharedQueryDigests(confirmedDigests, openingUpdates) : void 0;
+			let projection = openingUpdates ? null : await sharedQueryChanges(before, after, referenceFor, projectionOptions, confirmedDigests);
 			try {
 				confirmed = await send("commit-screen-queries", {
 					...commit,
-					pages: await packCaseQueries(projection.updates),
+					pages: await packCaseQueries(openingUpdates || projection.updates, pause),
 					replace: false
 				});
 			} catch (error) {
 				if (error.status !== 412) throw error;
+				onProgress?.({ label: "Preparando la confirmación del guardado…" });
+				projection ||= await sharedQueryChanges(before, after, referenceFor, projectionOptions, confirmedDigests);
 				confirmed = await send("commit-screen-queries", {
 					...commit,
-					pages: await packCaseQueries(projection.pages),
+					pages: await packCaseQueries(projection.pages, pause),
 					replace: true
 				});
 			}
 			if (confirmed?.queryRevision !== confirmed?.revision || confirmed?.revision !== expectedRevision + 1) throw Error("Supabase no devolvió la revisión consultable del guardado.");
 			confirmedQueries = {
 				revision: confirmed.revision,
-				digests: projection.digests
+				digests: projection?.digests ?? openingDigests
 			};
 		} else confirmed = await send("commit", commit);
-		for (const { file } of files) fileReferences.set(file, references.get(file));
+		for (const { file, path } of files) if (referenced.has(path)) fileReferences.set(file, references.get(file));
 		return confirmed.revision;
 	}
 	function enqueue(action, ui, { before, after, onProgress, waitForSave = false, operationId, saveToken, actionKey }, rebase) {
 		assertWritable();
 		const key = actionKey || crypto.randomUUID();
 		const confirmed = Boolean(rebase || waitForSave || saveToken);
+		const draftCapture = ui.openingDraftCapture;
+		const draftSource = shared && publishScreenQueries && action.type === "COMPRA_CREATE_EXPEDIENTE" && draftCapture?.id && draftCapture.id === action.payload?.draftId && Number.isSafeInteger(draftCapture.version) ? draftCapture : void 0;
 		const files = [], references = /* @__PURE__ */ new WeakMap();
 		const rememberFile = (file) => {
 			const staged = actionKey && fileReferences.get(file);
 			if (staged?.[fileMarker]?.startsWith(key + "/")) return staged;
 			if (references.has(file)) return references.get(file);
+			const retained = draftSource && openingDraftReference(file, draftSource.id);
+			if (retained) {
+				references.set(file, retained);
+				fileReferences.set(file, retained);
+				return retained;
+			}
 			const path = key + "/" + files.length;
 			const reference = {
 				[fileMarker]: path,
@@ -123617,7 +125267,7 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 			expectedRevision ??= revision;
 			expectedCount ??= actionCount;
 			for (let attempt = 0;; attempt++) try {
-				const savedRevision = await write(save.action, ui, save.before, save.after, key, files, rememberFile, references, onProgress, expectedRevision);
+				const savedRevision = await write(save.action, ui, save.before, save.after, key, files, rememberFile, references, onProgress, expectedRevision, draftSource);
 				return {
 					state: save.after,
 					revision: savedRevision,
@@ -123867,7 +125517,6 @@ var articleMasterCommands = new Set([
 	"COMPRA_DELIVER",
 	"COMPRA_DELIVER_EXPEDIENTE",
 	"COMPRA_SEND_EXPEDIENTE_TRANSLATION",
-	"COMPRA_RESOLVE_RETURN",
 	"COMPRA_RESOLVE_IMPORT_RETURN",
 	"IMPORT_REACCEPT_COMPRAS",
 	"IMPORT_SAVE_AGENCY_TRANSLATION",
@@ -123880,20 +125529,33 @@ var articleMasterCommands = new Set([
 	"IMPORT18_ADJUST_CHECK",
 	"IMPORT18_REVIEW_PREFERENCE"
 ]);
-function canRunWithoutPublishedMaster(type, payload) {
+function canRunWithoutPublishedMaster(type, payload, state) {
 	if (!articleMasterCommands.has(type)) return true;
 	if (type === "IMPORT_SAVE_AGENCY_TRANSLATION" || type === "IMPORT_SAVE_SHIPMENT_TRANSLATIONS") return payload?.mode === "manual";
+	if (state && (type === "COMPRA_RESOLVE_IMPORT_RETURN" || type === "IMPORT_REACCEPT_COMPRAS")) {
+		const id = resolveExpedienteId(state, payload?.expedienteId);
+		const exp = state.expedientes.find((item) => item.id === id);
+		return Boolean(exp && !exp.compras?.invoices?.length);
+	}
+	if (state && [
+		"COMPRA_COMPARE_EXPEDIENTE",
+		"COMPRA_GENERATE_EXPEDIENTE_TRANSLATION",
+		"COMPRA_DELIVER_EXPEDIENTE"
+	].includes(type)) {
+		const id = resolveExpedienteId(state, payload?.expedienteId);
+		return state.expedientes.find((item) => item.id === id)?.compras?.jde?.versions?.at(-1)?.kind === "supabase-shared";
+	}
 	return type === "COMPRA_SEND_EXPEDIENTE_TRANSLATION" && Array.isArray(payload?.sharedMatches) && payload.sharedMatches.length > 0;
 }
 //#endregion
 //#region src/state/publishedJournal.js
 function canReplayWithArticleFields(state, { type, payload }) {
-	if (canRunWithoutPublishedMaster(type, payload)) return true;
+	if (canRunWithoutPublishedMaster(type, payload, state)) return true;
 	if (!["IMPORT_SAVE_AGENCY_TRANSLATION", "IMPORT18_SET_TARIFF_OPTIONS"].includes(type)) return false;
 	const source = state.expedientes.find((item) => item.id === resolveExpedienteId(state, payload?.expedienteId))?.compras?.jde?.versions?.at(-1);
 	return !source || source.kind === "supabase-shared";
 }
-async function restorePublishedJournal(initial, entries, { loadArticleFields, loadFullMaster, onProgress }) {
+async function applyPublishedJournalEntries(initial, entries, { loadArticleFields, loadFullMaster, onProgress }) {
 	async function progress(completed) {
 		onProgress?.({
 			completed,
@@ -123902,28 +125564,28 @@ async function restorePublishedJournal(initial, entries, { loadArticleFields, lo
 		if (globalThis.scheduler?.yield) await globalThis.scheduler.yield();
 		else await new Promise((resolve) => setTimeout(resolve, 0));
 	}
-	async function restore(base) {
-		if (!onProgress) return replayEntries(base, entries);
+	async function apply(base) {
+		if (!onProgress) return applyJournalEntries(base, entries);
 		await progress(0);
 		for (const [index, entry] of entries.entries()) {
 			base = applyJournalEntries(base, [entry]);
 			await progress(index + 1);
 		}
-		return restoreJournalUI(initial, base);
+		return base;
 	}
-	if (!initial.publishedSample?.deferredArticleMaster || initial.articleMaster || !entries.length) return restore(initial);
-	const restoreFull = async () => restore({
+	if (!initial.publishedSample?.deferredArticleMaster || initial.articleMaster || !entries.length) return apply(initial);
+	const applyWithFullMaster = async () => apply({
 		...initial,
-		articleMaster: await loadFullMaster()
+		articleMaster: await loadFullMaster?.()
 	});
 	let base = initial, articleFields;
 	try {
 		if (onProgress) await progress(0);
 		for (const [index, entry] of entries.entries()) {
-			if (!canReplayWithArticleFields(base, entry.action)) return restoreFull();
+			if (!canReplayWithArticleFields(base, entry.action)) return applyWithFullMaster();
 			if (!articleFields && entry.action.type === "IMPORT_SAVE_AGENCY_TRANSLATION" && entry.action.payload?.mode === "oi") {
-				articleFields = await loadArticleFields();
-				if (!articleFields) return restoreFull();
+				articleFields = await loadArticleFields?.();
+				if (!articleFields) return applyWithFullMaster();
 				base = {
 					...base,
 					articleMaster: articleFields
@@ -123933,10 +125595,13 @@ async function restorePublishedJournal(initial, entries, { loadArticleFields, lo
 			if (onProgress) await progress(index + 1);
 		}
 	} catch {
-		return restoreFull();
+		return applyWithFullMaster();
 	}
 	if (articleFields) delete base.articleMaster;
-	return restoreJournalUI(initial, base);
+	return base;
+}
+async function restorePublishedJournal(initial, entries, options) {
+	return restoreJournalUI(initial, await applyPublishedJournalEntries(initial, entries, options));
 }
 //#endregion
 //#region src/state/startupCheckpoint.js
@@ -125574,6 +127239,12 @@ function useSharedPageQuery(endpoint, resource, params, { seed = null, enabled =
 		filters: pageData?.data?.filters || result?.page?.data?.filters || seed?.data?.filters,
 		error: current?.error || (pageData?.status === "missing" ? "El registro ya no está disponible para este perfil." : null),
 		pending: pageData?.status === "pending",
+		accept(page) {
+			setResult((current) => current?.key === key && current.page?.revision > page.revision ? current : {
+				key,
+				page
+			});
+		},
 		retry: () => retry((value) => value + 1)
 	};
 }
@@ -125664,6 +127335,7 @@ OPENING_FIELDS.filter(([key]) => headerKeys.has(key));
 //#endregion
 //#region src/state/controller.js
 var openingConflict = (message) => Object.assign(Error(message), { status: 409 });
+var openingDraftChanged = () => openingConflict("Otra pestaña modificó este borrador. Tu captura sigue en pantalla. Puedes descargar el detalle antes de revisar la versión guardada.");
 var journalMetadata = new Set([
 	"ui",
 	"history",
@@ -125700,7 +127372,7 @@ function concurrentEdit(before, intended, current) {
 function checkOpeningConflict(before, latest, { type, payload }) {
 	if (payload.draftId) {
 		const draft = (value) => value.ui?.openingDrafts?.find((item) => item.id === payload.draftId);
-		if (draft(before) !== draft(latest)) throw openingConflict("Otra pestaña modificó este borrador. Tu captura sigue en pantalla. Puedes descargar el detalle antes de revisar la versión guardada.");
+		if (draft(before) !== draft(latest)) throw openingDraftChanged();
 	}
 	if (type !== "COMPRA_CREATE_EXPEDIENTE" || payload.openingType !== "factura") return;
 	const numbers = new Set([payload.reference, ...(payload.invoices || []).map((item) => item.number)].map((value) => String(value || "").trim().toUpperCase()));
@@ -126157,7 +127829,7 @@ function createOperationalService({ openJournal, restore, loadFullMaster, loadAr
 			const original = versions.get(input.revision);
 			if (!original) throw fail(409, "Hay una versión más reciente. Tu captura sigue abierta para revisar los datos antes de guardar.");
 			const payload = decodeStoredValue(useStagedFiles(input.payload, input.key, store.journal));
-			const withMaster = async (state) => state.articleMaster || canRunWithoutPublishedMaster(input.type, payload) ? state : {
+			const withMaster = async (state) => state.articleMaster || canRunWithoutPublishedMaster(input.type, payload, state) ? state : {
 				...state,
 				articleMaster: await getMaster()
 			};
@@ -126312,7 +127984,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 }
 async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false } = {}) {
 	const prior = state.checkpoint;
-	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "1af43f2f5bdb3e973cd548c911735d87ac56e4265a8c39b4f46c34fc55435b8a" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
+	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "3a20eb2474dab536e5fa888f2e9b02b1b74a66eac136a383f393153b8a3a3456" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
 		designVersion: "v18",
 		deferArticleMaster: true,

@@ -1,1 +1,1 @@
-{"contract":"1af43f2f5bdb3e973cd548c911735d87ac56e4265a8c39b4f46c34fc55435b8a","entry":"processor.mjs","screenQueriesVersion":11}
+{"contract":"3a20eb2474dab536e5fa888f2e9b02b1b74a66eac136a383f393153b8a3a3456","entry":"processor.mjs","screenQueriesVersion":12,"screenQueryMarkers":["articleConsultationProjection","paymentFollowupProjection","followupDatesProjection","openingDraftProjection","openingDraftWriteProjection","purchaseReviewProjection","accountingReviewProjection","importTariffProjection","adminOperationalProjection","adminAlertsProjection"]}
