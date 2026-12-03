@@ -2571,7 +2571,7 @@ function configuredProjectionConcepts(config) {
 	}));
 }
 //#endregion
-//#region ../../../../../../Documents/ChatGPT/CP - GESTION DE COMPRAS/work/atlas-guardado-sin-bloqueo/04_DEMO/02_app/node_modules/pdf-lib/dist/pdf-lib.esm.js
+//#region ../../../atlas-guardado-sin-bloqueo/04_DEMO/02_app/node_modules/pdf-lib/dist/pdf-lib.esm.js
 /*! *****************************************************************************
 Copyright (c) Microsoft Corporation. All rights reserved.
 Licensed under the Apache License, Version 2.0 (the "License"); you may not use
@@ -40300,7 +40300,7 @@ function indexFor(catalog) {
 	caches.set(table, index);
 	return index;
 }
-var identity$1 = (item) => ({
+var identity$2 = (item) => ({
 	jdeArticle: clean$18(item.jdeArticle),
 	shortArticle: clean$18(item.shortArticle)
 });
@@ -40374,7 +40374,7 @@ function resolveArticleReference(reference, context = {}, orderRows = null) {
 		const id = nodeKey(node);
 		if (visited.has(id)) {
 			if (path.length && terminals.has(id) && !terminals.get(id).path.length) terminals.set(id, {
-				...identity$1(node),
+				...identity$2(node),
 				path,
 				via: routeLabel$1(path)
 			});
@@ -40382,7 +40382,7 @@ function resolveArticleReference(reference, context = {}, orderRows = null) {
 		}
 		visited.add(id);
 		const value = {
-			...identity$1(node),
+			...identity$2(node),
 			path,
 			via: routeLabel$1(path)
 		};
@@ -40506,7 +40506,7 @@ function resolveArticleReference(reference, context = {}, orderRows = null) {
 			const id = nodeKey(item);
 			if ((historical.get(id)?.expiryDay || "") >= expiryDay) continue;
 			historical.set(id, {
-				...identity$1(item),
+				...identity$2(item),
 				via: "Directa · VN",
 				path: [step(entry, code, item.jdeArticle)],
 				expiryDay
@@ -42578,15 +42578,15 @@ var supplierTypeLabels = {
 	merchandise: "Mercancía",
 	service: "Servicios"
 };
-var identity = (label) => String(label ?? "").trim().normalize("NFC").toLocaleLowerCase("es");
+var identity$1 = (label) => String(label ?? "").trim().normalize("NFC").toLocaleLowerCase("es");
 function supplierDirectory(state) {
 	const base = openingCatalogRows(state, "suppliers");
-	const baseByName = new Map(base.map((row) => [identity(row.label), row]));
+	const baseByName = new Map(base.map((row) => [identity$1(row.label), row]));
 	const masters = state.supplierMasters || [];
-	const masterNames = new Set(masters.map((row) => identity(row.label)));
+	const masterNames = new Set(masters.map((row) => identity$1(row.label)));
 	return [
 		...masters.map((record) => {
-			const baseRecord = baseByName.get(identity(record.label));
+			const baseRecord = baseByName.get(identity$1(record.label));
 			return {
 				record,
 				baseRecord,
@@ -42595,7 +42595,7 @@ function supplierDirectory(state) {
 				enabled: record.active !== false && baseRecord?.active !== false
 			};
 		}),
-		...base.filter((record) => !masterNames.has(identity(record.label))).map((record) => ({
+		...base.filter((record) => !masterNames.has(identity$1(record.label))).map((record) => ({
 			record,
 			type: "merchandise",
 			catalog: "suppliers",
@@ -42613,7 +42613,7 @@ function supplierDirectoryOptions(state, type) {
 	const options = /* @__PURE__ */ new Map();
 	for (const row of supplierDirectory(state)) {
 		if (!row.enabled || !row.record.label || type && row.type !== type) continue;
-		const key = identity(row.record.label);
+		const key = identity$1(row.record.label);
 		if (!options.has(key)) options.set(key, {
 			value: row.record.label,
 			types: /* @__PURE__ */ new Set()
@@ -120389,6 +120389,162 @@ function reduceCosteoFollowup(source, action) {
 	delete state[REPLAY_PREVIOUS_COST_SOURCES];
 	return legacySources ? state : costeoStateFromSources(state, affectedSources);
 }
+var sourceKey$1 = "SRC-191";
+var sourceHash = "be6a36cdfe82a991649d61f6b4a8f04f7b97a61c23a21905521d1a27f99d6d5c";
+var identity = (value) => String(value ?? "").trim().normalize("NFD").replace(/\p{Mark}/gu, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+var displayTerm = (term) => term === "Crédito / Estado de cuenta" ? "Pago contra estado de cuenta" : term || "Contado";
+var permittedTerms = new Set([
+	"",
+	"Crédito",
+	"Contado",
+	"Crédito / Estado de cuenta",
+	"Anticipo cuenta revolvente",
+	"Anticipo 100% contra proforma",
+	"Anticipo parcial (50-50) contra proforma",
+	"Anticipo parcial (30-70) contra proforma",
+	"Anticipo parcial (20-80) contra proforma",
+	"Anticipo 30%, contra factura 70%",
+	"Anticipo 20%, contra factura 80%"
+]);
+function validateRows(payload) {
+	const rows = payload?.suppliers;
+	if (payload?.sourceHash !== sourceHash || !Array.isArray(rows) || rows.length !== 207 || new Set(rows.map((item) => item.row)).size !== rows.length) throw Error("El listado de proveedores no coincide con la fuente aprobada.");
+	const codes = rows.map((item) => item.code).filter(Boolean);
+	if (codes.length !== 205 || new Set(codes).size !== codes.length || rows.some((item) => !Number.isInteger(item.row) || item.row < 2 || typeof item.name !== "string" || !identity(item.name) || item.name.length > 160 || typeof item.code !== "string" || !/^\d{0,18}$/.test(item.code) || ![
+		"INT",
+		"INTE",
+		"NAC"
+	].includes(item.type) || !permittedTerms.has(item.term) || item.creditDays !== null && (!Number.isSafeInteger(item.creditDays) || item.creditDays < 0))) throw Error("El listado contiene una identidad o condición de pago inválida.");
+	return rows;
+}
+function reducePaymentDirectoryImport(state, action) {
+	if (action.type !== "ADMIN_IMPORT_PAYMENT_DIRECTORY") return null;
+	if (![
+		"Admin",
+		"Administrador",
+		"Administración"
+	].includes(action.role || state.ui?.role)) throw Error("Solo Administración puede cargar el catálogo oficial de proveedores.");
+	const rows = validateRows(action.payload);
+	const current = state.supplierMasters || [];
+	const loadedRows = new Set(current.filter((master) => master.paymentDirectory?.source?.sha256 === sourceHash).map((master) => master.paymentDirectory.source.row));
+	if (rows.every((item) => loadedRows.has(item.row))) return state;
+	const nameCounts = /* @__PURE__ */ new Map();
+	for (const item of rows) nameCounts.set(identity(item.name), (nameCounts.get(identity(item.name)) || 0) + 1);
+	const updated = /* @__PURE__ */ new Map();
+	const added = [];
+	const relationships = [];
+	const knownLabels = new Set((state.catalogs?.suppliers || []).map((item) => identity(item.label)));
+	for (const item of rows) {
+		const sameName = identity(item.name);
+		const homonym = nameCounts.get(sameName) > 1;
+		if (homonym && !item.code) throw Error("El listado contiene un homónimo sin código JDE.");
+		const exact = current.filter((master) => item.code && master.jdeCode === item.code);
+		const named = homonym ? [] : current.filter((master) => identity(master.label) === sameName && (!item.code || !master.jdeCode || master.jdeCode === item.code || master.fictitious && /^D\d{4}$/.test(master.jdeCode)));
+		const matches = exact.length ? exact : named;
+		const source = {
+			kind: "CATALOGO_USUARIO",
+			key: sourceKey$1,
+			table: "Proveedores",
+			row: item.row,
+			sha256: sourceHash
+		};
+		const directory = {
+			source,
+			sourceTerm: item.term,
+			currency: item.type === "NAC" ? "NIO" : "USD"
+		};
+		const supplierType = item.type === "INTE" ? "INT" : item.type;
+		if (matches.length) {
+			for (const master of matches) {
+				if (updated.has(master.id)) throw Error("La misma identidad de proveedor aparece en más de una fila del listado.");
+				const previous = supplierPaymentCondition(state, {
+					supplier: master.label,
+					supplierMasterId: master.id
+				});
+				updated.set(master.id, {
+					...master,
+					jdeCode: item.code || master.jdeCode,
+					supplierType,
+					paymentTerm: item.term || !previous ? displayTerm(item.term) : master.paymentTerm,
+					creditDays: item.creditDays ?? master.creditDays ?? null,
+					paymentDirectory: directory
+				});
+			}
+			continue;
+		}
+		const occupiedName = current.some((master) => identity(master.label) === sameName);
+		const label = homonym || occupiedName ? item.name.trim() + " · JDE " + item.code : item.name.trim();
+		if (current.some((master) => identity(master.label) === identity(label))) throw Error("Ya existe una identidad distinta con el mismo nombre y código del listado.");
+		const id = "SUP-OFICIAL-" + (item.code || "SRC-191-F" + item.row);
+		added.push({
+			id,
+			label,
+			jdeCode: item.code,
+			company: "",
+			buyer: "",
+			importer: "",
+			authorizedBuyers: [],
+			supplierType,
+			paymentTerm: displayTerm(item.term),
+			creditDays: item.creditDays,
+			linesPerHour: null,
+			active: true,
+			version: 1,
+			versions: [],
+			source,
+			paymentDirectory: directory
+		});
+		relationships.push({
+			company: "",
+			proveedor: label,
+			principal: "",
+			otros: [],
+			source
+		});
+	}
+	const suppliers = [...state.catalogs?.suppliers || []];
+	for (const master of added) {
+		if (knownLabels.has(identity(master.label))) continue;
+		suppliers.push({
+			id: "CAT-" + master.id,
+			label: master.label,
+			active: true,
+			source: master.source
+		});
+		knownLabels.add(identity(master.label));
+	}
+	const next = {
+		...state,
+		supplierMasters: [...current.map((master) => updated.get(master.id) || master), ...added],
+		providerBuyers: [...state.providerBuyers || [], ...relationships],
+		catalogs: {
+			...state.catalogs,
+			suppliers
+		}
+	};
+	const movedKeys = /* @__PURE__ */ new Map();
+	for (const master of updated.values()) {
+		const scope = {
+			supplier: master.label,
+			supplierMasterId: master.id
+		};
+		const oldKey = paymentSupplierKey(state, scope);
+		const newKey = paymentSupplierKey(next, scope);
+		if (oldKey === newKey) continue;
+		if (movedKeys.has(oldKey) && movedKeys.get(oldKey) !== newKey) throw Error("Hay una condición de pago previa con más de una identidad posible.");
+		movedKeys.set(oldKey, newKey);
+	}
+	if (!movedKeys.size) return next;
+	const conditions = (state.supplierPaymentConditions || []).map((condition) => movedKeys.has(condition.supplierKey) ? {
+		...condition,
+		supplierKey: movedKeys.get(condition.supplierKey)
+	} : condition);
+	if (new Set(conditions.map((condition) => condition.supplierKey)).size !== conditions.length) throw Error("Hay condiciones de pago vigentes duplicadas para el mismo proveedor.");
+	return {
+		...next,
+		supplierPaymentConditions: conditions
+	};
+}
 //#endregion
 //#region src/modules/pagos/revolvingInvoicePosting.js
 var invoiceSaves = new Set([
@@ -121237,7 +121393,7 @@ function reduceSession(state, action) {
 			if (!shipmentDeliveries.length) return state;
 		}
 	}
-	let next = shipmentDeliveries ? shipmentDeliveries.reduce((pending, delivery) => reduceImportaciones(pending, delivery), state) : reduceExpedienteLifecycle(state, action) || reduceOperationalShipment(state, action) || reduceAgencyDocuments(state, action) || reduceTimeGoals(state, action) || reduceArticleMaster(state, action) || reduceSupplierMasters(state, action) || reduceSupplierPaymentCondition(state, action) || reduceOperationalNotifications(state, action) || reduceCosteoFollowup(state, action) || reduceImportFollowup(state, action) || reduceV18(state, action) || reduceCompras(state, action) || reduceImportaciones(state, action) || reduceFinance(state, action);
+	let next = shipmentDeliveries ? shipmentDeliveries.reduce((pending, delivery) => reduceImportaciones(pending, delivery), state) : reduceExpedienteLifecycle(state, action) || reduceOperationalShipment(state, action) || reduceAgencyDocuments(state, action) || reduceTimeGoals(state, action) || reduceArticleMaster(state, action) || reduceSupplierMasters(state, action) || reducePaymentDirectoryImport(state, action) || reduceSupplierPaymentCondition(state, action) || reduceOperationalNotifications(state, action) || reduceCosteoFollowup(state, action) || reduceImportFollowup(state, action) || reduceV18(state, action) || reduceCompras(state, action) || reduceImportaciones(state, action) || reduceFinance(state, action);
 	if (next === state && (action.type === "IMPORT18_COMPARE" || action.type === "IMPORT18_CONFIRM_REVIEW" && operationalShipment(state, state.expedientes.find((item) => item.id === action.payload?.expedienteId))?.tariffReview)) return state;
 	if (!next) throw Error(`Acción no implementada: ${action.type}`);
 	if (action.type === "ADMIN_LOAD_ARTICLE_MASTER") next = checkPurchaseDeliveriesAtCatalogChange(next, action);
@@ -121758,7 +121914,8 @@ function restoreJournalUI(initial, state, { pendingReplay = false } = {}) {
 var replacementActions = new Set([
 	"PAY_RECORD_CREDIT_NOTE",
 	"PAY_REMOVE_STATEMENT_SUPPORT",
-	"PAY_SET_FOLLOWUP_PAUSE"
+	"PAY_SET_FOLLOWUP_PAUSE",
+	"ADMIN_IMPORT_PAYMENT_DIRECTORY"
 ]);
 function needsPaymentReaderReplacement({ type, payload = {} }) {
 	if (replacementActions.has(type)) return true;
@@ -121797,8 +121954,8 @@ async function packPaymentReaderState(state, storeFile) {
 }
 //#endregion
 //#region src/adapters/web/startupRead.js
-var webCheckpointContract = "2d8e6cba12ba02583f9b154ac0e77352d227721ac368a631e59a01dfef11f9f9";
-var webReaderContract = "operativas-3";
+var webCheckpointContract = "312d2e2ccf1e8cc4d45908131c071391d536b7746587625d214fc4b276cc03d5";
+var webReaderContract = "operativas-4";
 var startupRequest;
 function stateReadPath(simple, contract, after, reader = "") {
 	const params = new URLSearchParams();
@@ -122851,16 +123008,35 @@ function compareStatementAccounts(left, right) {
 	return compareText(left.supplier, right.supplier) || compareText(left.currency, right.currency) || compareText(left.company, right.company) || compareText(left.id, right.id);
 }
 function statementAccountEntries(state, recorded = state.recordedPaymentAccounts, { includeSuppliers = true } = {}) {
+	const directories = /* @__PURE__ */ new Map();
+	for (const master of state.supplierMasters || []) {
+		if (master.active === false || !master.paymentDirectory) continue;
+		const identity = paymentSupplierKey(state, {
+			supplier: master.label,
+			supplierMasterId: master.id
+		});
+		directories.set(identity, master.paymentDirectory);
+	}
+	function directoryAccount(account) {
+		const identity = paymentSupplierKey(state, account);
+		const directory = directories.get(identity);
+		return !directory ? account : {
+			...account,
+			officialDirectory: true,
+			currency: account.currency || directory.currency,
+			...!["jde:591742", "jde:2060234"].includes(identity) && { openingBaselineCents: 0 }
+		};
+	}
 	const entries = new Map((recorded || []).map((item) => {
-		const account = {
+		const account = directoryAccount({
 			...item,
 			company: paymentProfileIdentity(state, item).company
-		};
+		});
 		return [revolvingScopeKey(state, account), account];
 	}));
 	for (const item of [...state.paymentSupplierConfig || [], ...state.paymentStatements || []]) {
 		const key = revolvingScopeKey(state, item);
-		if (!entries.has(key)) entries.set(key, {
+		if (!entries.has(key)) entries.set(key, directoryAccount({
 			id: key,
 			supplier: item.supplier,
 			company: item.company,
@@ -122868,7 +123044,7 @@ function statementAccountEntries(state, recorded = state.recordedPaymentAccounts
 			supplierMasterId: item.supplierMasterId,
 			accountScope: item.accountScope,
 			cuts: []
-		});
+		}));
 	}
 	if (includeSuppliers && !state.projectedStatementAccount) {
 		const knownSuppliers = /* @__PURE__ */ new Set();
@@ -122909,10 +123085,10 @@ function statementAccountEntries(state, recorded = state.recordedPaymentAccounts
 				cuts: []
 			};
 			const key = revolvingScopeKey(state, candidate);
-			if (!currencyScopes.has(key)) currencyScopes.set(key, {
+			if (!currencyScopes.has(key)) currencyScopes.set(key, directoryAccount({
 				...candidate,
 				id: key
-			});
+			}));
 			knownSuppliers.add(identity);
 		}
 		for (const exp of state.expedientes || []) {
@@ -122933,6 +123109,19 @@ function statementAccountEntries(state, recorded = state.recordedPaymentAccounts
 		for (const [key, scope] of currencyScopes) if (!entries.has(key)) entries.set(key, scope);
 		for (const [identity, scope] of mastered) {
 			if (knownSuppliers.has(identity)) continue;
+			if (directories.has(identity)) {
+				const account = directoryAccount({
+					...scope,
+					id: "",
+					cuts: []
+				});
+				const id = revolvingScopeKey(state, account);
+				entries.set(id, {
+					...account,
+					id
+				});
+				continue;
+			}
 			if (state.localPaymentDemo) {
 				const id = revolvingScopeKey(state, scope);
 				entries.set(id, {
@@ -122984,7 +123173,7 @@ function statementAccountDirectory(state, entries) {
 		const projected = projectedStatement?.projections?.calculationSnapshot || (projectedStatement ? calculateStatementProjection(state, projectedStatement) : null);
 		const support = account.cuts.some((cut) => cut.supports?.length) || statements.some((item) => item.documentId && documentIds.has(item.documentId));
 		const movements = ordinaryMovements(key);
-		const defaultOpeningCents = state.localPaymentDemo ? 0 : null;
+		const defaultOpeningCents = account.openingBaselineCents ?? (state.localPaymentDemo ? 0 : null);
 		const balance = isOperationalRevolving(config) ? revolvingAccountSummary(state, config).balanceCents : statementAccountBalance(movements, {
 			...account,
 			config,
@@ -123018,6 +123207,7 @@ function statementAccountListRow(account) {
 		currency,
 		condition: condition?.label,
 		...account.catalogOnly && { catalogOnly: true },
+		...account.officialDirectory && { officialDirectory: true },
 		statement,
 		openingPending: condition?.conditionId === "revolvente" && account.defaultOpeningCents == null && !config?.openingDate && !openingDate,
 		balance: account.balance,
@@ -130807,7 +130997,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 			shared: true,
 			checkpointContract: webCheckpointContract,
 			publishScreenQueries,
-			readerContract: "operativas-3"
+			readerContract: "operativas-4"
 		}),
 		async restore(journal) {
 			const initial = await prepareStartupSession({
@@ -130836,7 +131026,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 }
 async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false } = {}) {
 	const prior = state.checkpoint;
-	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "2d8e6cba12ba02583f9b154ac0e77352d227721ac368a631e59a01dfef11f9f9" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
+	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "312d2e2ccf1e8cc4d45908131c071391d536b7746587625d214fc4b276cc03d5" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
 		designVersion: "v18",
 		deferArticleMaster: true,
