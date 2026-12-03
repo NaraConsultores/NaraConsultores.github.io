@@ -116758,23 +116758,29 @@ function normalizeMirrorAvailabilityRows(rows) {
 var clean$2 = (value) => String(value ?? "").trim();
 var normalize$1 = (value) => clean$2(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 var key$1 = (values) => values.map(normalize$1).join("|");
-function resolveCostTarget(state, exp) {
+var targetFields = (exp) => {
 	const shipment = exp?.importaciones?.shipment;
-	const fields = [
+	return [
 		exp?.supplier,
 		shipment?.originCountry,
 		exp?.transportType || shipment?.mode
 	];
+};
+var observedKey = (item) => {
+	const row = item.observed || item;
+	return key$1([
+		row["Nombre proveedor"],
+		row["País"],
+		row["Tipo transporte"]
+	]);
+};
+var costTargetKeyForExpediente = (exp) => key$1(targetFields(exp));
+var indexObservedCostTargets = (state) => Map.groupBy(state.observedTargets?.costs || [], observedKey);
+function resolveCostTarget(state, exp) {
+	const fields = targetFields(exp);
 	if (fields.some((value) => !normalize$1(value))) return null;
 	const sought = key$1(fields);
-	const matches = (state.observedTargets?.costs || []).filter((item) => {
-		const row = item.observed || item;
-		return key$1([
-			row["Nombre proveedor"],
-			row["País"],
-			row["Tipo transporte"]
-		]) === sought;
-	});
+	const matches = (state.observedTargets?.costs || []).filter((item) => observedKey(item) === sought);
 	if (matches.length !== 1) return null;
 	const item = matches[0], row = item.observed || item;
 	const value = Number(clean$2(row["Metas Costos"]).replace(",", "."));
@@ -121750,7 +121756,7 @@ async function packPaymentReaderState(state, storeFile) {
 }
 //#endregion
 //#region src/adapters/web/startupRead.js
-var webCheckpointContract = "e8d1313423beba9bb55e1f0b0b0877b31023d35935075c5c25669a62e824b99c";
+var webCheckpointContract = "df425991a3357ee875030478cfeaea49541e2978c39de637a9adf6697bb186d8";
 var webReaderContract = "operativas-3";
 var startupRequest;
 function stateReadPath(simple, contract, after, reader = "") {
@@ -126045,6 +126051,7 @@ function* projectCosteoDeliveryWriteContexts(state, referenceFor) {
 		...sourceCapture
 	]);
 	if (!required.size) return;
+	const reportTargets = state.projectedCosteoReportSources !== false && indexObservedCostTargets(state);
 	for (const id of required) for (const member of links.get(id) || []) required.add(member);
 	const dependencies = new Map([...links].map(([id, members]) => [id, [...members].sort()]));
 	const documentSequence = nextDocumentSequence(state);
@@ -126056,8 +126063,9 @@ function* projectCosteoDeliveryWriteContexts(state, referenceFor) {
 	});
 	const groupIds = (state.costingGroups || []).map((group) => group.id);
 	const finance = servicePaymentContext(state);
+	const costeoConfiguration = costeoWriteConfiguration(state);
 	const configuration = {
-		...costeoWriteConfiguration(state),
+		...costeoConfiguration,
 		documentSequence,
 		servicePaymentContext: finance,
 		sequenceIsFree: sequenceIsFree(documentSequence),
@@ -126071,14 +126079,30 @@ function* projectCosteoDeliveryWriteContexts(state, referenceFor) {
 			costingGroups: groupIds.length
 		}
 	};
+	const serviceCreationKeys = {
+		services: [...new Set(state.expedientes.flatMap((exp) => (exp.importaciones?.services || []).map((service) => service.id)))].filter((id) => typeof id === "string").sort(),
+		documents: [...usedDocumentIds].filter((id) => typeof id === "string" && /-document(?:-adjunto-\d+)?$/.test(id)).sort()
+	};
+	const { catalogs, ...reportSettings } = costeoConfiguration;
+	const { currencies, costConcepts, documentTypes } = catalogs;
+	const reportConfiguration = {
+		...reportSettings,
+		catalogs: {
+			currencies,
+			costConcepts,
+			documentTypes
+		}
+	};
+	const reportDistributionTail = state.reportDistributionTail ?? (state.costeoDistributions || []).length;
 	yield {
 		resource: COSTEO_DELIVERY_CONFIG,
 		key: "",
 		data: {
 			serviceCreationProjection: 2,
-			serviceCreationKeys: {
-				services: [...new Set(state.expedientes.flatMap((exp) => (exp.importaciones?.services || []).map((service) => service.id)))].filter((id) => typeof id === "string").sort(),
-				documents: [...usedDocumentIds].filter((id) => typeof id === "string" && /-document(?:-adjunto-\d+)?$/.test(id)).sort()
+			serviceCreationKeys,
+			...reportTargets && {
+				reportConfiguration,
+				reportDistributionTail
 			},
 			...finance && { servicePaymentProjection: 1 },
 			workspace: configuration
@@ -126087,6 +126111,7 @@ function* projectCosteoDeliveryWriteContexts(state, referenceFor) {
 	for (const row of projectCosteoWriteCases(state, referenceFor, groups, dependencies, required)) {
 		const record = row.workspace.expediente;
 		const purchase = purchaseStatusForTariffs(state, record);
+		const targetKey = costTargetKeyForExpediente(record);
 		yield {
 			resource: COSTEO_DELIVERY_CASE,
 			key: record.id,
@@ -126097,6 +126122,10 @@ function* projectCosteoDeliveryWriteContexts(state, referenceFor) {
 				awaitingComparison: awaitingComparison.has(record.id),
 				sourceCapture: sourceCapture.has(record.id),
 				generalOi: generalOi.has(record.id),
+				...reportTargets && { reportTargets: {
+					key: targetKey,
+					rows: reportTargets.get(targetKey) || []
+				} },
 				purchase: {
 					currentTranslation: purchase.currentTranslation,
 					tariffPurchaseReview: purchase,
@@ -130505,7 +130534,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 }
 async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false } = {}) {
 	const prior = state.checkpoint;
-	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "e8d1313423beba9bb55e1f0b0b0877b31023d35935075c5c25669a62e824b99c" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
+	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "df425991a3357ee875030478cfeaea49541e2978c39de637a9adf6697bb186d8" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
 		designVersion: "v18",
 		deferArticleMaster: true,
