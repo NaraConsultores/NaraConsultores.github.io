@@ -9,6 +9,10 @@ on:
         description: Preparar las consultas de una versión candidata
         type: boolean
         default: false
+      prepare_versioned_statements:
+        description: Preparar solo Estados de cuenta de ATLAS .209
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -21,11 +25,12 @@ permissions:
   id-token: write
 
 concurrency:
-  group: atlas-estado-arranque-compartido
+  group: ${{ github.event_name == 'workflow_dispatch' && inputs.prepare_versioned_statements && 'atlas-estados-de-cuenta-209' || 'atlas-estado-arranque-compartido' }}
   cancel-in-progress: false
 
 jobs:
   actualizar:
+    if: github.event_name != 'workflow_dispatch' || !inputs.prepare_versioned_statements
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -44,3 +49,24 @@ jobs:
         env:
           ATLAS_CHECKPOINT_PROCESSOR: ${{ inputs.prepare_screen_queries && '.github/atlas/queries-candidate' || 'demo-app-importaciones-cp/atlas-checkpoint' }}
           ATLAS_STARTUP_SCREEN_QUERIES: ${{ inputs.prepare_screen_queries && 'true' || 'false' }}
+
+  preparar_estados_209:
+    if: github.event_name == 'workflow_dispatch' && inputs.prepare_versioned_statements
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Validar el modo de ejecución
+        if: inputs.prepare_screen_queries
+        run: echo 'Selecciona solo una preparación manual.' >&2; exit 1
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/atlas/statement-209
+            demo-app-importaciones-cp
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: .github/atlas/statement-209/package-lock.json
+      - run: node --max-old-space-size=5120 .github/atlas/statement-209/refresh-statements.mjs demo-app-importaciones-cp
