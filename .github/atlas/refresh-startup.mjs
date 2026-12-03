@@ -97,6 +97,7 @@ async function refreshBatch({ contract, includeQueries, endpoint, loadProcessor 
   const view = await request('la consulta de revisión', endpoint, { headers: await authorization() })
   if (!view.ok) throw Error(`Checkpoint status HTTP ${view.status}`)
   const snapshot = await view.json()
+  if (process.env.ATLAS_STARTUP_SCREEN_QUERIES === 'true') snapshot.screen_queries_ready = false
   if (!snapshot.actions && (!includeQueries || snapshot.screen_queries_ready)) {
     console.log(`ATLAS: arranque al día en revisión ${snapshot.checkpoint}.`)
     return
@@ -213,3 +214,4 @@ main().catch(error => {
   console.error(`ATLAS: ${error.message}`)
   process.exitCode = 1
 })
+

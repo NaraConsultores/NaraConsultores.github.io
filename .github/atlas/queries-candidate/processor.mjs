@@ -39479,7 +39479,8 @@ function supplierCreditLedger(state, statement, { asOf = statement.projections?.
 				payment: pendingCents,
 				deltaCents: 0,
 				pendingCents,
-				documentId: payment.documentId
+				documentId: payment.documentId,
+				exchangeRate: payment.exchangeRate
 			});
 		}
 		for (const disbursement of payment.disbursements || []) {
@@ -39497,7 +39498,8 @@ function supplierCreditLedger(state, statement, { asOf = statement.projections?.
 				deltaCents: cents,
 				paymentId: payment.id,
 				getpayReference: historicalGetpayReference(payment, disbursement),
-				documentId: disbursement.documentId
+				documentId: disbursement.documentId,
+				exchangeRate: disbursement.exchangeRate || payment.exchangeRate
 			});
 		}
 	}
@@ -39518,7 +39520,8 @@ function supplierCreditLedger(state, statement, { asOf = statement.projections?.
 		documentVersion: entry.documentVersion,
 		paymentId: "",
 		getpayReference: "",
-		observation: entry.observation
+		observation: entry.observation,
+		exchangeRate: entry.exchangeRate || appliedInvoices?.get(entry.obligationId)?.sourceExchangeRate
 	});
 	for (const note of state.revolvingCreditNotes || []) if ((operational || note.source === "registro_atlas") && inScope(note)) rows.push({
 		id: note.id,
@@ -39533,7 +39536,8 @@ function supplierCreditLedger(state, statement, { asOf = statement.projections?.
 		documentId: note.documentId,
 		documentVersion: note.documentVersion,
 		expedienteIds: note.expedienteId ? [note.expedienteId] : [],
-		observation: note.reason
+		observation: note.reason,
+		exchangeRate: note.exchangeRate
 	});
 	for (const link of operational ? [] : state.advanceLinks || []) {
 		const source = state.obligations?.find((item) => item.id === link.sourceObligationId);
@@ -39702,6 +39706,48 @@ function calculateStatementProjection(state, statement, { projection = statement
 	};
 }
 //#endregion
+//#region src/modules/pagos/statementAccountCurrency.js
+var historicalEurToUsd = {
+	"2022-03-29": 1.1085,
+	"2022-06-23": 1.0493,
+	"2022-07-03": 1.0425,
+	"2022-09-18": .9954,
+	"2026-04-17": 1.1797,
+	"2026-06-24": 1.134,
+	"2026-07-14": 1.1405,
+	"2026-08-24": 1.1664
+};
+var statementCurrency = (value) => currencyCode(String(value ?? "").trim().toUpperCase()) || "USD";
+function statementAmountInCurrency(cents, source, target, { date, exchangeRate, usdExchangeRate } = {}) {
+	if (!Number.isSafeInteger(cents)) return null;
+	const currency = statementCurrency(source);
+	if (currency === target || cents === 0) return cents;
+	const usdToNio = currencyRateValue("USD", usdExchangeRate) ?? currencyRateValue("USD", exchangeRate) ?? NIO_OFFICIAL_RATE_2026.value;
+	const rateToNio = currency === "USD" ? usdToNio : currency === "NIO" ? 1 : currencyRateValue(currency, exchangeRate) ?? (currency === "EUR" && historicalEurToUsd[date] ? historicalEurToUsd[date] * usdToNio : null);
+	if (rateToNio == null) return null;
+	return Math.sign(cents) * Math.round(Math.abs(cents) * rateToNio / (target === "USD" ? usdToNio : 1));
+}
+function statementReportAmount(row, currency, target) {
+	return statementAmountInCurrency(row.deltaCents, row.currency || currency, target, row);
+}
+function statementReportBalance(ledger, currency, target) {
+	if (ledger.balanceCents == null) return null;
+	let balance = 0;
+	for (const row of ledger.rows) {
+		if (row.afterCutoff || row.coveredByOpening) continue;
+		const amount = statementReportAmount(statementReportRow(row, ledger), currency, target);
+		if (amount == null) return null;
+		balance += amount;
+	}
+	return balance;
+}
+function statementReportRow(row, ledger) {
+	return row.initial && ledger.openingBalance != null ? {
+		...row,
+		deltaCents: toCents(ledger.openingBalance)
+	} : row;
+}
+//#endregion
 //#region src/modules/pagos/revolvingPolicy.js
 var key$6 = (value) => String(value ?? "").trim().normalize("NFC").toUpperCase();
 var currencyKey = (value) => ({
@@ -39748,16 +39794,18 @@ function revolvingAccount(state, scope) {
 function revolvingPaymentRule(action) {
 	return action[REPLAY_ACTIVE_REVOLVING_ONLY] ? revolvingAccount : revolvingPaymentProfile;
 }
-function revolvingAccountSummary(state, config, asOf = localDateKey(/* @__PURE__ */ new Date())) {
+function revolvingAccountSummary(state, config, asOf = localDateKey(/* @__PURE__ */ new Date()), { includeStatementCurrency = false } = {}) {
 	const operationalRevolving = isOperationalRevolving(config);
+	const ledger = operationalRevolving ? supplierCreditLedger(state, {
+		...config,
+		supplierConfig: config,
+		period: asOf
+	}) : null;
 	return {
 		operationalRevolving,
 		revolventApplicable: true,
-		balanceCents: operationalRevolving ? supplierCreditLedger(state, {
-			...config,
-			supplierConfig: config,
-			period: asOf
-		}).balanceCents : null
+		balanceCents: ledger?.balanceCents ?? null,
+		...includeStatementCurrency && { balanceUsd: ledger?.balanceCents == null ? 0 : statementReportBalance(ledger, config.currency, "USD") }
 	};
 }
 function revolvingDocumentStatus(state, document) {
@@ -121954,7 +122002,7 @@ async function packPaymentReaderState(state, storeFile) {
 }
 //#endregion
 //#region src/adapters/web/startupRead.js
-var webCheckpointContract = "312d2e2ccf1e8cc4d45908131c071391d536b7746587625d214fc4b276cc03d5";
+var webCheckpointContract = "e6e71666a245ed7135b2a3c6fcd729af17fb08004010bb79adf4216d021f9627";
 var webReaderContract = "operativas-4";
 var startupRequest;
 function stateReadPath(simple, contract, after, reader = "") {
@@ -122872,6 +122920,9 @@ function indexStatementAccountMovements(state) {
 		if (!byAccount.has(key)) byAccount.set(key, []);
 		byAccount.get(key).push({
 			...row,
+			currency: scope.currency,
+			exchangeRate: scope.exchangeRate || scope.sourceExchangeRate,
+			usdExchangeRate: scope.usdExchangeRate,
 			date: validPaymentDate(row.date) ? row.date : ""
 		});
 	}
@@ -122982,7 +123033,8 @@ function statementAccountBalance(rows, account, asOf) {
 		movement: "Saldo inicial",
 		date: openingDate,
 		deltaCents: openingCents,
-		documentId: account.config?.openingDocumentId
+		documentId: account.config?.openingDocumentId,
+		exchangeRate: account.config?.openingExchangeRate || account.openingExchangeRate
 	});
 	let complete = movements.length > 0 || !hasOpening && account.defaultOpeningCents === 0;
 	let accumulated = 0;
@@ -123174,11 +123226,15 @@ function statementAccountDirectory(state, entries) {
 		const support = account.cuts.some((cut) => cut.supports?.length) || statements.some((item) => item.documentId && documentIds.has(item.documentId));
 		const movements = ordinaryMovements(key);
 		const defaultOpeningCents = account.openingBaselineCents ?? (state.localPaymentDemo ? 0 : null);
-		const balance = isOperationalRevolving(config) ? revolvingAccountSummary(state, config).balanceCents : statementAccountBalance(movements, {
+		const ledger = isOperationalRevolving(config) ? supplierCreditLedger(state, {
+			...config,
+			supplierConfig: config,
+			period: currentDate
+		}) : statementAccountBalance(movements, {
 			...account,
 			config,
 			defaultOpeningCents
-		}, currentDate).balanceCents;
+		}, currentDate);
 		return {
 			...account,
 			config,
@@ -123190,7 +123246,8 @@ function statementAccountDirectory(state, entries) {
 			defaultOpeningCents,
 			projectionDate: projectedStatement?.period,
 			condition: supplierPaymentCondition(state, account),
-			balance
+			balance: ledger.balanceCents,
+			balanceUsd: ledger.balanceCents == null ? 0 : statementReportBalance(ledger, account.currency, "USD")
 		};
 	}).sort(compareStatementAccounts);
 }
@@ -123211,6 +123268,7 @@ function statementAccountListRow(account) {
 		statement,
 		openingPending: condition?.conditionId === "revolvente" && account.defaultOpeningCents == null && !config?.openingDate && !openingDate,
 		balance: account.balance,
+		balanceUsd: account.balanceUsd ?? (account.balance == null ? 0 : null),
 		transfer,
 		period: projected ? projectionDate?.slice(0, 7) : projection?.period,
 		pending,
@@ -123352,7 +123410,10 @@ var invoiceFields = [
 	"proformaDocumentId",
 	"proformaNumber",
 	"orderedReferences",
-	"requiresArticleDetail"
+	"requiresArticleDetail",
+	"exchangeRate",
+	"usdExchangeRate",
+	"sourceExchangeRate"
 ];
 var orderFields = [
 	"order",
@@ -123634,16 +123695,17 @@ function projectStatementDirectory(state, entries) {
 	})));
 }
 function statementDirectoryRows(rows) {
+	const displayValue = (row, field) => field === "currency" ? statementCurrency(row.currency) : row[field];
 	return {
 		filters: Object.fromEntries(accountFilterFields.map((field) => {
 			return [field, {
-				values: [...new Set(rows.map((row) => row[field]).filter(Boolean))].sort(),
-				unknown: rows.some((row) => !row[field])
+				values: [...new Set(rows.map((row) => displayValue(row, field)).filter(Boolean))].sort(),
+				unknown: rows.some((row) => !displayValue(row, field))
 			}];
 		})),
 		rows: rows.toSorted(compareStatementAccounts).map((row) => ({
 			...row,
-			search: Object.fromEntries(accountFilterFields.map((field) => [field, String(row[field] ?? "").toLocaleLowerCase("es").trim()]))
+			search: Object.fromEntries(accountFilterFields.map((field) => [field, String(displayValue(row, field) ?? "").toLocaleLowerCase("es").trim()]))
 		}))
 	};
 }
@@ -131026,7 +131088,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 }
 async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false } = {}) {
 	const prior = state.checkpoint;
-	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "312d2e2ccf1e8cc4d45908131c071391d536b7746587625d214fc4b276cc03d5" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
+	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "e6e71666a245ed7135b2a3c6fcd729af17fb08004010bb79adf4216d021f9627" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
 		designVersion: "v18",
 		deferArticleMaster: true,
