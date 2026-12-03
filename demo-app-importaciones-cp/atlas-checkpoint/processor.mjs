@@ -16,7 +16,7 @@ var __exportAll = (all, no_symbols) => {
 };
 //#endregion
 //#region src/adapters/publishedCatalogs.js
-var fields$1 = [
+var fields$2 = [
 	"catalogs",
 	"supplierMasters",
 	"providerBuyers",
@@ -67,11 +67,11 @@ async function loadPublishedCatalogs(data, { fetchImpl = globalThis.fetch, baseU
 	validateCatalogApproval(approval);
 	const [catalogs, attributes] = await Promise.all([readVerifiedCatalog(`${baseUrl}${approval.file}`, approval.sha256, fetchImpl), agencyAttributes && approval.sha256 === legacyCatalogHash ? readVerifiedCatalog(`${baseUrl}catalogos/${agencyAttributesHash}.bin`, agencyAttributesHash, fetchImpl) : null]);
 	if (catalogs.schemaVersion !== "1" || catalogs.decisionId !== "DEC-216" || Object.keys(catalogs).some((key) => ![
-		...fields$1,
+		...fields$2,
 		"schemaVersion",
 		"decisionId"
 	].includes(key))) throw Error("El paquete contiene datos fuera del alcance de catálogos.");
-	if (!fields$1.every((key) => Object.hasOwn(catalogs, key))) throw Error("El paquete de catálogos no está completo.");
+	if (!fields$2.every((key) => Object.hasOwn(catalogs, key))) throw Error("El paquete de catálogos no está completo.");
 	if (JSON.stringify(catalogs.expedienteIdentityConfig.usedIds) !== JSON.stringify(data.expedienteIdentityConfig.usedIds)) throw Error("Los catálogos no pueden ampliar la muestra de expedientes.");
 	if (attributes) catalogs.articleMaster = {
 		...catalogs.articleMaster,
@@ -79,7 +79,7 @@ async function loadPublishedCatalogs(data, { fetchImpl = globalThis.fetch, baseU
 	};
 	return validateCatalogCounts({
 		...data,
-		...Object.fromEntries(fields$1.map((key) => [key, catalogs[key]]))
+		...Object.fromEntries(fields$2.map((key) => [key, catalogs[key]]))
 	}, approval);
 }
 //#endregion
@@ -121756,7 +121756,7 @@ async function packPaymentReaderState(state, storeFile) {
 }
 //#endregion
 //#region src/adapters/web/startupRead.js
-var webCheckpointContract = "df425991a3357ee875030478cfeaea49541e2978c39de637a9adf6697bb186d8";
+var webCheckpointContract = "91f711269392b92498017d8d28aac5856b3251a2d0fc1ba025e78623cb074286";
 var webReaderContract = "operativas-3";
 var startupRequest;
 function stateReadPath(simple, contract, after, reader = "") {
@@ -123064,7 +123064,10 @@ function orderSuggestionSearch({ expedienteId, invoiceId, rowIndex, jdeArticle, 
 }
 async function querySharedScreen(endpoint, resource, expediente, { signal, params, fetchImpl = globalThis.fetch } = {}) {
 	const search = new URLSearchParams({ resource });
-	if (expediente) search.set("expediente", expediente);
+	if (expediente) {
+		search.set("expediente", expediente);
+		search.set("costeoHeader", "1");
+	}
 	search.set("reader", webReaderContract);
 	for (const [key, value] of Object.entries(params || {})) if (!search.has(key) && value != null && value !== "") search.set(key, value);
 	const timeout = AbortSignal.timeout(15e3);
@@ -125758,11 +125761,16 @@ function projectOpeningDraft(draft, attachmentReference) {
 }
 //#endregion
 //#region src/adapters/web/sharedCasePayload.js
-var optionalWriteContexts = new Set(["servicios-contexto-guardado", "costeo-contexto-entrega"]);
+var optionalWriteContexts = new Set([
+	"servicios-contexto-guardado",
+	"costeo-contexto-entrega",
+	"costeo-contexto-reporte"
+]);
 var maxWriteContextCharacters = 24 * 1024 * 1024;
 var maxEncodedWriteContext = 4 * 1024 * 1024;
 function encodeQueryBytes(bytes) {
 	if (bytes.toBase64) return bytes.toBase64();
+	if (globalThis.Buffer?.from) return globalThis.Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("base64");
 	let text = "";
 	for (let offset = 0; offset < bytes.length; offset += 16384) text += String.fromCharCode(...bytes.subarray(offset, offset + 16384));
 	return btoa(text);
@@ -125784,7 +125792,8 @@ async function packCaseQueries(pages, pause) {
 			packed.push([
 				"compras-cotejo",
 				"importaciones-aranceles",
-				"costeo-contexto-entrega"
+				"costeo-contexto-entrega",
+				"costeo-contexto-reporte"
 			].includes(page.resource) ? {
 				...page,
 				data: {
@@ -125982,6 +125991,177 @@ function* projectCosteoWriteCases(state, referenceFor, groups, links, required) 
 	}
 }
 //#endregion
+//#region src/adapters/web/costeoReportProjection.js
+var COSTEO_REPORT_CASE = "costeo-contexto-reporte";
+var fields$1 = (row, names) => Object.fromEntries(names.filter((name) => row?.[name] !== void 0).map((name) => [name, row[name]]));
+function invoiceForReport(invoice, currency) {
+	const { lines, versions, ...current } = fields$1(invoice, [
+		"id",
+		"number",
+		"documentId",
+		"documentVersion",
+		"documentDate",
+		"date",
+		"currency",
+		"charges",
+		"sourceExchangeRate",
+		"costeoChargeSource",
+		"incoterm",
+		"company",
+		"supplier",
+		"total",
+		"proformaNumber",
+		"status",
+		"translationRequired",
+		"requiresArticleDetail",
+		"sourceOnly",
+		"documentType",
+		"orderedReferences",
+		"lines",
+		"versions"
+	]);
+	return {
+		...current,
+		lines: (lines || []).map((line) => fields$1(line, [
+			"order",
+			"orderType",
+			"quantity",
+			"unitCost",
+			"unitCostUSD"
+		])),
+		versions: (versions || []).map((version) => fields$1(version, [
+			"documentId",
+			"documentVersion",
+			"version",
+			"at"
+		])),
+		costeoSupport: projectInvoiceCosteoSupport(invoice, currency)
+	};
+}
+function reviewReferences(review) {
+	if (!review) return review;
+	return {
+		...fields$1(review, [
+			"manifest",
+			"status",
+			"mode",
+			"confirmed",
+			"delivery",
+			"shipmentReviewId"
+		]),
+		sources: Object.fromEntries(Object.entries(review.sources || {}).map(([kind, source]) => [kind, source && fields$1(source, [
+			"documentId",
+			"version",
+			"oiNumber"
+		])]))
+	};
+}
+function reportDocuments(documents) {
+	return documents.map(([position, document]) => [position, {
+		...document,
+		versions: (document.versions || []).map((version) => ({
+			...fields$1(version, [
+				"version",
+				"fileName",
+				"mimeType",
+				"createdAt",
+				"actor",
+				"stored"
+			]),
+			...version.metadata && { metadata: fields$1(version.metadata, [
+				"serviceDocumentId",
+				"reference",
+				"complementary",
+				"reason",
+				"original",
+				"dataProfile",
+				"sourceId"
+			]) }
+		}))
+	}]);
+}
+function agencyReferences(agency) {
+	if (!agency) return agency;
+	return {
+		...fields$1(agency, [
+			"name",
+			"saved",
+			"confirmed",
+			"active",
+			"sent",
+			"location",
+			"insuranceMode",
+			"tlcApplicable"
+		]),
+		translation: agency.translation && fields$1(agency.translation, [
+			"mode",
+			"documentId",
+			"version",
+			"at"
+		]),
+		notices: (agency.notices || []).map((notice) => fields$1(notice, [
+			"id",
+			"at",
+			"mode",
+			"type"
+		]))
+	};
+}
+function compactCosteoReportWorkspace(workspace) {
+	const { expediente, costingGroups } = workspace;
+	const { compras, importaciones } = expediente;
+	return {
+		...workspace,
+		documents: reportDocuments(workspace.documents),
+		expediente: {
+			...expediente,
+			purchaseFobUSD: purchaseFobForCosteo(expediente),
+			compras: {
+				...fields$1(compras, [
+					"openingType",
+					"openingDate",
+					"openedAt",
+					"listVisible",
+					"currency",
+					"openingDocumentId",
+					"proformaScope",
+					"proformaDocumentOnly",
+					"expedienteCharges",
+					"paymentDifference",
+					"returnPending",
+					"format",
+					"selectedInvoiceId"
+				]),
+				orders: (compras?.orders || []).map((order) => fields$1(order, [
+					"number",
+					"order",
+					"orderType",
+					"documentId",
+					"reference",
+					"total",
+					"date"
+				])),
+				deliveries: (compras?.deliveries || []).map((delivery) => fields$1(delivery, [
+					"id",
+					"at",
+					"documentId",
+					"expedienteTranslationVersion"
+				])),
+				invoices: (compras?.invoices || []).map((invoice) => invoiceForReport(invoice, compras.currency))
+			},
+			importaciones: {
+				...importaciones,
+				review: reviewReferences(importaciones?.review),
+				agency: agencyReferences(importaciones?.agency)
+			}
+		},
+		costingGroups: costingGroups.map(([index, group]) => [index, {
+			...group,
+			tariffReview: reviewReferences(group.tariffReview)
+		}])
+	};
+}
+//#endregion
 //#region src/adapters/web/costeoDeliveryWriteContext.js
 var COSTEO_DELIVERY_CASE = "costeo-contexto-entrega";
 var COSTEO_DELIVERY_CONFIG = "costeo-configuracion-entrega";
@@ -126053,6 +126233,8 @@ function* projectCosteoDeliveryWriteContexts(state, referenceFor) {
 	if (!required.size) return;
 	const reportTargets = state.projectedCosteoReportSources !== false && indexObservedCostTargets(state);
 	for (const id of required) for (const member of links.get(id) || []) required.add(member);
+	const reportCases = new Set(state.expedientes.filter((exp) => exp.costeo?.entryReady && !expedienteDeleted(exp)).map((exp) => exp.id));
+	for (const id of reportCases) for (const member of links.get(id) || []) reportCases.add(member);
 	const dependencies = new Map([...links].map(([id, members]) => [id, [...members].sort()]));
 	const documentSequence = nextDocumentSequence(state);
 	const usedDocumentIds = new Set((state.documents || []).map((document) => document.id));
@@ -126108,10 +126290,24 @@ function* projectCosteoDeliveryWriteContexts(state, referenceFor) {
 			workspace: configuration
 		}
 	};
-	for (const row of projectCosteoWriteCases(state, referenceFor, groups, dependencies, required)) {
+	for (const row of projectCosteoWriteCases(state, referenceFor, groups, dependencies, new Set([...required, ...reportCases]))) {
 		const record = row.workspace.expediente;
-		const purchase = purchaseStatusForTariffs(state, record);
 		const targetKey = costTargetKeyForExpediente(record);
+		const targets = {
+			key: targetKey,
+			rows: reportTargets ? reportTargets.get(targetKey) || [] : []
+		};
+		if (reportTargets && reportCases.has(record.id)) yield {
+			resource: COSTEO_REPORT_CASE,
+			key: record.id,
+			data: {
+				...row,
+				reportTargets: targets,
+				workspace: compactCosteoReportWorkspace(row.workspace)
+			}
+		};
+		if (!required.has(record.id)) continue;
+		const purchase = purchaseStatusForTariffs(state, record);
 		yield {
 			resource: COSTEO_DELIVERY_CASE,
 			key: record.id,
@@ -126122,10 +126318,7 @@ function* projectCosteoDeliveryWriteContexts(state, referenceFor) {
 				awaitingComparison: awaitingComparison.has(record.id),
 				sourceCapture: sourceCapture.has(record.id),
 				generalOi: generalOi.has(record.id),
-				...reportTargets && { reportTargets: {
-					key: targetKey,
-					rows: reportTargets.get(targetKey) || []
-				} },
+				...reportTargets && { reportTargets: targets },
 				purchase: {
 					currentTranslation: purchase.currentTranslation,
 					tariffPurchaseReview: purchase,
@@ -126394,7 +126587,7 @@ function nativeCase(exp, light, includeCostFob) {
 					"costeoChargeSource",
 					"documentVersion"
 				]),
-				...includeCostFob && { costeoSupport: projectInvoiceCosteoSupport(exp.compras.invoices[index], exp.compras.currency) }
+				...includeCostFob && { costeoSupport: exp.compras.invoices[index].costeoSupport || projectInvoiceCosteoSupport(exp.compras.invoices[index], exp.compras.currency) }
 			}))
 		},
 		importaciones: {
@@ -126476,7 +126669,7 @@ function caseContext(state, exp, listings, cases, documents, group, purchase) {
 				...purchases,
 				invoices: purchases.invoices.map((invoice, index) => ({
 					...invoice,
-					costeoSupport: projectInvoiceCosteoSupport(exp.compras.invoices[index], exp.compras.currency)
+					costeoSupport: exp.compras.invoices[index].costeoSupport || projectInvoiceCosteoSupport(exp.compras.invoices[index], exp.compras.currency)
 				}))
 			} },
 			...primary.warehouse && { warehouse: {
@@ -130534,7 +130727,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 }
 async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false } = {}) {
 	const prior = state.checkpoint;
-	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "df425991a3357ee875030478cfeaea49541e2978c39de637a9adf6697bb186d8" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
+	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "91f711269392b92498017d8d28aac5856b3251a2d0fc1ba025e78623cb074286" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
 		designVersion: "v18",
 		deferArticleMaster: true,
