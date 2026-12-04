@@ -46,7 +46,7 @@ if (!plan.needed.length) {
 }
 const status = await jsonRead(endpoint)
 if (status.checkpoint !== status.revision || status.target !== status.revision || status.actions !== 0 || status.revision !== plan.revision)
-  throw Error('El arranque vigente aún debe consolidar guardados recientes.')
+  throw Error(`El arranque vigente aún debe consolidar guardados recientes (${JSON.stringify({ checkpoint: status.checkpoint, target: status.target, revision: status.revision, actions: status.actions, plan: plan.revision })}).`)
 const state = await jsonRead(endpoint + '&checkpoint=' + status.checkpoint + '&target=' + status.target)
 if (state === null || state.revision !== plan.revision) throw Error('La revisión cambió durante la preparación de Papelera.')
 
