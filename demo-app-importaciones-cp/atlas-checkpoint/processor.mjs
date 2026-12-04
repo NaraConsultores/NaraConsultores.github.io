@@ -122405,7 +122405,7 @@ async function packPaymentDirectoryReaderBlocks(state, entry, storeFile) {
 }
 //#endregion
 //#region src/adapters/web/startupRead.js
-var webCheckpointContract = "0ec6868e4dc1821ea356df0b43c48f905ad782aec53eb69454f3a52f4c44f84c";
+var webCheckpointContract = "5e542db7953c23abcdd674f13a2c40754402e890df6ecae7a0e556a0227cdd67";
 var webReaderContract = "operativas-5";
 var startupRequest;
 function stateReadPath(simple, contract, after, reader = "") {
@@ -132155,10 +132155,14 @@ function useSharedPageQuery(endpoint, resource, params, { seed = null, enabled =
 	useEffect(() => {
 		if (!endpoint || !enabled) return;
 		const controller = new AbortController();
-		let busy = false, loaded = !attempt && seed?.status === "ready" ? seed : null;
+		let busy = false, again = false, pendingPage = false, loaded = !attempt && seed?.status === "ready" ? seed : null;
 		let stamp = loaded?.screenStamp;
 		async function refresh() {
-			if (busy || document.visibilityState === "hidden") return;
+			if (document.visibilityState === "hidden") return;
+			if (busy) {
+				again = true;
+				return;
+			}
 			busy = true;
 			try {
 				const observed = loaded && await querySharedScreenStamp(endpoint, controller.signal);
@@ -132168,6 +132172,7 @@ function useSharedPageQuery(endpoint, resource, params, { seed = null, enabled =
 					signal: controller.signal
 				});
 				if (!controller.signal.aborted) {
+					pendingPage = next.status === "pending";
 					if (loaded && (next.revision < loaded.revision || next.status === "pending")) return;
 					loaded = next.status === "ready" ? next : null;
 					stamp = loaded && screenStampAtRead(loaded, observed);
@@ -132183,12 +132188,16 @@ function useSharedPageQuery(endpoint, resource, params, { seed = null, enabled =
 				});
 			} finally {
 				busy = false;
+				if (again && !controller.signal.aborted) {
+					again = false;
+					setTimeout(refresh, 0);
+				}
 			}
 		}
 		const start = seed && !attempt ? null : setTimeout(refresh, 160);
 		const signal = sharedChangeSignal(endpoint), gate = signal.pollGate();
 		const timer = setInterval(() => {
-			if (gate.due()) refresh();
+			if (pendingPage || gate.due()) refresh();
 		}, 15e3);
 		const stopSignal = signal.subscribe(() => {
 			gate.touch();
@@ -133700,7 +133709,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 }
 async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false, queryScope, canonicalContextIds } = {}) {
 	const prior = state.checkpoint;
-	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "0ec6868e4dc1821ea356df0b43c48f905ad782aec53eb69454f3a52f4c44f84c" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
+	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "5e542db7953c23abcdd674f13a2c40754402e890df6ecae7a0e556a0227cdd67" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
 		designVersion: "v18",
 		deferArticleMaster: true,
