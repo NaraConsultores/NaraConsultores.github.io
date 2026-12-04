@@ -2,7 +2,8 @@ name: ATLAS estado de arranque
 
 on:
   schedule:
-    - cron: '3,8,13,18,23,28,33,38,43,48,53,58 * * * *'
+    # Respaldo horario. El disparador principal es Supabase, solo cuando hay guardados sin consolidar.
+    - cron: '17 * * * *'
   workflow_dispatch:
     inputs:
       prepare_screen_queries:
@@ -45,7 +46,17 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: demo-app-importaciones-cp/atlas-checkpoint/package-lock.json
-      - run: node --max-old-space-size=5120 .github/atlas/refresh-startup.mjs demo-app-importaciones-cp "$ATLAS_CHECKPOINT_PROCESSOR"
+      - name: Actualizar el estado de arranque
+        shell: bash
+        run: |
+          log="$RUNNER_TEMP/atlas-refresh.log"
+          status=0
+          node --max-old-space-size=5120 .github/atlas/refresh-startup.mjs demo-app-importaciones-cp "$ATLAS_CHECKPOINT_PROCESSOR" 2>&1 | tee "$log" || status=$?
+          if [ "$status" -ne 0 ] && grep -qE 'ATLAS: (Checkpoint status HTTP (409|5[0-9]{2})|ATLAS state HTTP 5[0-9]{2}|fetch failed)' "$log"; then
+            echo "::warning title=ATLAS estado de arranque::Conflicto con un guardado o falla temporal del servicio. La siguiente ejecución lo reintentará."
+            exit 0
+          fi
+          exit "$status"
         env:
           ATLAS_CHECKPOINT_PROCESSOR: ${{ inputs.prepare_screen_queries && '.github/atlas/queries-candidate' || 'demo-app-importaciones-cp/atlas-checkpoint' }}
           ATLAS_STARTUP_SCREEN_QUERIES: ${{ inputs.prepare_screen_queries && 'true' || 'false' }}
