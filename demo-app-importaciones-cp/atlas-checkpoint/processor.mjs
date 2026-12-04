@@ -1098,7 +1098,37 @@ function saveDocumentCatalogEntry(state, action) {
 //#endregion
 //#region src/modules/administracion/supplierCatalog.js
 var text$11 = (value) => String(value ?? "").trim();
-var norm$8 = (value) => text$11(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+var normalized$3 = /* @__PURE__ */ new Map();
+var norm$8 = (value) => {
+	const key = text$11(value);
+	let result = normalized$3.get(key);
+	if (result === void 0) {
+		result = key.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+		if (normalized$3.size >= 5e4) normalized$3.clear();
+		normalized$3.set(key, result);
+	}
+	return result;
+};
+var supplierIndexes = /* @__PURE__ */ new WeakMap();
+function suppliersNamed(rows, supplier) {
+	const key = norm$8(supplier);
+	let index = supplierIndexes.get(rows);
+	if (!index || index.length !== rows.length) {
+		index = {
+			length: rows.length,
+			byName: /* @__PURE__ */ new Map()
+		};
+		for (const row of rows) {
+			const name = norm$8(row.label);
+			const list = index.byName.get(name);
+			if (list) list.push(row);
+			else index.byName.set(name, [row]);
+		}
+		supplierIndexes.set(rows, index);
+	}
+	const matches = index.byName.get(key) || [];
+	return matches.every((row) => norm$8(row.label) === key) ? matches : rows.filter((row) => norm$8(row.label) === key);
+}
 var meta$3 = {
 	decision_id: "DEC-060",
 	rule_id: "BR-DEMO-AIRTABLE-MAESTROS",
@@ -1131,7 +1161,7 @@ var LEGACY_CARGO_ALIASES = {
 	"Carga Aérea": ["Carga aérea"]
 };
 function getSupplierMaster(state, supplier, company) {
-	const matches = (state.supplierMasters || []).filter((row) => norm$8(row.label) === norm$8(supplier));
+	const matches = suppliersNamed(state.supplierMasters || [], supplier);
 	const scoped = company && matches.find((row) => norm$8(row.company) === norm$8(company));
 	if (scoped) return scoped.active === false ? null : scoped;
 	return matches.find((row) => row.active !== false && observedGlobal(row)) || (!company ? matches.find((row) => row.active !== false) : null) || null;
@@ -2652,7 +2682,7 @@ function configuredProjectionConcepts(config) {
 	}));
 }
 //#endregion
-//#region ../../atlas-pages-016209/demo-app-importaciones-cp/atlas-checkpoint/node_modules/pdf-lib/dist/pdf-lib.esm.js
+//#region node_modules/pdf-lib/dist/pdf-lib.esm.js
 /*! *****************************************************************************
 Copyright (c) Microsoft Corporation. All rights reserved.
 Licensed under the Apache License, Version 2.0 (the "License"); you may not use
@@ -122375,7 +122405,7 @@ async function packPaymentDirectoryReaderBlocks(state, entry, storeFile) {
 }
 //#endregion
 //#region src/adapters/web/startupRead.js
-var webCheckpointContract = "af67c071b0fdba629bfca43dddfba772fd9c63c047338980cc1a09d10f410ea0";
+var webCheckpointContract = "0ec6868e4dc1821ea356df0b43c48f905ad782aec53eb69454f3a52f4c44f84c";
 var webReaderContract = "operativas-5";
 var startupRequest;
 function stateReadPath(simple, contract, after, reader = "") {
@@ -129318,30 +129348,35 @@ async function sharedQueryChanges(before, after, attachmentReference, options, c
 	const updates = [];
 	const digestBatchSize = pause ? 8 : 32;
 	for (let offset = 0; offset < pages.length; offset += digestBatchSize) {
-		const frame = pause?.();
-		if (frame) await frame;
-		const batch = await Promise.all(pages.slice(offset, offset + digestBatchSize).map(async (page) => {
+		const pending = [];
+		for (const page of pages.slice(offset, offset + digestBatchSize)) {
+			const frame = pause?.();
+			if (frame) await frame;
 			const id = pageKey$1(page), { resource, key, data } = page;
+			if (resource === "expedientes") {
+				pending.push({
+					page,
+					id,
+					signature: {
+						resource,
+						key,
+						digest: ""
+					},
+					changed: true
+				});
+				continue;
+			}
 			const prior = previous.get(id);
-			if (resource === "expedientes") return {
-				page,
-				id,
-				signature: {
-					resource,
-					key,
-					digest: ""
-				},
-				changed: true
-			};
 			const json = JSON.stringify(data);
-			const signature = await pageSignature(page, json);
-			return {
+			const sameData = confirmedDigests ? void 0 : json === JSON.stringify(prior?.data);
+			pending.push(pageSignature(page, json).then((signature) => ({
 				page,
 				id,
 				signature,
-				changed: confirmedDigests ? signature.digest !== prior?.digest : json !== JSON.stringify(prior?.data)
-			};
-		}));
+				changed: confirmedDigests ? signature.digest !== prior?.digest : !sameData
+			})));
+		}
+		const batch = await Promise.all(pending);
 		for (const { page, id, signature, changed } of batch) {
 			digests.set(id, signature);
 			if (changed) updates.push(page);
@@ -131985,6 +132020,132 @@ async function openServiceSupplierDialog(api, item, onSaved) {
 	"entrega-registrada",
 	"devolucion-recibida-compras"
 ], ...V18_COMPRAS_SLUGS])];
+var heartbeatMs = 25e3;
+var coalesceMs = 250;
+function realtimeSocketUrl(endpoint, key) {
+	const match = typeof endpoint === "string" && /^https:\/\/([a-z0-9]+)\.(?:supabase\.co\/functions\/v1|functions\.supabase\.co)\//.exec(endpoint);
+	if (!match || !key) return null;
+	return `wss://${match[1]}.supabase.co/realtime/v1/websocket?` + new URLSearchParams({
+		apikey: key,
+		vsn: "1.0.0"
+	});
+}
+function createSharedChangeSignal({ url, WebSocketImpl = globalThis.WebSocket, setTimer = setTimeout, clearTimer = clearTimeout, setRepeat = setInterval, clearRepeat = clearInterval } = {}) {
+	const listeners = /* @__PURE__ */ new Set();
+	let socket, heartbeat, retry, notice, ref = 0, attempts = 0, live = false, revision;
+	const send = (topic, event, payload = {}) => {
+		if (socket?.readyState === 1) socket.send(JSON.stringify({
+			topic,
+			event,
+			payload,
+			ref: String(++ref)
+		}));
+	};
+	const notify = () => {
+		if (notice) return;
+		notice = setTimer(() => {
+			notice = void 0;
+			for (const listener of [...listeners]) try {
+				listener(revision);
+			} catch {}
+		}, coalesceMs);
+	};
+	function stop() {
+		live = false;
+		clearRepeat(heartbeat);
+		heartbeat = void 0;
+		clearTimer(retry);
+		retry = void 0;
+		if (socket) {
+			const closing = socket;
+			socket = void 0;
+			closing.onopen = closing.onmessage = closing.onclose = closing.onerror = null;
+			try {
+				closing.close();
+			} catch {}
+		}
+	}
+	function connect() {
+		if (!url || !WebSocketImpl || socket || !listeners.size) return;
+		const current = socket = new WebSocketImpl(url);
+		current.onopen = () => {
+			send("realtime:atlas-demo-revision", "phx_join", { config: {
+				broadcast: {
+					self: false,
+					ack: false
+				},
+				presence: { key: "" },
+				private: false
+			} });
+			heartbeat = setRepeat(() => send("phoenix", "heartbeat"), heartbeatMs);
+		};
+		current.onmessage = (message) => {
+			let data;
+			try {
+				data = JSON.parse(message.data);
+			} catch {
+				return;
+			}
+			if (data.event === "phx_reply" && data.topic === "realtime:atlas-demo-revision" && data.payload?.status === "ok" && !live) {
+				live = true;
+				attempts = 0;
+				notify();
+			} else if (data.event === "broadcast" && data.payload?.event === "revision") {
+				const next = data.payload.payload?.revision;
+				if (Number.isSafeInteger(next)) revision = Math.max(revision || 0, next);
+				notify();
+			} else if (data.event === "phx_error" || data.event === "phx_close") current.close();
+		};
+		current.onerror = () => current.close();
+		current.onclose = () => {
+			if (socket !== current) return;
+			const wasLive = live;
+			socket = void 0;
+			live = false;
+			clearRepeat(heartbeat);
+			heartbeat = void 0;
+			if (wasLive) notify();
+			if (!listeners.size) return;
+			retry = setTimer(() => {
+				retry = void 0;
+				connect();
+			}, Math.min(3e4, 1e3 * 2 ** Math.min(attempts++, 5)));
+		};
+	}
+	return {
+		subscribe(listener) {
+			listeners.add(listener);
+			connect();
+			return () => {
+				listeners.delete(listener);
+				if (!listeners.size) stop();
+			};
+		},
+		live: () => live,
+		pollGate(now = Date.now) {
+			let last = now();
+			return {
+				due() {
+					const time = now();
+					if (live && time - last < 6e4) return false;
+					last = time;
+					return true;
+				},
+				touch() {
+					last = now();
+				}
+			};
+		}
+	};
+}
+var signals = /* @__PURE__ */ new Map();
+var realtimeKey = () => "sb_publishable_gblLL3Sf3x_igu_xvxSkuA_gldNu-k7";
+function sharedChangeSignal(endpoint, key = realtimeKey()) {
+	const url = realtimeSocketUrl(endpoint, key);
+	const id = url || "disabled";
+	if (!signals.has(id)) signals.set(id, createSharedChangeSignal({ url }));
+	return signals.get(id);
+}
 //#endregion
 //#region src/adapters/web/useSharedPageQuery.js
 function useSharedPageQuery(endpoint, resource, params, { seed = null, enabled = true } = {}) {
@@ -132025,13 +132186,21 @@ function useSharedPageQuery(endpoint, resource, params, { seed = null, enabled =
 			}
 		}
 		const start = seed && !attempt ? null : setTimeout(refresh, 160);
-		const timer = setInterval(refresh, 15e3);
+		const signal = sharedChangeSignal(endpoint), gate = signal.pollGate();
+		const timer = setInterval(() => {
+			if (gate.due()) refresh();
+		}, 15e3);
+		const stopSignal = signal.subscribe(() => {
+			gate.touch();
+			refresh();
+		});
 		window.addEventListener("focus", refresh);
 		window.addEventListener("online", refresh);
 		document.addEventListener("visibilitychange", refresh);
 		return () => {
 			clearTimeout(start);
 			clearInterval(timer);
+			stopSignal();
 			window.removeEventListener("focus", refresh);
 			window.removeEventListener("online", refresh);
 			document.removeEventListener("visibilitychange", refresh);
@@ -133531,7 +133700,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 }
 async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false, queryScope, canonicalContextIds } = {}) {
 	const prior = state.checkpoint;
-	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "af67c071b0fdba629bfca43dddfba772fd9c63c047338980cc1a09d10f410ea0" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
+	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "0ec6868e4dc1821ea356df0b43c48f905ad782aec53eb69454f3a52f4c44f84c" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
 		designVersion: "v18",
 		deferArticleMaster: true,
