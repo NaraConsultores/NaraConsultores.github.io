@@ -116,7 +116,7 @@ async function inspectConfirmed() {
 }
 
 async function installConfirmed() {
-  assert.equal(process.env.GITHUB_EVENT_NAME, 'workflow_dispatch')
+  assert.ok(['workflow_dispatch', 'schedule'].includes(process.env.GITHUB_EVENT_NAME))
   assert.equal(process.env.GITHUB_REF, 'refs/heads/main')
   assert.equal(process.env.GITHUB_REPOSITORY?.toLowerCase(), 'naraconsultores/naraconsultores.github.io')
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('ACTIONS_ID_TOKEN_')))

@@ -33,7 +33,7 @@ jobs:
   actualizar:
     if: github.event_name != 'workflow_dispatch' || !inputs.prepare_versioned_statements
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -60,6 +60,19 @@ jobs:
         env:
           ATLAS_CHECKPOINT_PROCESSOR: ${{ inputs.prepare_screen_queries && '.github/atlas/queries-candidate' || 'demo-app-importaciones-cp/atlas-checkpoint' }}
           ATLAS_STARTUP_SCREEN_QUERIES: ${{ inputs.prepare_screen_queries && 'true' || 'false' }}
+      - name: Preparar Estados de cuenta
+        # Después de consolidar, rehace la copia de Pagos que lee Estados de cuenta si quedó pendiente.
+        if: github.event_name != 'push' && !inputs.prepare_screen_queries
+        shell: bash
+        run: |
+          log="$RUNNER_TEMP/atlas-statements.log"
+          status=0
+          node --max-old-space-size=5120 .github/atlas/statement-209/refresh-statements.mjs demo-app-importaciones-cp 2>&1 | tee "$log" || status=$?
+          if [ "$status" -ne 0 ] && grep -qE 'aún debe consolidar|cambió durante la preparación|HTTP (409|429|5[0-9]{2})|fetch failed|TimeoutError' "$log"; then
+            echo "::warning title=ATLAS Estados de cuenta::Hay guardados recientes por consolidar. La siguiente ejecución preparará Estados de cuenta."
+            exit 0
+          fi
+          exit "$status"
 
   preparar_estados_209:
     if: github.event_name == 'workflow_dispatch' && inputs.prepare_versioned_statements
