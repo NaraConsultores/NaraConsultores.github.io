@@ -2682,7 +2682,7 @@ function configuredProjectionConcepts(config) {
 	}));
 }
 //#endregion
-//#region node_modules/pdf-lib/dist/pdf-lib.esm.js
+//#region ../../../atlas-fuente-211-espejo/04_DEMO/02_app/node_modules/pdf-lib/dist/pdf-lib.esm.js
 /*! *****************************************************************************
 Copyright (c) Microsoft Corporation. All rights reserved.
 Licensed under the Apache License, Version 2.0 (the "License"); you may not use
@@ -40027,7 +40027,8 @@ var WAREHOUSE_WORK_FIELDS = [
 ];
 var warehouseWorkComplete = (warehouse) => Number.isFinite(Number(warehouse?.total)) && Number(warehouse.total) > 0 && warehouse.worked != null && warehouse.worked !== "" && Number(warehouse.worked) === Number(warehouse.total);
 var REPLAY_BEFORE_WAREHOUSE_CLOSE = Symbol("replayBeforeWarehouseClose");
-var WAREHOUSE_CLOSE_POLICY = "DEC-297";
+var WAREHOUSE_FINALIZATION_POLICY = "DEC-20261205-ATLAS-CIERRE-ALMACEN-01";
+var REPLAY_BEFORE_WAREHOUSE_FINALIZATION = Symbol("replayBeforeWarehouseFinalization");
 function warehouseStageProgress(exp) {
 	const warehouse = exp.warehouse, release = exp.importaciones?.release;
 	const released = release?.status === "liberado" || Boolean(warehouse?.source?.kind === "AIRTABLE_SNAPSHOT" && (release?.date || exp.followupDates?.customsReleased));
@@ -40036,7 +40037,8 @@ function warehouseStageProgress(exp) {
 		completed: released && warehouse?.state === "Finalizado" && warehouseWorkComplete(warehouse)
 	};
 }
-var costeoWarehouseProblem = (exp) => warehouseStageProgress(exp).completed ? "" : "Almacén debe quedar finalizado al 100 % para cerrar el costeo.";
+var costeoReleaseProblem = (exp) => warehouseStageProgress(exp).released ? "" : "Registra la liberación aduanera antes de cerrar Costeo.";
+var warehouseCosteoClosed = (exp) => Boolean(exp.costeo?.followup?.finalizedAt || observedCosteoHistory(exp));
 var warehouseCostRule = (exp) => exp?.costeo?.followup?.ruleId || exp?.warehouse?.mirror || "";
 var cleanKey = (value) => String(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 var safeValue = (value) => Array.isArray(value) ? value.map(safeValue).filter(Boolean).join(" · ") : ["string", "number"].includes(typeof value) ? String(value).replace(/https?:\/\/[^\s<>"']+/gi, "[Referencia externa omitida]").replace(/(?:file:\/\/|[A-Za-z]:[\\/]|\\\\)[^\s<>"']+/g, "[Ruta privada omitida]") : null;
@@ -42889,7 +42891,7 @@ function openSupplierCatalogRecord(api, catalog, item, saveRecord) {
 //#endregion
 //#region src/modules/administracion/nationalizationCatalog.js
 var norm$5 = (value) => String(value || "").replace(/\uFFFD/g, "e").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-var fiscalNames = [
+var fiscalNames$1 = [
 	"ACONISA",
 	"AIMAR",
 	"ALDECASA",
@@ -42918,7 +42920,7 @@ var fiscalNames = [
 function nationalizationTypeId(state, place) {
 	if (Object.hasOwn(place, "nationalizedInId")) return place.nationalizedInId;
 	if (/^aduana\b/i.test(place.label)) return state.catalogs?.nationalizedIn?.find((row) => norm$5(row.label) === "frontera")?.id || "";
-	if (fiscalNames.includes(norm$5(place.label))) return state.catalogs?.nationalizedIn?.find((row) => norm$5(row.label) === "almacen fiscal")?.id || "";
+	if (fiscalNames$1.includes(norm$5(place.label))) return state.catalogs?.nationalizedIn?.find((row) => norm$5(row.label) === "almacen fiscal")?.id || "";
 	return "";
 }
 function initializeNationalizationCatalog(state) {
@@ -110875,6 +110877,7 @@ function reduceV18(state, action) {
 			}
 			const changed = Object.fromEntries(Object.entries(normalized).filter(([key, value]) => row[key] !== value));
 			if (!Object.keys(changed).length) continue;
+			if (changed.state === "Finalizado" && !action[REPLAY_BEFORE_WAREHOUSE_FINALIZATION] && !warehouseCosteoClosed(exp)) throw new Error(`${exp.id}: cierra el Costeo de la OI antes de finalizar Almacén. Puedes guardar el avance en Proceso.`);
 			if ((Object.hasOwn(changed, "state") || Object.hasOwn(changed, "worked")) && (normalized.state ?? row.state) === "Finalizado" && !warehouseWorkComplete({
 				...row,
 				...normalized
@@ -117109,10 +117112,55 @@ function normalizeMirrorAvailabilityRows(rows) {
 	return result;
 }
 //#endregion
+//#region src/modules/costeo/costFiles.js
+var names = {
+	21: ["FLETE INTERNACIONAL"],
+	31: ["SEGURO MERCADERIA"],
+	32: ["SEGURO MERCADERIA CIRCULAR TEC"],
+	35: ["OTROS GASTOS"],
+	79: ["ALMACEN DE ADUANA"],
+	80: ["SERVICIO POR SEGURIDAD ADUANER", "SERVICIO POR SEGURIDAD ADUANERA"],
+	81: ["SERVICIO POR TRANSMISION ELECT", "SERVICIO POR TRANSMISION ELECTRONICA"],
+	99: ["OTROS COSTOS EN ORIGEN"],
+	280: ["CUENTA DE REGISTRO M GRAVABLE"],
+	282: ["OTROS GASTOS EN DESTINO"],
+	283: ["OTROS SERVICIOS AGENCIA"],
+	300: ["ALMACEN FISCAL ADUANA"],
+	311: ["DEMORAS Y ESTADIA"],
+	540: ["FLETE NACIONAL TERRESTRE"],
+	541: ["TRANSP FRONT A ALM FIS O BOD", "TRANSP. FRONT A ALM.FIS O BOD."]
+};
+var key$1 = (value) => normalizeImportHeader(value).replace(/[^A-Z0-9 ]/g, "").replace(/\s+/g, " ").trim();
+var components = new Map(Object.entries(names).flatMap(([udc, labels]) => labels.map((label) => [key$1(label), {
+	id: udc,
+	udc: Number(udc)
+}])));
+var fiscalNames = new Map([
+	["dai", "DAI"],
+	["isc", "ISC"],
+	["otros-isc", "Otros ISC"]
+]);
+for (const [id, label] of fiscalNames) components.set(key$1(label), {
+	id,
+	udc: null
+});
+function expectedForNativeJdeDetail(expected, actual, source) {
+	if (source?.normalized !== false || source.aggregation !== "COMPONENT_RAW_SUM_BEFORE_ROUNDING") return expected;
+	const existing = new Set(expected.map((row) => row.id));
+	const reported = new Set(actual.map((row) => row.id));
+	const missingTaxes = [...fiscalNames].filter(([id]) => reported.has(id) && !existing.has(id)).map(([id, name]) => ({
+		id,
+		udc: null,
+		concept: `${name} · sin importe en liquidación`,
+		amount: 0
+	}));
+	return [...expected, ...missingTaxes];
+}
+//#endregion
 //#region src/modules/costeo/costTargets.js
 var clean$2 = (value) => String(value ?? "").trim();
 var normalize$1 = (value) => clean$2(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-var key$1 = (values) => values.map(normalize$1).join("|");
+var key = (values) => values.map(normalize$1).join("|");
 var targetFields = (exp) => {
 	const shipment = exp?.importaciones?.shipment;
 	return [
@@ -117123,18 +117171,18 @@ var targetFields = (exp) => {
 };
 var observedKey = (item) => {
 	const row = item.observed || item;
-	return key$1([
+	return key([
 		row["Nombre proveedor"],
 		row["País"],
 		row["Tipo transporte"]
 	]);
 };
-var costTargetKeyForExpediente = (exp) => key$1(targetFields(exp));
+var costTargetKeyForExpediente = (exp) => key(targetFields(exp));
 var indexObservedCostTargets = (state) => Map.groupBy(state.observedTargets?.costs || [], observedKey);
 function resolveCostTarget(state, exp) {
 	const fields = targetFields(exp);
 	if (fields.some((value) => !normalize$1(value))) return null;
-	const sought = key$1(fields);
+	const sought = key(fields);
 	const matches = (state.observedTargets?.costs || []).filter((item) => observedKey(item) === sought);
 	if (matches.length !== 1) return null;
 	const item = matches[0], row = item.observed || item;
@@ -118802,10 +118850,8 @@ function costeoClosureReview(state, scope, observations = {}) {
 			if (cost?.returns?.some((entry) => entry.status !== "accepted")) prerequisites.push("Resuelve la devolución pendiente de Importaciones.");
 			if (cost?.releasedAt) prerequisites.push("La regla de esta OI ya fue liberada.");
 			if (!cost?.ruleId) prerequisites.push("Regla espejo pendiente para cerrar Costeo. Regístrala en «Aplicación en JDE».");
-			if (member) {
-				const warehouse = costeoWarehouseProblem(member);
-				if (warehouse) prerequisites.push(warehouse);
-			}
+			const releaseProblem = member && costeoReleaseProblem(member);
+			if (releaseProblem) prerequisites.push(releaseProblem);
 			if (!attempt?.sourceDocumentId || absoluteCents === null || !attempt.fingerprint || attempt.version !== version?.version || attempt.oiNumber !== oi || !(reviewed || attempt.status === "imported")) prerequisites.push("Carga COSTOS JD vigente.");
 			else if (cost?.ruleId && attempt.ruleId !== cost.ruleId) prerequisites.push("Comprueba COSTOS JD con la regla registrada.");
 			else if (requiresConfirmation && !observation) prerequisites.push("Escribe el motivo de la diferencia.");
@@ -118855,6 +118901,11 @@ function getMirrorRows(state) {
 	});
 }
 var mirrorRegistrationCode = (value) => String(value || "").trim().toUpperCase();
+var occupiedMirrorStates = [
+	"reserved",
+	"applied",
+	"occupied"
+];
 function mirrorRegistrationAssignment(exp) {
 	const cost = exp.costeo?.followup;
 	const ruleId = mirrorRegistrationCode(cost?.ruleId);
@@ -118867,33 +118918,54 @@ function mirrorRegistrationAssignment(exp) {
 function mirrorRegistrationChoices(state, exp) {
 	const currentCode = mirrorRegistrationCode(exp.costeo?.followup?.ruleId);
 	const assignments = /* @__PURE__ */ new Map();
-	for (const entry of [...state.projectedMirrorAssignments || [], ...state.expedientes.map(mirrorRegistrationAssignment)]) if (entry && entry.id !== exp.id) assignments.set(entry.ruleId, entry.oiNumber);
+	const casesById = new Map(state.expedientes.map((item) => [item.id, item]));
+	const track = (rule, id, oiNumber) => {
+		const code = mirrorRegistrationCode(rule);
+		if (!code || id === exp.id || !id && !oiNumber) return;
+		if (!assignments.has(code)) assignments.set(code, /* @__PURE__ */ new Map());
+		assignments.get(code).set(id || oiNumber, {
+			expedienteId: id,
+			oi: oiNumber || null
+		});
+	};
+	for (const entry of state.reservations || []) if (entry.type === "cost-rule" && entry.status === "occupied") track(entry.ruleId, entry.expedienteId, entry.oiNumber || oiFor(casesById.get(entry.expedienteId) || {}));
+	for (const entry of [...state.projectedMirrorAssignments || [], ...state.expedientes.map(mirrorRegistrationAssignment)]) if (entry) track(entry.ruleId, entry.id, entry.oiNumber);
 	const available = [], pending = [], occupied = [];
 	for (const rule of getMirrorRows(state)) {
 		const code = mirrorRegistrationCode(rule.ruleId || rule.id);
-		if (code === currentCode || rule.active === false) continue;
-		if (assignments.has(code) || [
-			"reserved",
-			"applied",
-			"occupied"
-		].includes(rule.availabilityStatus)) occupied.push({
-			code,
-			oi: assignments.get(code) || rule.oiNumber || rule.externalOi
-		});
-		else if (rule.available) available.push({
+		if (rule.active === false) continue;
+		const localStatus = occupiedMirrorStates.includes(rule.status);
+		if (localStatus) track(code, rule.expedienteId, rule.oiNumber);
+		const linked = assignments.get(code);
+		if (linked || occupiedMirrorStates.includes(rule.availabilityStatus)) {
+			const externalOccupancy = !(linked || localStatus) && rule.externalStatus === "occupied" ? JSON.stringify([
+				rule.externalOi,
+				rule.availabilityCheckedAt,
+				rule.externalAsOf,
+				rule.availabilityEvidenceId
+			]) : null;
+			const holders = [...linked?.values() || []];
+			if (rule.externalStatus === "occupied" && !holders.some((row) => row.oi && row.oi === rule.externalOi)) holders.push({
+				oi: rule.externalOi,
+				expedienteId: rule.externalExpedienteId
+			});
+			occupied.push({
+				code,
+				ruleId: rule.ruleId,
+				...holders[0],
+				holders,
+				externalOccupancy
+			});
+		} else if (code !== currentCode && rule.available) available.push({
 			value: code,
 			label: rule.ruleId || rule.id
 		});
-		else if (rule.availabilityStatus === "unconfirmed") pending.push({
+		else if (code !== currentCode && rule.availabilityStatus === "unconfirmed") pending.push({
 			value: code,
 			label: rule.ruleId || rule.id,
 			ruleId: rule.ruleId
 		});
 	}
-	for (const [code, oi] of assignments) if (code !== currentCode && !occupied.some((rule) => rule.code === code)) occupied.push({
-		code,
-		oi
-	});
 	if (currentCode) available.unshift({
 		value: currentCode,
 		label: `${exp.costeo.followup.ruleId} · Actual`
@@ -120042,22 +120114,27 @@ function reduceCosteoFollowup(source, action) {
 			const ruleId = requiredText(p.ruleId, "Regla validada en JDE").toUpperCase();
 			requireCondition(ruleId.length <= 50 && !/[\r\n\t]/.test(ruleId), "Ingresa un código de regla de JDE válido.");
 			if (p.catalogSelection === true) {
-				const choices = mirrorRegistrationChoices(state, exp);
-				if (ruleId === choices.currentCode) return source;
-				const pending = choices.pending.find((row) => row.value === ruleId);
-				if (pending && p.availabilityConfirmed === true) recordMirrorAvailability(state, [{
-					ruleId: pending.ruleId,
-					status: "available",
-					oiNumber: ""
-				}], {
-					...action,
-					at,
-					actor
-				}, {
-					source: "MANUAL_JDE_CPD",
-					meta: MIRROR_CONTEXT_META
-				});
-				else requireCondition(choices.available.some((row) => row.value === ruleId), pending ? "Confirma en JDE / CPD que la regla está libre." : "La regla ya no está disponible. Vuelve a abrir el selector.");
+				if (ruleId === mirrorRegistrationCode(followup.ruleId)) return source;
+				const rule = state.mirrorRules.find((row) => mirrorRegistrationCode(row.ruleId || row.id) === ruleId);
+				requireCondition(rule && rule.active !== false, "Selecciona un código activo del catálogo de reglas espejo.");
+				if (p.availabilityConfirmed === true) {
+					const choices = mirrorRegistrationChoices(state, exp);
+					const pending = choices.pending.some((row) => row.value === ruleId);
+					const externalConfirmed = Boolean(p.externalOccupancy) && choices.occupied.some((row) => row.code === ruleId && row.externalOccupancy === p.externalOccupancy);
+					if (pending || externalConfirmed) recordMirrorAvailability(state, [{
+						ruleId: rule.ruleId,
+						status: "available",
+						oiNumber: ""
+					}], {
+						...action,
+						at,
+						actor
+					}, {
+						source: "MANUAL_JDE_CPD",
+						meta: MIRROR_CONTEXT_META,
+						...externalConfirmed && { observation: "Disponibilidad confirmada en JDE / CPD desde el registro de regla espejo." }
+					});
+				}
 			}
 			if (ruleId === followup.ruleHistory?.at(-1)?.ruleId) return source;
 			followup.ruleHistory = [...followup.ruleHistory || [], {
@@ -120298,7 +120375,7 @@ function reduceCosteoFollowup(source, action) {
 				} : row)
 			}, exp.id).expectedAmounts;
 			if (p.base === "summary") requireCondition(new Set(p.resultRows?.map((row) => String(row.id ?? row.udc ?? row.code ?? row.concept))).size === p.resultRows?.length, "El resumen contiene conceptos repetidos; no sume detalle y resumen juntos.");
-			const result = compareJdeCosts(expected, p.resultRows);
+			const result = compareJdeCosts(p.base === "detail" ? expectedForNativeJdeDetail(expected, p.resultRows || [], p.file?.source) : expected, p.resultRows);
 			const previousDocument = replaceCurrent ? state.documents.find((doc) => doc.id === attempt.sourceDocumentId) : null;
 			const documentId = storeFile(state, p.file, {
 				id: previousDocument?.id,
@@ -120486,8 +120563,8 @@ function reduceCosteoFollowup(source, action) {
 			requireCondition(version && version.version === p.version && attempt?.id === p.attemptId && attempt.version === version.version, "La versión o el resultado cambiaron. Revisa la comprobación vigente.");
 			if (accountingDeliveryCurrent(state, exp)) return source;
 			if (!action[REPLAY_BEFORE_WAREHOUSE_CLOSE]) {
-				const warehouseProblem = costeoWarehouseProblem(exp);
-				requireCondition(!warehouseProblem, warehouseProblem);
+				const releaseProblem = costeoReleaseProblem(exp);
+				requireCondition(!releaseProblem, releaseProblem);
 			}
 			if (p.sourceFingerprint != null) requireCondition(attempt.fingerprint === p.sourceFingerprint, "El resultado cambió; revisa el Excel vigente.");
 			requireCondition(!followup.draft && !followup.pendingTaxSnapshot && !followup.pendingServiceSnapshot, "Revalida las fuentes vigentes antes de finalizar.");
@@ -122040,7 +122117,11 @@ async function prepareEntry(action, ui, storeAttachment, after, before) {
 	};
 	if (closingPolicyActions.has(action.type)) currentAction = {
 		...currentAction,
-		costeoClosingPolicy: action.type === "COST18_FINALIZE" ? WAREHOUSE_CLOSE_POLICY : "DEC-296"
+		costeoClosingPolicy: action.type === "COST18_FINALIZE" ? WAREHOUSE_FINALIZATION_POLICY : "DEC-296"
+	};
+	if (action.type === "WAREHOUSE_UPDATE_ROWS") currentAction = {
+		...currentAction,
+		warehouseFinalizationPolicy: WAREHOUSE_FINALIZATION_POLICY
 	};
 	if (action.type === "COST18_FINALIZE") currentAction = {
 		...currentAction,
@@ -122235,7 +122316,8 @@ function applyJournalEntries(state, entries) {
 		if (action.type === "IMPORT18_SET_TARIFF_OPTIONS" || tariffSourceActions.has(action.type)) action[REPLAY_TARIFF_HISTORY] = true;
 		if (tariffSourceActions.has(action.type) && !["preliq-worksheet-cb-v2", "preliq-worksheet-cb-v1"].includes(action.tariffCorrectionPolicy)) action[REPLAY_OLD_TARIFF_CORRECTION] = true;
 		if (closingPolicyActions.has(action.type) && !action.costeoClosingPolicy) action[REPLAY_PREVIOUS_CLOSING_POLICY] = true;
-		if (action.type === "COST18_FINALIZE" && action.costeoClosingPolicy !== "DEC-297") action[REPLAY_BEFORE_WAREHOUSE_CLOSE] = true;
+		if (action.type === "COST18_FINALIZE" && !["DEC-297", "DEC-20261205-ATLAS-CIERRE-ALMACEN-01"].includes(action.costeoClosingPolicy)) action[REPLAY_BEFORE_WAREHOUSE_CLOSE] = true;
+		if (action.type === "WAREHOUSE_UPDATE_ROWS" && action.warehouseFinalizationPolicy !== "DEC-20261205-ATLAS-CIERRE-ALMACEN-01") action[REPLAY_BEFORE_WAREHOUSE_FINALIZATION] = true;
 		if (action.type === "COST18_FINALIZE" && action.costeoGroupClosingPolicy !== "DEC-20261202-ATLAS-COSTEO-CIERRE-PAQUETE-01") action[REPLAY_BEFORE_GROUP_CLOSE] = true;
 		if (usesVatPolicy(action.type) && action.costeoVatPolicy !== "DEC-328") action[REPLAY_PREVIOUS_VAT] = true;
 		if (usesDaiPolicy(action) && action.costeoBulletinDaiPolicy !== "DEC-391") action[REPLAY_PREVIOUS_DAI] = true;
@@ -122405,7 +122487,7 @@ async function packPaymentDirectoryReaderBlocks(state, entry, storeFile) {
 }
 //#endregion
 //#region src/adapters/web/startupRead.js
-var webCheckpointContract = "a00b0b0a2b05b2f7bd283ce2acdc47504000fceaa8bed0b38f340e1cd42d3f66";
+var webCheckpointContract = "4eb95b749248be1d15fa8772e00296497bd259afd482a0a14208a8a4691d22af";
 var webReaderContract = "operativas-5";
 var startupRequest;
 function stateReadPath(simple, contract, after, reader = "") {
@@ -123819,7 +123901,7 @@ var IMPORT_SERVICE_CAPTURE_SLUGS = [
 	"servicios-revision-ocr"
 ];
 var IMPORT_SERVICE_SELECTOR_SLUGS = ["seleccionar-expedientes-servicio", "servicios-ocr-seleccionar-expedientes"];
-Boolean("https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/atlas-demo-web-209") && new URLSearchParams(globalThis.location?.search).get("espacio");
+Boolean("https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/atlas-demo-web-212") && new URLSearchParams(globalThis.location?.search).get("espacio");
 new URLSearchParams(globalThis.location?.search).get("espacio");
 var ARTICLE_CONSULTATION = "articulos-factura";
 async function readAdminCatalogEditor(endpoint, catalogo, role, registro) {
@@ -126602,6 +126684,7 @@ function mirrorCatalog(state) {
 				"type",
 				"status",
 				"expedienteId",
+				"oiNumber",
 				"ruleId"
 			]))
 		}
@@ -129394,6 +129477,9 @@ async function sharedQueryChanges(before, after, attachmentReference, options, c
 	};
 }
 //#endregion
+//#region src/adapters/web/versionedDemoBackend.js
+var usesVersionedDemoBackend = (endpoint) => typeof endpoint === "string" && /\/atlas-demo-web-(?:209|212)$/.test(endpoint);
+//#endregion
 //#region src/adapters/web/webDemo.js
 var storageKey = "atlas-demo.workspace.v1";
 var fileMarker = "__atlasWebFile";
@@ -129771,7 +129857,7 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 				retained.add(saved[fileMarker]);
 				return saved;
 			};
-			if (publishScreenQueries && (activeEndpoint.endsWith("/atlas-demo-web-209") || action.type === "ADMIN_IMPORT_PAYMENT_DIRECTORY")) {
+			if (publishScreenQueries && (usesVersionedDemoBackend(activeEndpoint) || action.type === "ADMIN_IMPORT_PAYMENT_DIRECTORY")) {
 				directoryBlocks = await packPaymentDirectoryReaderBlocks(after, entry, retainFile);
 				entry.legacyPaymentState = {
 					encoding: paymentReaderBlockEncoding,
@@ -130923,7 +131009,7 @@ async function preparePrivateSession(dataset, options = {}) {
 	if (dataset.articleMaster) state.articleMaster = preparePrivateArticleMaster(dataset.articleMaster);
 	if (dataset.translationFormats) state.translationFormats = validateTranslationFormats(publicMetadata(dataset.translationFormats));
 	if (dataset.paymentExamples?.length) {
-		const [{ installPaymentExamples }, { generateFile }] = await Promise.all([import("./chunk-paymentExamples-llCl7gGW.mjs"), Promise.resolve().then(() => files_exports)]);
+		const [{ installPaymentExamples }, { generateFile }] = await Promise.all([import("./chunk-paymentExamples-CF-A64S6.mjs"), Promise.resolve().then(() => files_exports)]);
 		await installPaymentExamples(state, dataset.paymentExamples, generateFile);
 	}
 	return initializeTimeGoals(initializeExpedienteTimestamps(state));
@@ -131618,7 +131704,7 @@ async function installPublishedPaymentData(state, fetchImpl = globalThis.fetch) 
 	const { accounts, examples } = await response.json();
 	if (!Array.isArray(accounts) || !Array.isArray(examples)) throw Error("Los datos publicados de Pagos no son válidos.");
 	if (examples.length) {
-		const [{ installPaymentExamples }, { generateFile }] = await Promise.all([import("./chunk-paymentExamples-llCl7gGW.mjs"), Promise.resolve().then(() => files_exports)]);
+		const [{ installPaymentExamples }, { generateFile }] = await Promise.all([import("./chunk-paymentExamples-CF-A64S6.mjs"), Promise.resolve().then(() => files_exports)]);
 		await installPaymentExamples(state, examples, generateFile);
 	}
 	return {
@@ -131662,7 +131748,7 @@ async function prepareStartupSession({ mode = "auto", localEnabled = false, fetc
 			} : event)
 		};
 		if (local?.localPaymentOpenings) {
-			const { prepareRevolvingOpenings } = await import("./chunk-prepare-revolving-opening-b9Utc__D.mjs");
+			const { prepareRevolvingOpenings } = await import("./chunk-prepare-revolving-opening-D9SOnI-Z.mjs");
 			state = prepareRevolvingOpenings({
 				...state,
 				localPaymentDemo: true,
@@ -131976,7 +132062,7 @@ function saveSupplierCatalogRecord(endpoint, api, catalog, expected, onSaved) {
 		return true;
 	};
 }
-lazy(() => import("./chunk-SupplierCatalog-DzM_RV4T.mjs"));
+lazy(() => import("./chunk-SupplierCatalog-BJtPoj9Z.mjs"));
 async function openServiceSupplierDialog(api, item, onSaved) {
 	if (!canConfigureCatalog(api.state, "serviceSuppliers")) return;
 	const endpoint = api.adminEndpoint || api.serviceCaptureEndpoint;
@@ -132240,42 +132326,6 @@ function useSharedPageQuery(endpoint, resource, params, { seed = null, enabled =
 		retry: () => retry((value) => value + 1)
 	};
 }
-//#endregion
-//#region src/modules/costeo/costFiles.js
-var names = {
-	21: ["FLETE INTERNACIONAL"],
-	31: ["SEGURO MERCADERIA"],
-	32: ["SEGURO MERCADERIA CIRCULAR TEC"],
-	35: ["OTROS GASTOS"],
-	79: ["ALMACEN DE ADUANA"],
-	80: ["SERVICIO POR SEGURIDAD ADUANER", "SERVICIO POR SEGURIDAD ADUANERA"],
-	81: ["SERVICIO POR TRANSMISION ELECT", "SERVICIO POR TRANSMISION ELECTRONICA"],
-	99: ["OTROS COSTOS EN ORIGEN"],
-	280: ["CUENTA DE REGISTRO M GRAVABLE"],
-	282: ["OTROS GASTOS EN DESTINO"],
-	283: ["OTROS SERVICIOS AGENCIA"],
-	300: ["ALMACEN FISCAL ADUANA"],
-	311: ["DEMORAS Y ESTADIA"],
-	540: ["FLETE NACIONAL TERRESTRE"],
-	541: ["TRANSP FRONT A ALM FIS O BOD", "TRANSP. FRONT A ALM.FIS O BOD."]
-};
-var key = (value) => normalizeImportHeader(value).replace(/[^A-Z0-9 ]/g, "").replace(/\s+/g, " ").trim();
-var components = new Map(Object.entries(names).flatMap(([udc, labels]) => labels.map((label) => [key(label), {
-	id: udc,
-	udc: Number(udc)
-}])));
-components.set("DAI", {
-	id: "dai",
-	udc: null
-});
-components.set("ISC", {
-	id: "isc",
-	udc: null
-});
-components.set("OTROS ISC", {
-	id: "otros-isc",
-	udc: null
-});
 //#endregion
 //#region src/components/Pagination.js
 function Pagination({ label, page, pages, onPage, summary, disabled = false, children }) {
@@ -133709,7 +133759,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 }
 async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false, queryScope, canonicalContextIds } = {}) {
 	const prior = state.checkpoint;
-	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "a00b0b0a2b05b2f7bd283ce2acdc47504000fceaa8bed0b38f340e1cd42d3f66" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
+	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "4eb95b749248be1d15fa8772e00296497bd259afd482a0a14208a8a4691d22af" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
 		designVersion: "v18",
 		deferArticleMaster: true,
@@ -133767,4 +133817,4 @@ async function buildStartupCheckpoint(state, readPublishedAsset, { includeQuerie
 	};
 }
 //#endregion
-export { paymentRecord as C, localDateKey as D, isOfficialSupplierSource as E, canConfigureCatalog as O, fromCents as S, toCents as T, sameStatementAccount as _, SearchableSelect as a, supplierPaymentCondition as b, buildStartupCheckpoint, querySharedScreen as c, checkpointAssetBase, checkpointProcessorContract, createPublishedOperationalService, reduceFinance as d, openSupplierCatalogRecord as f, currentSupplierConfig as g, AVAILABLE_CREDIT_PROJECTION as h, saveSupplierCatalogRecord as i, readAdminCatalogEditor as l, supplierTypeLabels as m, useSharedPageQuery as n, normalizeAdminText as o, supplierDirectory as p, openServiceSupplierDialog as r, openSharedAdminParameters as s, Pagination as t, roleOf as u, validPaymentDate as v, requireCondition as w, addFinanceDocument as x, matchesSupplierFilters as y };
+export { fromCents as C, isOfficialSupplierSource as D, toCents as E, localDateKey as O, addFinanceDocument as S, requireCondition as T, currentSupplierConfig as _, SearchableSelect as a, matchesSupplierFilters as b, buildStartupCheckpoint, openSharedAdminParameters as c, checkpointAssetBase, checkpointProcessorContract, createPublishedOperationalService, roleOf as d, reduceFinance as f, AVAILABLE_CREDIT_PROJECTION as g, supplierTypeLabels as h, saveSupplierCatalogRecord as i, canConfigureCatalog as k, querySharedScreen as l, supplierDirectory as m, useSharedPageQuery as n, usesVersionedDemoBackend as o, openSupplierCatalogRecord as p, openServiceSupplierDialog as r, normalizeAdminText as s, Pagination as t, readAdminCatalogEditor as u, sameStatementAccount as v, paymentRecord as w, supplierPaymentCondition as x, validPaymentDate as y };
