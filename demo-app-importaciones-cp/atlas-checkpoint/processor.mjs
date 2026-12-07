@@ -2682,7 +2682,7 @@ function configuredProjectionConcepts(config) {
 	}));
 }
 //#endregion
-//#region node_modules/pdf-lib/dist/pdf-lib.esm.js
+//#region ../../../../../../Documents/ChatGPT/CP - GESTION DE COMPRAS/work/atlas-fuente-211-espejo/04_DEMO/02_app/node_modules/pdf-lib/dist/pdf-lib.esm.js
 /*! *****************************************************************************
 Copyright (c) Microsoft Corporation. All rights reserved.
 Licensed under the Apache License, Version 2.0 (the "License"); you may not use
@@ -36821,6 +36821,648 @@ var liquidacionFormatoLayout_default = {
 	logo: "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"
 };
 //#endregion
+//#region src/modules/administracion/incoterms.js
+var FORMATO_INCOTERMS = [
+	"FOB",
+	"EXW",
+	"CIF",
+	"CFR",
+	"DTP",
+	"DAP",
+	"CPT",
+	"CNF",
+	"FCA"
+];
+var incotermCatalog = (state) => state.catalogs?.incoterms ?? FORMATO_INCOTERMS.map((label, index) => ({
+	id: `incoterms-${index + 1}`,
+	label,
+	active: true,
+	source: {
+		kind: "EXCEL_FORMATO",
+		sourceId: "SRC-156",
+		range: "Formato!O4:O13"
+	},
+	decision_id: "DEC-182",
+	fictitious: false
+}));
+var incotermOptions = (state) => incotermCatalog(state).filter((row) => row.active !== false).map((row) => row.label);
+function validateIncoterm(state, value, previous = "") {
+	const term = String(value ?? "").trim().toUpperCase();
+	if (term && term !== previous && !incotermOptions(state).includes(term)) throw Error("Selecciona un Incoterm activo del catálogo.");
+	return term;
+}
+function invoiceIncoterms(exp, details = {}, members = []) {
+	return (members.length ? members : [exp]).flatMap((member) => (member?.compras?.invoices || []).map((invoice) => ({
+		id: invoice.id,
+		number: invoice.number,
+		expedienteId: member.id,
+		source: String(invoice.incoterm || "").trim(),
+		value: String(invoice.incoterm || details.invoiceIncoterms?.[invoice.id] || "").trim()
+	})));
+}
+function reviewInvoiceIncoterms(state, ids, values = {}, previous = {}) {
+	const invoices = ids.flatMap((id) => state.expedientes.find((exp) => exp.id === id)?.compras?.invoices || []);
+	const result = { ...previous };
+	for (const [id, value] of Object.entries(values)) {
+		const invoice = invoices.find((row) => row.id === id);
+		if (!invoice) throw Error("La factura del Incoterm no pertenece a esta liquidación.");
+		if (invoice.incoterm && value !== invoice.incoterm) throw Error("El Incoterm registrado en la factura se corrige en su origen.");
+		const term = validateIncoterm(state, value, previous[id]);
+		if (invoice.incoterm || !term) delete result[id];
+		else result[id] = term;
+	}
+	return result;
+}
+//#endregion
+//#region src/modules/administracion/costConcepts.js
+var COST_UDC_CODES = [
+	21,
+	31,
+	32,
+	35,
+	79,
+	80,
+	81,
+	99,
+	280,
+	282,
+	283,
+	300,
+	311,
+	540,
+	541
+];
+var shortLabels = {
+	13: "Flete",
+	14: "Seguro",
+	15: "Otros",
+	19: "DAI",
+	20: "ISC",
+	21: "Otros ISC",
+	22: "TSIM",
+	23: "SPE",
+	24: "SPE adicional",
+	25: "Escáner",
+	26: "Almacenaje",
+	28: "Agencia",
+	29: "Cuenta del cliente",
+	30: "Transporte local",
+	31: "Almacén",
+	32: "Transporte",
+	33: "Seguro",
+	34: "Gastos en origen",
+	35: "Gastos en destino",
+	36: "Tránsito local",
+	37: "Manejo"
+};
+var REPORT_ROWS = [
+	13,
+	14,
+	15,
+	19,
+	20,
+	21,
+	22,
+	23,
+	24,
+	25,
+	26,
+	28,
+	29,
+	30,
+	31,
+	32,
+	33,
+	34,
+	35,
+	36,
+	37
+].map((row) => ({
+	row,
+	label: liquidacionFormatoLayout_default.labels[`A${row}`],
+	shortLabel: shortLabels[row],
+	block: row < 19 ? "external" : row < 28 ? "customs" : "internment"
+}));
+var reference$1 = [
+	[
+		"flete-exterior",
+		"Flete exterior",
+		21,
+		13
+	],
+	[
+		"seguro-exterior",
+		"Seguro exterior",
+		31,
+		14
+	],
+	[
+		"spe",
+		"Transmisión electrónica",
+		81,
+		23
+	],
+	[
+		"seguridad",
+		"Seguridad aduanera",
+		80,
+		25
+	],
+	[
+		"almacenaje",
+		"Almacenaje de mercancía",
+		79,
+		26
+	],
+	[
+		"agencia",
+		"Servicios de agencia",
+		280,
+		28
+	],
+	[
+		"cuenta-cliente",
+		"Pagos por cuenta del cliente",
+		283,
+		29
+	],
+	[
+		"transporte-local",
+		"Transporte local",
+		540,
+		30
+	],
+	[
+		"almacen",
+		"Almacén fiscal",
+		300,
+		31
+	],
+	[
+		"transporte",
+		"Transporte de internación",
+		21,
+		32
+	],
+	[
+		"seguro",
+		"Seguro de internación",
+		31,
+		33
+	],
+	[
+		"destino",
+		"Gastos en destino",
+		282,
+		35
+	],
+	[
+		"transito",
+		"Tránsito local",
+		282,
+		36
+	],
+	[
+		"manejo",
+		"Manejo",
+		282,
+		37
+	]
+].map(([id, label, udc, reportRow]) => ({
+	id: `h1-${id}`,
+	label,
+	udc,
+	reportRow,
+	active: true,
+	version: 1,
+	source: "SRC-156 / Formato; DEC-176",
+	block: REPORT_ROWS.find((row) => row.row === reportRow).block
+}));
+var costConceptCatalog = (state) => state?.catalogs?.costConcepts || reference$1;
+function validateCostConcept(values, previous) {
+	const { udc, reportRow, ...fields } = values;
+	const explicitlyExcluded = udc === "no_aplica" && reportRow === "no_aplica";
+	if (!explicitlyExcluded && (udc === "no_aplica" || reportRow === "no_aplica")) throw Error("Selecciona No aplica en UDC y ubicación para excluir el concepto del costeo.");
+	const excludesCosting = explicitlyExcluded || (udc == null || udc === "") && (reportRow == null || reportRow === "");
+	const versions = [...previous?.versions || [], ...previous ? [{
+		...previous,
+		versions: void 0
+	}] : []];
+	const version = (previous?.version || 0) + 1;
+	if (excludesCosting) return {
+		...fields,
+		udc: null,
+		reportRow: null,
+		block: null,
+		costable: false,
+		version,
+		versions
+	};
+	const row = REPORT_ROWS.find((row) => row.row === Number(reportRow));
+	if (row && [
+		19,
+		20,
+		21
+	].includes(row.row)) throw Error("DAI e ISC se registran en el boletín de Servicios.");
+	if (!row) throw Error("Selecciona una ubicación de gasto o selecciona No aplica en ambos campos.");
+	if (!COST_UDC_CODES.includes(Number(udc))) throw Error("Selecciona un UDC del catálogo o selecciona No aplica en ambos campos.");
+	return {
+		...fields,
+		...fields.costable === false && { costable: true },
+		udc: Number(udc),
+		reportRow: row.row,
+		block: row.block,
+		version,
+		versions
+	};
+}
+function resolveCostConcept(state, line) {
+	const snapshot = line.costConceptSnapshot;
+	if (snapshot?.costable === false && snapshot.id && snapshot.udc == null && snapshot.reportRow == null && snapshot.block == null) return snapshot;
+	if (snapshot && REPORT_ROWS.some((row) => row.row === snapshot.reportRow && row.block === snapshot.block) && COST_UDC_CODES.includes(Number(snapshot.udc))) return snapshot;
+	const catalog = costConceptCatalog(state);
+	if (line.costConceptId) return catalog.find((item) => item.id === line.costConceptId) || null;
+	const matches = catalog.filter((item) => item.costable !== false && item.block === (line.block || line.costBlock) && Number(item.udc) === Number(line.udc));
+	return matches.length === 1 ? matches[0] : null;
+}
+function assignCostConcept(state, line, id) {
+	const entry = costConceptCatalog(state).find((item) => item.id === id && item.active !== false);
+	if (!entry) throw Error("Selecciona un concepto de costo activo.");
+	const snapshot = {
+		id: entry.id,
+		label: entry.label,
+		udc: entry.udc,
+		reportRow: entry.reportRow,
+		block: entry.block,
+		version: entry.version,
+		source: entry.source || "Catálogo de conceptos",
+		...entry.costable === false && { costable: false }
+	};
+	const costing = entry.costable === false ? {
+		costable: false,
+		costTreatment: "excluded"
+	} : line.costConceptSnapshot?.costable === false ? {
+		costable: true,
+		costTreatment: "cost"
+	} : {};
+	return {
+		...line,
+		...costing,
+		costConceptId: entry.id,
+		costConceptSnapshot: snapshot,
+		block: entry.block,
+		udc: entry.udc,
+		reportRow: entry.reportRow
+	};
+}
+function reportRowFor(charge) {
+	const tax = String(charge.id || "").split(":").at(-1);
+	if (charge.importedTax || [
+		"dai",
+		"isc",
+		"otros-isc"
+	].includes(tax)) return {
+		dai: 19,
+		isc: 20,
+		"otros-isc": 21
+	}[tax] || null;
+	return REPORT_ROWS.some((row) => row.row === Number(charge.reportRow)) ? Number(charge.reportRow) : null;
+}
+//#endregion
+//#region src/modules/administracion/currencies.js
+var NIO_OFFICIAL_RATE_2026 = {
+	value: 36.6243,
+	reference: "BCN · Tipo de cambio oficial 2026 · C$ por US$ · https://www.bcn.gob.ni/node/10376"
+};
+function costeoExchangeRate(state) {
+	const configured = state.costeoConfig?.exchangeRate;
+	if (typeof configured === "number") return {
+		value: configured,
+		version: 1,
+		actor: "Configuración existente"
+	};
+	return configured?.value != null && configured.value !== "" ? configured : {
+		...NIO_OFFICIAL_RATE_2026,
+		version: 1,
+		actor: "Parámetro oficial inicial",
+		updatedAt: null
+	};
+}
+var INITIAL_CURRENCIES = [
+	["USD", "Dólar estadounidense"],
+	["NIO", "Córdoba"],
+	["EUR", "Euro"],
+	["CNY", "Yuan chino"],
+	["JPY", "Yen japonés"],
+	["INR", "Rupia india"]
+];
+function currencyOptions(state, { supported, current } = {}) {
+	const options = (state?.catalogs?.currencies ?? INITIAL_CURRENCIES.map(([label, name]) => ({
+		label,
+		name
+	}))).filter((item) => item.active !== false && (!supported || supported.includes(item.label))).map((item) => ({
+		value: item.label,
+		label: `${item.label}${item.name ? ` · ${item.name}` : ""}`
+	}));
+	if (current && !options.some((option) => option.value === current)) options.push({
+		value: current,
+		label: current
+	});
+	return options;
+}
+var currencyCode = (value) => ({
+	"C$": "NIO",
+	"US$": "USD"
+})[value] || value;
+function exchangeRateToNio(state, baseCurrency) {
+	if (baseCurrency === "USD") return {
+		...costeoExchangeRate(state),
+		baseCurrency,
+		quoteCurrency: "NIO"
+	};
+	return state.costeoConfig?.exchangeRates?.[baseCurrency] || null;
+}
+function currencyRateValue(base, rateToNio) {
+	const value = Number(rateToNio?.value);
+	return rateToNio?.baseCurrency === base && rateToNio.quoteCurrency === "NIO" && Number.isFinite(value) && value > 0 ? value : null;
+}
+function convertCostCurrency(value, currency, usdToNio, sourceExchangeRate) {
+	if (currency === "NIO") return {
+		usd: value / usdToNio,
+		nio: value
+	};
+	if (!currency || currency === "USD") return {
+		usd: value,
+		nio: value * usdToNio
+	};
+	const sourceRate = currencyRateValue(currency, sourceExchangeRate);
+	if (sourceRate == null) throw new Error(`Falta el tipo de cambio ${currency} → NIO de este importe.`);
+	const nio = value * sourceRate;
+	return {
+		usd: nio / usdToNio,
+		nio
+	};
+}
+function acceptsRecordedCurrency(state, code) {
+	return ["USD", "NIO"].includes(code) || currencyOptions(state).some((option) => option.value === code);
+}
+//#endregion
+//#region src/modules/importaciones/serviceDraft.js
+var serviceAmount = (value) => Number(String(value ?? "").replace(/(?:C\$|US\$|NIO|USD|\s|,)/g, ""));
+var roundService = (value) => Math.round((Number(value) + Number.EPSILON) * 100) / 100;
+[
+	{
+		id: "boletin-seguridad",
+		description: "Seguridad aduanera",
+		udc: 80,
+		costConceptId: "h1-seguridad"
+	},
+	{
+		id: "boletin-transmision",
+		description: "Transmisión electrónica",
+		udc: 81,
+		costConceptId: "h1-spe"
+	},
+	{
+		id: "boletin-almacenaje",
+		description: "Almacenaje de mercancías",
+		udc: 79,
+		costConceptId: "h1-almacenaje"
+	}
+].map((row) => ({
+	...row,
+	amount: 0,
+	taxable: true,
+	costable: true,
+	block: "customs"
+}));
+function serviceTotals(rows, form = {}) {
+	const exempt = Boolean(form._import_vatExempt ?? form.vatExempt), bulletin = Boolean(form._import_noAdditionalPayment ?? form.noAdditionalPayment);
+	const subtotal = roundService(rows.reduce((sum, row) => sum + serviceAmount(row.amount), 0)), byLine = !rows.length || rows.some((row) => typeof row.taxable === "boolean");
+	const taxable = exempt || bulletin ? 0 : byLine ? roundService(rows.filter((row) => row.taxable).reduce((sum, row) => sum + serviceAmount(row.amount), 0)) : serviceAmount(form["Subtotal gravado"] || 0);
+	const untaxed = exempt || bulletin ? subtotal : byLine ? roundService(subtotal - taxable) : serviceAmount(form["No gravado"] ?? subtotal);
+	const iva = bulletin ? serviceAmount(form._import_bulletinIva ?? form.iva ?? 0) : roundService(taxable * .15);
+	const dai = bulletin ? serviceAmount(form._import_dai ?? form.dai ?? 0) : 0, isc = bulletin ? serviceAmount(form._import_isc ?? form.isc ?? 0) : 0;
+	return {
+		subtotal: roundService(taxable + untaxed),
+		taxable,
+		untaxed,
+		iva,
+		total: roundService(taxable + untaxed + iva + dai + isc),
+		vatCalculated: byLine || exempt,
+		...bulletin ? {
+			dai,
+			isc
+		} : {}
+	};
+}
+//#endregion
+//#region src/modules/costeo/vatBulletins.js
+var BULLETIN_VAT_POLICY = "DEC-328";
+var REPLAY_PREVIOUS_VAT = Symbol("replayPreviousVat");
+var BULLETIN_DAI_POLICY = "DEC-391";
+var REPLAY_PREVIOUS_DAI = Symbol("replayPreviousDai");
+var REGISTERED_COST_SOURCES = "DEC-20261201-ATLAS-COSTEO-FUENTES-REGISTRADAS-01";
+var REPLAY_PREVIOUS_COST_SOURCES = Symbol("replayPreviousCostSources");
+var declarationKey = (value) => String(value ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+var fiscalService = (service) => service.noAdditionalPayment && !service.insurancePolicy && service.type !== "Seguro";
+var declaredBulletin = (service) => service.type === "Impuestos" || service.type === "Boletín de impuestos";
+var isBulletin = (service) => declaredBulletin(service) || [
+	"dai",
+	"isc",
+	"otherIsc",
+	"iva"
+].some((field) => Number(service[field]) > 0);
+var timestamp$1 = (value) => Date.parse(value) || 0;
+function valueVatSources(sources, rate) {
+	return sources.map((source) => {
+		const { usd, nio } = convertCostCurrency(source.amount, source.currency, rate, source.sourceExchangeRate);
+		return {
+			...source,
+			usd: fromCents(toCents(usd)),
+			nio: fromCents(toCents(nio))
+		};
+	});
+}
+function activeBulletins(state, expediente, include) {
+	const group = state.costingGroups?.find((item) => item.expedienteIds.includes(expediente.id));
+	const members = group ? state.expedientes.filter((item) => group.expedienteIds.includes(item.id)) : [expediente];
+	const active = /* @__PURE__ */ new Map();
+	for (const member of members) for (const service of member.importaciones?.services || []) {
+		if (!fiscalService(service) || !include(service)) continue;
+		const liquidation = declarationKey(service.declaration) || declarationKey(service.number);
+		if (!liquidation) continue;
+		const index = state.documents.findIndex((item) => item.id === service.documentId);
+		const document = state.documents[index];
+		const version = document?.versions?.at(-1);
+		const record = {
+			service,
+			document,
+			version,
+			ids: [...new Set(service.expedienteIds || [member.id])]
+		};
+		const revisedAt = timestamp$1(service.updatedAt || version?.createdAt || service.at || service.date);
+		const prior = active.get(liquidation);
+		const revision = version?.version || 0, priorRevision = prior?.version?.version || 0;
+		if (!prior || revisedAt > prior.revisedAt || revisedAt === prior.revisedAt && (revision > priorRevision || revision === priorRevision && index > prior.index)) active.set(liquidation, {
+			...record,
+			revisedAt,
+			index
+		});
+	}
+	return active;
+}
+function readBulletinTax(state, expediente, tax, active) {
+	const sources = [];
+	let pending = false, hasAssociation = false;
+	for (const [liquidation, { service, document, version, ids }] of active) {
+		if (!ids.includes(expediente.id)) continue;
+		hasAssociation = true;
+		const owners = ids.length === 1 ? ids : state.expedientes.filter((item) => ids.includes(item.id) && declarationKey(item.importaciones?.nationalization?.declaration) === liquidation).map((item) => item.id);
+		if (owners.length === 1 && owners[0] !== expediente.id) continue;
+		const currency = currencyCode(service.currency), amount = Number(service[tax]);
+		if (owners.length !== 1 || !version || !/\.pdf$/i.test(version.fileName || "") || service[tax] == null || !Number.isFinite(amount) || amount < 0 || !["USD", "NIO"].includes(currency) && currencyRateValue(currency, service.sourceExchangeRate) == null) {
+			pending = true;
+			continue;
+		}
+		sources.push({
+			liquidation,
+			reference: service.number,
+			documentId: document.id,
+			sourceVersion: version.version,
+			currency,
+			amount,
+			...service.sourceExchangeRate ? { sourceExchangeRate: service.sourceExchangeRate } : {}
+		});
+	}
+	return {
+		sources,
+		pending,
+		hasAssociation
+	};
+}
+var registeredBulletinVat = (state, expediente) => readBulletinTax(state, expediente, "iva", activeBulletins(state, expediente, () => true));
+var registeredBulletinDai = (state, expediente) => readBulletinTax(state, expediente, "dai", activeBulletins(state, expediente, (service) => declaredBulletin(service) || Number(service.dai) > 0));
+function registeredCosteoBulletin(state, expediente) {
+	const active = activeBulletins(state, expediente, isBulletin);
+	return {
+		vat: readBulletinTax(state, expediente, "iva", active),
+		taxes: [
+			["dai", "DAI"],
+			["isc", "ISC"],
+			["otherIsc", "Otros ISC"]
+		].flatMap(([field, concept]) => readBulletinTax(state, expediente, field, active).sources.map((row) => ({
+			...row,
+			concept,
+			tax: field === "otherIsc" ? "otros-isc" : field
+		})))
+	};
+}
+function sharedCosteoBulletinSupports(state, expediente, memberIds) {
+	return [...activeBulletins(state, expediente, isBulletin).values()].filter(({ ids, version }) => version && ids.length === memberIds.length && ids.every((id) => memberIds.includes(id))).map(({ service, document, version }) => ({
+		documentId: document.id,
+		version: version.version,
+		reference: service.number
+	}));
+}
+//#endregion
+//#region src/modules/costeo/reportData.js
+var LIQUIDATION_MERCHANDISE = "REPUESTOS";
+function reportHeader(exp, group = null, details = {}, actor = "", members = [], { invoiceTerms: includeInvoiceTerms = true } = {}) {
+	if (group && members.length) {
+		const unique = (values) => [...new Set(values.filter((value) => value != null && value !== ""))].join(" / ");
+		const packages = members.map((item) => item.importaciones?.shipment?.packages);
+		exp = {
+			...exp,
+			supplier: unique(members.map((item) => item.supplier)),
+			category: unique(members.map((item) => item.category)),
+			compras: {
+				...exp.compras,
+				invoices: members.flatMap((item) => item.compras?.invoices || [])
+			},
+			importaciones: {
+				...exp.importaciones,
+				oiNumber: unique(members.map((item) => item.importaciones?.oiNumber)),
+				nationalization: { declaration: unique(members.map((item) => item.importaciones?.nationalization?.declaration)) },
+				shipment: {
+					...exp.importaciones?.shipment,
+					packages: packages.every((value) => value != null && value !== "") ? packages.reduce((sum, value) => sum + Number(value), 0) : ""
+				}
+			}
+		};
+	}
+	const invoices = exp?.compras?.invoices || [], shipment = exp?.importaciones?.shipment || {};
+	const terms = includeInvoiceTerms ? [...new Set(invoiceIncoterms(exp, details).map((row) => row.value).filter(Boolean))].join(" / ") : "";
+	return {
+		invoice: invoices.map((item) => item.number).filter(Boolean).join(" / "),
+		invoiceDate: [...new Set(invoices.map((item) => item.documentDate || item.date).filter(Boolean))].join(" / "),
+		declaration: exp?.importaciones?.nationalization?.declaration || exp?.warehouse?.declaration || "",
+		expediente: group ? group.expedienteIds.join(" / ") : exp?.id || "",
+		supplier: exp?.supplier || "",
+		shipment: group?.shipmentDocument || shipment.bl || shipment.document || shipment.reference || "",
+		packages: shipment.packages ?? exp?.warehouse?.bulks ?? "",
+		merchandise: LIQUIDATION_MERCHANDISE,
+		oi: exp?.importaciones?.oiNumber || "",
+		incoterm: terms || shipment.incoterm || exp?.compras?.format?.incoterm || "",
+		control: String(details.control || "").trim(),
+		target: String(details.target || "").trim(),
+		observations: String(details.observations || "").trim(),
+		responsible: actor,
+		invoices: invoices.map((item) => ({
+			number: item.number,
+			documentId: item.documentId,
+			version: item.documentVersion || item.versions?.at(-1)?.version || null
+		})),
+		fobSource: "OI / revisión arancelaria entregada",
+		costDate: ""
+	};
+}
+function coverageFingerprint(h1) {
+	const sources = h1.vatPolicy === "DEC-328" && h1.vatSources?.length ? { vatSources: h1.vatSources.map((row) => [
+		row.documentId,
+		row.sourceVersion,
+		row.currency,
+		row.amount
+	]) } : {};
+	return JSON.stringify({
+		fob: h1.fob,
+		iva: h1.iva,
+		rate: h1.exchangeRate,
+		charges: (h1.charges || []).map((row) => [
+			row.id,
+			row.amount,
+			row.currency,
+			row.reportRow,
+			row.udc,
+			row.documentId,
+			row.sourceVersion,
+			row.costable,
+			row.allocationReady
+		]),
+		header: h1.reportDetails || {},
+		...sources
+	});
+}
+function reportCoverage(h1, documentReview = null) {
+	const charges = (h1.charges || []).filter((row) => row.costable !== false && row.costTreatment !== "calculation_base");
+	const draft = h1.draft && typeof h1.draft === "object" ? h1.draft : h1;
+	const confirmed = h1.version && typeof h1.version === "object" && !h1.draft ? h1.coverageReview?.confirmed === true || documentReview?.confirmed === true && documentReview.version === h1.version.version : h1.coverageReview?.fingerprint === coverageFingerprint(draft);
+	const rows = REPORT_ROWS.map((row) => {
+		const sources = charges.filter((charge) => reportRowFor(charge) === row.row);
+		return {
+			...row,
+			sources,
+			status: sources.length ? "Registrado" : confirmed ? "No aplica confirmado" : "Sin registro"
+		};
+	});
+	return {
+		rows,
+		confirmed,
+		missing: rows.filter((row) => !row.sources.length),
+		ivaStatus: h1.fiscalVatPending ? "Pendiente de boletín" : Number(h1.iva) > 0 ? "Registrado" : confirmed ? "Cero confirmado por Costeo" : "Por confirmar"
+	};
+}
+//#endregion
 //#region src/adapters/liquidacionFormatoModel.js
 var clean$23 = (value) => String(value ?? "").replace(/[\u2010-\u2015\u2212]/g, "-").replace(/[^\x20-\x7E\xA0-\xFF\n]/g, " ");
 var num = (value, decimals = 2) => Number(value).toLocaleString("en-US", {
@@ -36873,7 +37515,7 @@ function formatoValues(data) {
 		B7: header.control || "",
 		D7: header.packages ?? "",
 		F7: num(data.exchangeRate, 4),
-		B8: header.merchandise || "",
+		B8: LIQUIDATION_MERCHANDISE,
 		D8: header.incoterm || "",
 		F8: form.factor == null ? "" : num(form.factor),
 		B9: header.oi || "",
@@ -36965,36 +37607,78 @@ var clean$22 = (value) => String(value ?? "").replace(/[\u2010-\u2015\u2212]/g, 
 var ink = (hex) => rgb(...hex.match(/../g).map((part) => parseInt(part, 16) / 255));
 var address = (value) => [value.charCodeAt(0) - 65, Number(value.slice(1)) - 1];
 async function generateLiquidacionFormatoPdf(data) {
-	const pdf = await PDFDocument.create(), page = pdf.addPage(liquidacionFormatoLayout_default.page);
+	const pdf = await PDFDocument.create();
 	pdf.setTitle("Reporte de Liquidación");
 	pdf.setAuthor("ATLAS · Demo local");
 	const normal = await pdf.embedFont(StandardFonts.Helvetica), bold = await pdf.embedFont(StandardFonts.HelveticaBold), italic = await pdf.embedFont(StandardFonts.HelveticaOblique);
-	const { values } = formatoValues(data), sx = liquidacionFormatoLayout_default.width / liquidacionFormatoLayout_default.columns.reduce((total, width) => total + width, 0), sy = .92;
-	const xs = [liquidacionFormatoLayout_default.left], ys = [liquidacionFormatoLayout_default.page[1] - liquidacionFormatoLayout_default.top];
-	for (const width of liquidacionFormatoLayout_default.columns) xs.push(xs.at(-1) + width * sx);
-	for (const height of liquidacionFormatoLayout_default.rowHeights) ys.push(ys.at(-1) - height * sy);
-	const boxes = new Map(liquidacionFormatoLayout_default.cells.map((cell) => [cell.address, {
-		cell,
-		indexes: address(cell.address)
-	}]));
+	const { values } = formatoValues(data);
+	const sx = liquidacionFormatoLayout_default.width / liquidacionFormatoLayout_default.columns.reduce((total, width) => total + width, 0), sy = .92;
+	const padding = 3;
+	const columns = liquidacionFormatoLayout_default.columns.map((width) => width * sx);
+	const boxes = new Map(liquidacionFormatoLayout_default.cells.map((cell) => [cell.address, cell]));
 	const covered = /* @__PURE__ */ new Set(), merges = /* @__PURE__ */ new Map();
 	for (const merge of liquidacionFormatoLayout_default.merges) {
 		const [start, end] = merge.split(":"), [c1, r1] = address(start), [c2, r2] = address(end);
 		merges.set(start, [c2, r2]);
 		for (let c = c1; c <= c2; c++) for (let r = r1; r <= r2; r++) if (c !== c1 || r !== r1) covered.add(`${String.fromCharCode(65 + c)}${r + 1}`);
 	}
-	function bounds(addr) {
-		const [c, r] = address(addr), [endC, endR] = merges.get(addr) || [c, r];
+	const entries = Object.entries(values).filter(([addr, raw]) => raw !== "" && raw != null && !covered.has(addr)).map(([addr, raw]) => {
+		const [c, r] = address(addr), style = boxes.get(addr)?.style || {};
 		return {
+			addr,
 			c,
 			r,
-			x: xs[c],
+			style,
+			font: style.bold ? bold : style.italic ? italic : normal,
+			text: clean$22(raw),
+			size: Math.max(10.5, (style.fontSize || 11) * sy)
+		};
+	});
+	for (const { c, r, text, font, size } of entries) if (c >= 3 && r >= 11 && /^[-+]?\s*(?:C?\$)?[\d,.]+%?$/.test(text)) columns[c] = Math.max(columns[c], font.widthOfTextAtSize(text, size) + padding * 2);
+	const xs = [liquidacionFormatoLayout_default.left];
+	for (const width of columns) xs.push(xs.at(-1) + width);
+	const headerColumns = [
+		84,
+		77,
+		72,
+		115,
+		88,
+		106,
+		10.8
+	];
+	const headerXs = [liquidacionFormatoLayout_default.left];
+	const headerScale = (xs.at(-1) - liquidacionFormatoLayout_default.left) / liquidacionFormatoLayout_default.width;
+	for (const width of headerColumns) headerXs.push(headerXs.at(-1) + width * headerScale);
+	const rowHeights = liquidacionFormatoLayout_default.rowHeights.map((height) => height * sy);
+	for (const entry of entries) {
+		const { addr, c, r, text, font, size } = entry;
+		let end = merges.get(addr)?.[0] ?? c;
+		if (c === 0 && r >= 10 && r <= 37) end = values[`C${r + 1}`] ? 1 : 2;
+		if (addr === "A45") end = 5;
+		const rowXs = r < 9 ? headerXs : xs;
+		entry.right = rowXs[end + 1];
+		const maxWidth = entry.right - rowXs[c] - padding * 2;
+		const textWidth = (line) => font.widthOfTextAtSize(line, size);
+		entry.lines = breakTextIntoLines(addr === "D5" && textWidth(text) > maxWidth ? text.replaceAll(" / ", "\n") : text, [" "], maxWidth, textWidth).flatMap((line) => textWidth(line) <= maxWidth ? [line] : breakTextIntoLines(line, [""], maxWidth, textWidth));
+		entry.lineHeight = size + 2;
+		rowHeights[r] = Math.max(rowHeights[r], entry.lines.length * entry.lineHeight + 1.5);
+	}
+	const originalRowsHeight = liquidacionFormatoLayout_default.rowHeights.reduce((sum, height) => sum + height * sy, 0);
+	const extraHeight = rowHeights.reduce((sum, height) => sum + height, 0) - originalRowsHeight;
+	const page = pdf.addPage([liquidacionFormatoLayout_default.page[0] + xs.at(-1) - liquidacionFormatoLayout_default.left - liquidacionFormatoLayout_default.width, liquidacionFormatoLayout_default.page[1] + extraHeight]);
+	const ys = [page.getHeight() - liquidacionFormatoLayout_default.top];
+	for (const height of rowHeights) ys.push(ys.at(-1) - height);
+	function bounds(addr) {
+		const [c, r] = address(addr), [endC, endR] = merges.get(addr) || [c, r];
+		const rowXs = r < 9 ? headerXs : xs;
+		return {
+			x: rowXs[c],
 			top: ys[r],
-			right: xs[endC + 1],
+			right: rowXs[endC + 1],
 			bottom: ys[endR + 1]
 		};
 	}
-	for (const [addr, { cell }] of boxes) {
+	for (const [addr, cell] of boxes) {
 		if (covered.has(addr)) continue;
 		const b = bounds(addr), style = cell.style;
 		if (style.fill !== "FFFFFF") page.drawRectangle({
@@ -37021,46 +37705,34 @@ async function generateLiquidacionFormatoPdf(data) {
 			});
 		}
 	}
-	for (const [addr, raw] of Object.entries(values)) {
-		if (raw === "" || raw == null || covered.has(addr)) continue;
-		const style = boxes.get(addr)?.cell.style || {}, b = bounds(addr), text = clean$22(raw), font = style.bold ? bold : style.italic ? italic : normal;
-		let right = b.right;
-		if (b.c === 0 && b.r >= 10 && b.r <= 37) right = xs[3];
-		if ([
-			"C39",
-			"C40",
-			"C41"
-		].includes(addr)) right = xs[3];
-		if (addr === "A45") right = xs[6];
-		const maximum = right - b.x - 3.4;
-		let size = (style.fontSize || 11) * sy;
-		if (font.widthOfTextAtSize(text, size) > maximum) size = Math.max(5.8, Math.min(size, maximum / font.widthOfTextAtSize(text, 1)));
-		let shown = text;
-		if (font.widthOfTextAtSize(shown, size) > maximum) {
-			while (shown.length && font.widthOfTextAtSize(`${shown}...`, size) > maximum) shown = shown.slice(0, -1);
-			shown += "...";
-		}
-		const numeric = b.c >= 3 && b.r >= 11 && !["F18"].includes(addr), align = ["F7", "F18"].includes(addr) ? "right" : numeric ? b.c === 5 && b.r < 38 ? "center" : "right" : style.align;
-		const width = font.widthOfTextAtSize(shown, size), x = align === "center" ? b.x + (right - b.x - width) / 2 : align === "right" ? right - width - 2 : b.x + 2;
-		const y = b.bottom + (b.top - b.bottom - size) / 2 + size * .19;
-		page.drawText(shown, {
-			x,
-			y,
-			font,
-			size,
-			color: ink(style.fontColor || "000000")
-		});
-		if (style.underline) page.drawLine({
-			start: {
+	for (const { addr, c, r, style, font, size, right, lines, lineHeight } of entries) {
+		const b = bounds(addr);
+		const numeric = c >= 3 && r >= 11 && addr !== "F18";
+		const align = ["F7", "F18"].includes(addr) ? "right" : numeric ? c === 5 && r < 38 ? "center" : "right" : style.align;
+		const firstY = b.bottom + (b.top - b.bottom + (lines.length - 1) * lineHeight - size) / 2 + size * .19;
+		lines.forEach((line, index) => {
+			const width = font.widthOfTextAtSize(line, size);
+			const x = align === "center" ? b.x + (right - b.x - width) / 2 : align === "right" ? right - width - padding : b.x + padding;
+			const y = firstY - index * lineHeight;
+			page.drawText(line, {
 				x,
-				y: y - 1
-			},
-			end: {
-				x: x + width,
-				y: y - 1
-			},
-			thickness: .4,
-			color: rgb(0, 0, 0)
+				y,
+				font,
+				size,
+				color: ink(style.fontColor || "000000")
+			});
+			if (style.underline) page.drawLine({
+				start: {
+					x,
+					y: y - 1
+				},
+				end: {
+					x: x + width,
+					y: y - 1
+				},
+				thickness: .4,
+				color: rgb(0, 0, 0)
+			});
 		});
 	}
 	const logo = await pdf.embedPng(liquidacionFormatoLayout_default.logo);
@@ -37358,84 +38030,6 @@ async function generateLiquidacionPdf(data = {}) {
 	};
 }
 //#endregion
-//#region src/modules/administracion/currencies.js
-var NIO_OFFICIAL_RATE_2026 = {
-	value: 36.6243,
-	reference: "BCN · Tipo de cambio oficial 2026 · C$ por US$ · https://www.bcn.gob.ni/node/10376"
-};
-function costeoExchangeRate(state) {
-	const configured = state.costeoConfig?.exchangeRate;
-	if (typeof configured === "number") return {
-		value: configured,
-		version: 1,
-		actor: "Configuración existente"
-	};
-	return configured?.value != null && configured.value !== "" ? configured : {
-		...NIO_OFFICIAL_RATE_2026,
-		version: 1,
-		actor: "Parámetro oficial inicial",
-		updatedAt: null
-	};
-}
-var INITIAL_CURRENCIES = [
-	["USD", "Dólar estadounidense"],
-	["NIO", "Córdoba"],
-	["EUR", "Euro"],
-	["CNY", "Yuan chino"],
-	["JPY", "Yen japonés"],
-	["INR", "Rupia india"]
-];
-function currencyOptions(state, { supported, current } = {}) {
-	const options = (state?.catalogs?.currencies ?? INITIAL_CURRENCIES.map(([label, name]) => ({
-		label,
-		name
-	}))).filter((item) => item.active !== false && (!supported || supported.includes(item.label))).map((item) => ({
-		value: item.label,
-		label: `${item.label}${item.name ? ` · ${item.name}` : ""}`
-	}));
-	if (current && !options.some((option) => option.value === current)) options.push({
-		value: current,
-		label: current
-	});
-	return options;
-}
-var currencyCode = (value) => ({
-	"C$": "NIO",
-	"US$": "USD"
-})[value] || value;
-function exchangeRateToNio(state, baseCurrency) {
-	if (baseCurrency === "USD") return {
-		...costeoExchangeRate(state),
-		baseCurrency,
-		quoteCurrency: "NIO"
-	};
-	return state.costeoConfig?.exchangeRates?.[baseCurrency] || null;
-}
-function currencyRateValue(base, rateToNio) {
-	const value = Number(rateToNio?.value);
-	return rateToNio?.baseCurrency === base && rateToNio.quoteCurrency === "NIO" && Number.isFinite(value) && value > 0 ? value : null;
-}
-function convertCostCurrency(value, currency, usdToNio, sourceExchangeRate) {
-	if (currency === "NIO") return {
-		usd: value / usdToNio,
-		nio: value
-	};
-	if (!currency || currency === "USD") return {
-		usd: value,
-		nio: value * usdToNio
-	};
-	const sourceRate = currencyRateValue(currency, sourceExchangeRate);
-	if (sourceRate == null) throw new Error(`Falta el tipo de cambio ${currency} → NIO de este importe.`);
-	const nio = value * sourceRate;
-	return {
-		usd: nio / usdToNio,
-		nio
-	};
-}
-function acceptsRecordedCurrency(state, code) {
-	return ["USD", "NIO"].includes(code) || currencyOptions(state).some((option) => option.value === code);
-}
-//#endregion
 //#region src/adapters/liquidacionFormatoExcel.js
 var round = (value) => Math.round((Number(value) + Number.EPSILON) * 100) / 100;
 var sum$1 = (rows, key) => rows.reduce((total, row) => total + Number(row[key] || 0), 0);
@@ -37500,6 +38094,15 @@ async function generateLiquidacionFormatoExcel(data, ExcelJS) {
 		}]));
 	}
 	for (const merge of liquidacionFormatoLayout_default.merges) form.mergeCells(merge);
+	const supplier = form.getCell("B6");
+	supplier.alignment = {
+		...supplier.alignment,
+		shrinkToFit: false,
+		wrapText: true
+	};
+	const supplierCapacity = liquidacionFormatoLayout_default.columns.slice(1, 4).reduce((width, column) => width + (column / .75 - 5) / 7, 0);
+	const supplierLines = Math.ceil(String(values.B6 || "").length / supplierCapacity);
+	if (supplierLines > 1) form.getRow(6).height = supplierLines * 16;
 	form.mergeCells("A45:F45");
 	for (const [address, value] of Object.entries(values)) if (!/^[DEG](1[2-6]|[2-3][0-9]|4[0-2])$|^F(7|8|18|39|40|41)$/.test(address)) form.getCell(address).value = value;
 	const date = data.formato.header.invoiceDate;
@@ -42295,6 +42898,127 @@ function checkPurchaseDeliveriesAtCatalogChange(state, action) {
 	};
 }
 //#endregion
+//#region src/modules/costeo/returns.js
+var pendingCosteoReturn = (exp) => exp?.costeo?.followup?.returns?.find((row) => row.status !== "accepted");
+var accountingFolderReplyProblem = (exp) => exp?.importaciones?.returned || pendingCosteoReturn(exp) ? "Completa las devoluciones pendientes de Compras e Importaciones antes de responder a Contabilidad." : "";
+function costeoReturnProblem(state, exp) {
+	if (!exp?.costeo?.followup) return "Prepara las fuentes de Costeo antes de devolver el expediente.";
+	if (pendingCosteoReturn(exp)) return "Ya hay una devolución pendiente de Importaciones.";
+	if (!["Costeo", "Costeado"].includes(exp.stage)) return "El expediente debe estar en Costeo para devolverlo a Importaciones.";
+	const group = state.costingGroups?.find((row) => row.expedienteIds.includes(exp.id));
+	const members = group ? group.expedienteIds.map((id) => state.expedientes.find((row) => row.id === id)) : [exp];
+	for (const member of members) {
+		const data = member?.costeo?.followup;
+		if (pendingCosteoReturn(member)) return "Ya hay una devolución pendiente de Importaciones.";
+		if (data?.releasedAt) return "El espejo fue liberado; su reapertura no está definida.";
+		if (data?.attempts?.some((row) => row.status === "waiting")) return "Hay un intento JDE pendiente de resultado.";
+		if (data?.attempts?.at(-1)?.status === "imported") return "Revisa el resultado JDE antes de devolver a Importaciones.";
+		const returnedByAccounting = member?.accounting?.status === "devuelto_a_costeo" && member.accounting.folderReturns?.some((row) => row.status === "pendiente");
+		if (data?.application || !returnedByAccounting && data?.attempts?.at(-1)?.review?.decision === "continue") return "Gestiona la corrección JDE antes de devolver a Importaciones.";
+	}
+	return "";
+}
+function resolveCosteoReturnNotices(state, exp, item, at, actor) {
+	state.notifications = (state.notifications || []).map((notice) => notice.id === `${item.id}:importaciones` ? {
+		...notice,
+		read: true,
+		resolvedAt: at,
+		resolvedBy: actor
+	} : notice);
+	state.notifications.push({
+		id: `${item.id}:costeo`,
+		area: "Costeo",
+		expedienteId: exp.id,
+		message: `Devolución resuelta por Importaciones: ${item.response.response}`,
+		at,
+		read: false
+	});
+}
+function recordCosteoReturnResponse(state, exp, item, action, response, documentId) {
+	const { at, actor } = action;
+	const followup = exp.costeo.followup;
+	if (item.response) item.previousResponse = item.response;
+	Object.assign(item, {
+		response: {
+			response,
+			documentId,
+			at,
+			actor
+		},
+		status: "accepted",
+		resolvedAt: at,
+		resolvedBy: actor
+	});
+	const calculated = followup.versions?.some((row) => row.version === followup.currentVersion) && !followup.draft;
+	followup.status = followup.pendingTaxSnapshot || followup.pendingServiceSnapshot ? "correction_required" : calculated ? "calculated" : "draft";
+	resolveCosteoReturnNotices(state, exp, item, at, actor);
+	state.history = [...state.history || [], {
+		id: action.id,
+		expedienteId: exp.id,
+		at,
+		actor,
+		area: "Importaciones",
+		action: "COST18_RESPOND_RETURN",
+		title: "Devolución de Costeo resuelta",
+		change: `Motivo: ${item.observation}. Respuesta: ${response}`,
+		documentId
+	}];
+}
+//#endregion
+//#region src/modules/importaciones/costeoDeliveryLock.js
+var COSTEO_DELIVERY_LOCK = "La información ya fue entregada a Costeo. Solicita una devolución para corregirla.";
+var REPLAY_VALIDATED_COSTEO_DELIVERY = Symbol("replay-validated-costeo-delivery");
+var protectedActions = new Set([
+	"IMPORT_SAVE_GENERAL",
+	"IMPORT_UPDATE_OPENING",
+	"IMPORT_REGISTER_OI",
+	"IMPORT_ATTACH_DOCUMENT",
+	"IMPORT_REPLACE_SHIPMENT_SUPPORT",
+	"IMPORT_RETIRE_SHIPMENT_SUPPORT",
+	"IMPORT_SAVE_AGENCY",
+	"IMPORT_SET_TLC",
+	"IMPORT_SET_INSURANCE",
+	"IMPORT_SAVE_AGENCY_TRANSLATION",
+	"IMPORT_SAVE_SHIPMENT_TRANSLATIONS",
+	"IMPORT_ADD_SHIPMENT_MEMBER",
+	"IMPORT_EDIT_SHIPMENT_NUMBERS",
+	"IMPORT_SAVE_SERVICE",
+	"IMPORT_UPDATE_SERVICE",
+	"IMPORT_ATTACH_SERVICE_SUPPORT",
+	"IMPORT_LOAD_SOURCE",
+	"IMPORT_LOAD_SOURCES",
+	"IMPORT_COMPARE_SOURCES",
+	"IMPORT_CONFIRM_TARIFFS",
+	"IMPORT18_LOAD_SOURCE",
+	"IMPORT18_SET_TARIFF_MODE",
+	"IMPORT18_SET_TARIFF_OPTIONS",
+	"IMPORT18_ADJUST_CHECK",
+	"IMPORT18_COMPARE",
+	"IMPORT18_CONFIRM_REVIEW",
+	"IMPORT18_ATTACH_SUPPORT",
+	"IMPORT18_LINK_REIMBURSEMENT"
+]);
+function costeoSourcesLocked(state, expediente) {
+	if (!expediente || !(expediente.importaciones?.delivery || expediente.costeo?.entryReady || expediente.costeo?.receivedPackage)) return false;
+	if (pendingCosteoReturn(expediente)?.status === "pending") return false;
+	return !(state.costingGroups || []).find((item) => item.expedienteIds.includes(expediente.id))?.expedienteIds.some((id) => pendingCosteoReturn(state.expedientes.find((item) => item.id === id))?.status === "pending");
+}
+function assertCosteoSourceChange(state, action, expediente) {
+	if (action[REPLAY_VALIDATED_COSTEO_DELIVERY] || !protectedActions.has(action.type)) return;
+	const payload = action.payload || {};
+	if (action.type === "IMPORT_UPDATE_OPENING" && Object.keys(payload.values || {}).every((key) => key === "reference")) return;
+	const service = expediente.importaciones?.services?.find((item) => item.id === payload.serviceId);
+	const targets = new Set([
+		expediente.id,
+		payload.memberId,
+		...payload.expedienteIds || [],
+		...(payload.rows || []).map((row) => row.expedienteId),
+		...(payload.children || []).map((row) => row.expedienteId),
+		...service?.expedienteIds || []
+	]);
+	if (state.expedientes.some((item) => targets.has(item.id) && costeoSourcesLocked(state, item))) throw new Error(COSTEO_DELIVERY_LOCK);
+}
+//#endregion
 //#region src/modules/importaciones/purchaseGate.js
 var PURCHASE_TRANSLATION_PENDING = "Completa y recibe la traducción de Compras antes de avanzar a Aranceles, Liberación o Programación.";
 var TARIFF_PURCHASE_PENDING = "Finaliza Compras y confirma su entrega vigente a Importaciones antes de operar Aranceles.";
@@ -42392,9 +43116,8 @@ var agencyServiceCommand = (type) => [
 	"IMPORT_ATTACH_SERVICE_SUPPORT"
 ].includes(type);
 var RETURN_COMPRAS_UNAVAILABLE = "La devolución se habilita cuando Compras está Disponible y no existe otra devolución pendiente.";
-var SHIPMENT_PURCHASE_RETURN = "La devolución a Compras requiere un expediente independiente. Esta OI pertenece a un embarque consolidado.";
-function purchaseReturnProblem(state, exp) {
-	if (operationalShipment(state, exp)) return SHIPMENT_PURCHASE_RETURN;
+function purchaseReturnProblem(state, exp, { replayDeliveredReturn = false } = {}) {
+	if (!replayDeliveredReturn && costeoSourcesLocked(state, exp)) return COSTEO_DELIVERY_LOCK;
 	return exp && [
 		"Importaciones",
 		"Costeo",
@@ -44049,317 +44772,12 @@ function oiCommercialSignature(source) {
 }
 var agencyOiLock = (exp) => (exp?.importaciones?.agency?.notices || []).map((notice) => notice.agencyTranslation).find((item) => item?.mode === "oi");
 //#endregion
-//#region src/modules/importaciones/serviceDraft.js
-var serviceAmount = (value) => Number(String(value ?? "").replace(/(?:C\$|US\$|NIO|USD|\s|,)/g, ""));
-var roundService = (value) => Math.round((Number(value) + Number.EPSILON) * 100) / 100;
-[
-	{
-		id: "boletin-seguridad",
-		description: "Seguridad aduanera",
-		udc: 80,
-		costConceptId: "h1-seguridad"
-	},
-	{
-		id: "boletin-transmision",
-		description: "Transmisión electrónica",
-		udc: 81,
-		costConceptId: "h1-spe"
-	},
-	{
-		id: "boletin-almacenaje",
-		description: "Almacenaje de mercancías",
-		udc: 79,
-		costConceptId: "h1-almacenaje"
-	}
-].map((row) => ({
-	...row,
-	amount: 0,
-	taxable: true,
-	costable: true,
-	block: "customs"
-}));
-function serviceTotals(rows, form = {}) {
-	const exempt = Boolean(form._import_vatExempt ?? form.vatExempt), bulletin = Boolean(form._import_noAdditionalPayment ?? form.noAdditionalPayment);
-	const subtotal = roundService(rows.reduce((sum, row) => sum + serviceAmount(row.amount), 0)), byLine = !rows.length || rows.some((row) => typeof row.taxable === "boolean");
-	const taxable = exempt || bulletin ? 0 : byLine ? roundService(rows.filter((row) => row.taxable).reduce((sum, row) => sum + serviceAmount(row.amount), 0)) : serviceAmount(form["Subtotal gravado"] || 0);
-	const untaxed = exempt || bulletin ? subtotal : byLine ? roundService(subtotal - taxable) : serviceAmount(form["No gravado"] ?? subtotal);
-	const iva = bulletin ? serviceAmount(form._import_bulletinIva ?? form.iva ?? 0) : roundService(taxable * .15);
-	const dai = bulletin ? serviceAmount(form._import_dai ?? form.dai ?? 0) : 0, isc = bulletin ? serviceAmount(form._import_isc ?? form.isc ?? 0) : 0;
-	return {
-		subtotal: roundService(taxable + untaxed),
-		taxable,
-		untaxed,
-		iva,
-		total: roundService(taxable + untaxed + iva + dai + isc),
-		vatCalculated: byLine || exempt,
-		...bulletin ? {
-			dai,
-			isc
-		} : {}
-	};
-}
-//#endregion
 //#region src/modules/importaciones/serviceAttachments.js
 var SERVICE_ATTACHMENT_ACCEPT = ".pdf,.png,.jpg,.jpeg,.xlsx,.xls,.docx,.doc";
 SERVICE_ATTACHMENT_ACCEPT.split(",");
 function serviceSupportingDocuments(documents, documentId) {
 	if (!documentId) return [];
 	return documents.filter((doc) => doc.type === "Otro soporte" && doc.versions.at(-1)?.metadata?.serviceDocumentId === documentId);
-}
-//#endregion
-//#region src/modules/administracion/costConcepts.js
-var COST_UDC_CODES = [
-	21,
-	31,
-	32,
-	35,
-	79,
-	80,
-	81,
-	99,
-	280,
-	282,
-	283,
-	300,
-	311,
-	540,
-	541
-];
-var shortLabels = {
-	13: "Flete",
-	14: "Seguro",
-	15: "Otros",
-	19: "DAI",
-	20: "ISC",
-	21: "Otros ISC",
-	22: "TSIM",
-	23: "SPE",
-	24: "SPE adicional",
-	25: "Escáner",
-	26: "Almacenaje",
-	28: "Agencia",
-	29: "Cuenta del cliente",
-	30: "Transporte local",
-	31: "Almacén",
-	32: "Transporte",
-	33: "Seguro",
-	34: "Gastos en origen",
-	35: "Gastos en destino",
-	36: "Tránsito local",
-	37: "Manejo"
-};
-var REPORT_ROWS = [
-	13,
-	14,
-	15,
-	19,
-	20,
-	21,
-	22,
-	23,
-	24,
-	25,
-	26,
-	28,
-	29,
-	30,
-	31,
-	32,
-	33,
-	34,
-	35,
-	36,
-	37
-].map((row) => ({
-	row,
-	label: liquidacionFormatoLayout_default.labels[`A${row}`],
-	shortLabel: shortLabels[row],
-	block: row < 19 ? "external" : row < 28 ? "customs" : "internment"
-}));
-var reference$1 = [
-	[
-		"flete-exterior",
-		"Flete exterior",
-		21,
-		13
-	],
-	[
-		"seguro-exterior",
-		"Seguro exterior",
-		31,
-		14
-	],
-	[
-		"spe",
-		"Transmisión electrónica",
-		81,
-		23
-	],
-	[
-		"seguridad",
-		"Seguridad aduanera",
-		80,
-		25
-	],
-	[
-		"almacenaje",
-		"Almacenaje de mercancía",
-		79,
-		26
-	],
-	[
-		"agencia",
-		"Servicios de agencia",
-		280,
-		28
-	],
-	[
-		"cuenta-cliente",
-		"Pagos por cuenta del cliente",
-		283,
-		29
-	],
-	[
-		"transporte-local",
-		"Transporte local",
-		540,
-		30
-	],
-	[
-		"almacen",
-		"Almacén fiscal",
-		300,
-		31
-	],
-	[
-		"transporte",
-		"Transporte de internación",
-		21,
-		32
-	],
-	[
-		"seguro",
-		"Seguro de internación",
-		31,
-		33
-	],
-	[
-		"destino",
-		"Gastos en destino",
-		282,
-		35
-	],
-	[
-		"transito",
-		"Tránsito local",
-		282,
-		36
-	],
-	[
-		"manejo",
-		"Manejo",
-		282,
-		37
-	]
-].map(([id, label, udc, reportRow]) => ({
-	id: `h1-${id}`,
-	label,
-	udc,
-	reportRow,
-	active: true,
-	version: 1,
-	source: "SRC-156 / Formato; DEC-176",
-	block: REPORT_ROWS.find((row) => row.row === reportRow).block
-}));
-var costConceptCatalog = (state) => state?.catalogs?.costConcepts || reference$1;
-function validateCostConcept(values, previous) {
-	const { udc, reportRow, ...fields } = values;
-	const explicitlyExcluded = udc === "no_aplica" && reportRow === "no_aplica";
-	if (!explicitlyExcluded && (udc === "no_aplica" || reportRow === "no_aplica")) throw Error("Selecciona No aplica en UDC y ubicación para excluir el concepto del costeo.");
-	const excludesCosting = explicitlyExcluded || (udc == null || udc === "") && (reportRow == null || reportRow === "");
-	const versions = [...previous?.versions || [], ...previous ? [{
-		...previous,
-		versions: void 0
-	}] : []];
-	const version = (previous?.version || 0) + 1;
-	if (excludesCosting) return {
-		...fields,
-		udc: null,
-		reportRow: null,
-		block: null,
-		costable: false,
-		version,
-		versions
-	};
-	const row = REPORT_ROWS.find((row) => row.row === Number(reportRow));
-	if (row && [
-		19,
-		20,
-		21
-	].includes(row.row)) throw Error("DAI e ISC se registran en el boletín de Servicios.");
-	if (!row) throw Error("Selecciona una ubicación de gasto o selecciona No aplica en ambos campos.");
-	if (!COST_UDC_CODES.includes(Number(udc))) throw Error("Selecciona un UDC del catálogo o selecciona No aplica en ambos campos.");
-	return {
-		...fields,
-		...fields.costable === false && { costable: true },
-		udc: Number(udc),
-		reportRow: row.row,
-		block: row.block,
-		version,
-		versions
-	};
-}
-function resolveCostConcept(state, line) {
-	const snapshot = line.costConceptSnapshot;
-	if (snapshot?.costable === false && snapshot.id && snapshot.udc == null && snapshot.reportRow == null && snapshot.block == null) return snapshot;
-	if (snapshot && REPORT_ROWS.some((row) => row.row === snapshot.reportRow && row.block === snapshot.block) && COST_UDC_CODES.includes(Number(snapshot.udc))) return snapshot;
-	const catalog = costConceptCatalog(state);
-	if (line.costConceptId) return catalog.find((item) => item.id === line.costConceptId) || null;
-	const matches = catalog.filter((item) => item.costable !== false && item.block === (line.block || line.costBlock) && Number(item.udc) === Number(line.udc));
-	return matches.length === 1 ? matches[0] : null;
-}
-function assignCostConcept(state, line, id) {
-	const entry = costConceptCatalog(state).find((item) => item.id === id && item.active !== false);
-	if (!entry) throw Error("Selecciona un concepto de costo activo.");
-	const snapshot = {
-		id: entry.id,
-		label: entry.label,
-		udc: entry.udc,
-		reportRow: entry.reportRow,
-		block: entry.block,
-		version: entry.version,
-		source: entry.source || "Catálogo de conceptos",
-		...entry.costable === false && { costable: false }
-	};
-	const costing = entry.costable === false ? {
-		costable: false,
-		costTreatment: "excluded"
-	} : line.costConceptSnapshot?.costable === false ? {
-		costable: true,
-		costTreatment: "cost"
-	} : {};
-	return {
-		...line,
-		...costing,
-		costConceptId: entry.id,
-		costConceptSnapshot: snapshot,
-		block: entry.block,
-		udc: entry.udc,
-		reportRow: entry.reportRow
-	};
-}
-function reportRowFor(charge) {
-	const tax = String(charge.id || "").split(":").at(-1);
-	if (charge.importedTax || [
-		"dai",
-		"isc",
-		"otros-isc"
-	].includes(tax)) return {
-		dai: 19,
-		isc: 20,
-		"otros-isc": 21
-	}[tax] || null;
-	return REPORT_ROWS.some((row) => row.row === Number(charge.reportRow)) ? Number(charge.reportRow) : null;
 }
 //#endregion
 //#region src/modules/importaciones/generalDetails.js
@@ -44485,73 +44903,6 @@ function serviceInvoiceExpedientes(expedientes, company, supplier, number) {
 }
 function serviceHasPaymentRequest(state, service) {
 	return Boolean(service?.paymentId || service && state.payments?.some((payment) => payment.applications?.some((row) => row.obligationId === service.id)));
-}
-//#endregion
-//#region src/modules/costeo/returns.js
-var pendingCosteoReturn = (exp) => exp?.costeo?.followup?.returns?.find((row) => row.status !== "accepted");
-var accountingFolderReplyProblem = (exp) => exp?.importaciones?.returned || pendingCosteoReturn(exp) ? "Completa las devoluciones pendientes de Compras e Importaciones antes de responder a Contabilidad." : "";
-function costeoReturnProblem(state, exp) {
-	if (!exp?.costeo?.followup) return "Prepara las fuentes de Costeo antes de devolver el expediente.";
-	if (pendingCosteoReturn(exp)) return "Ya hay una devolución pendiente de Importaciones.";
-	if (!["Costeo", "Costeado"].includes(exp.stage)) return "El expediente debe estar en Costeo para devolverlo a Importaciones.";
-	const group = state.costingGroups?.find((row) => row.expedienteIds.includes(exp.id));
-	const members = group ? group.expedienteIds.map((id) => state.expedientes.find((row) => row.id === id)) : [exp];
-	for (const member of members) {
-		const data = member?.costeo?.followup;
-		if (pendingCosteoReturn(member)) return "Ya hay una devolución pendiente de Importaciones.";
-		if (data?.releasedAt) return "El espejo fue liberado; su reapertura no está definida.";
-		if (data?.attempts?.some((row) => row.status === "waiting")) return "Hay un intento JDE pendiente de resultado.";
-		if (data?.attempts?.at(-1)?.status === "imported") return "Revisa el resultado JDE antes de devolver a Importaciones.";
-		const returnedByAccounting = member?.accounting?.status === "devuelto_a_costeo" && member.accounting.folderReturns?.some((row) => row.status === "pendiente");
-		if (data?.application || !returnedByAccounting && data?.attempts?.at(-1)?.review?.decision === "continue") return "Gestiona la corrección JDE antes de devolver a Importaciones.";
-	}
-	return "";
-}
-function resolveCosteoReturnNotices(state, exp, item, at, actor) {
-	state.notifications = (state.notifications || []).map((notice) => notice.id === `${item.id}:importaciones` ? {
-		...notice,
-		read: true,
-		resolvedAt: at,
-		resolvedBy: actor
-	} : notice);
-	state.notifications.push({
-		id: `${item.id}:costeo`,
-		area: "Costeo",
-		expedienteId: exp.id,
-		message: `Devolución resuelta por Importaciones: ${item.response.response}`,
-		at,
-		read: false
-	});
-}
-function recordCosteoReturnResponse(state, exp, item, action, response, documentId) {
-	const { at, actor } = action;
-	const followup = exp.costeo.followup;
-	if (item.response) item.previousResponse = item.response;
-	Object.assign(item, {
-		response: {
-			response,
-			documentId,
-			at,
-			actor
-		},
-		status: "accepted",
-		resolvedAt: at,
-		resolvedBy: actor
-	});
-	const calculated = followup.versions?.some((row) => row.version === followup.currentVersion) && !followup.draft;
-	followup.status = followup.pendingTaxSnapshot || followup.pendingServiceSnapshot ? "correction_required" : calculated ? "calculated" : "draft";
-	resolveCosteoReturnNotices(state, exp, item, at, actor);
-	state.history = [...state.history || [], {
-		id: action.id,
-		expedienteId: exp.id,
-		at,
-		actor,
-		area: "Importaciones",
-		action: "COST18_RESPOND_RETURN",
-		title: "Devolución de Costeo resuelta",
-		change: `Motivo: ${item.observation}. Respuesta: ${response}`,
-		documentId
-	}];
 }
 //#endregion
 //#region src/modules/compras/purchaseReturns.js
@@ -48725,6 +49076,7 @@ function reduceImportaciones(state, action) {
 	const p = action.payload || {};
 	const exp = (state.expedientes || []).find((item) => item.id === p.expedienteId);
 	if (!exp) throw new Error("No se encontró el expediente.");
+	assertCosteoSourceChange(state, action, exp);
 	const group = operationalShipment(state, exp), members = operationalMembers(state, group);
 	const groupAgency = group && ([
 		"IMPORT_SAVE_AGENCY",
@@ -49023,7 +49375,7 @@ function reduceImportaciones(state, action) {
 			break;
 		}
 		case "IMPORT_RETURN_COMPRAS": {
-			const problem = purchaseReturnProblem(state, exp);
+			const problem = purchaseReturnProblem(state, exp, { replayDeliveredReturn: action[REPLAY_VALIDATED_COSTEO_DELIVERY] });
 			if (problem) throw Error(problem);
 			const reason = required$2(p.reason, "Observación para Compras");
 			let documentId = null;
@@ -109410,6 +109762,7 @@ function reduceImportFollowup(state, action) {
 	const exp = member && shipmentTariffCommand(action.type) && !action[LEGACY_INDIVIDUAL_TARIFF] ? shipmentTariffCase(state, member) : member;
 	const group = exp !== member ? operationalShipment(state, member) : null;
 	if (!exp) throw new Error("Selecciona un expediente.");
+	assertCosteoSourceChange(state, action, member);
 	if (tariffPurchaseCommand(action.type, p)) assertTariffPurchase(state, exp);
 	if (group && !(action.type === "IMPORT18_LOAD_SOURCE" && p.kind === "oi")) for (const item of operationalMembers(state, group)) assertRoleCommand(state, {
 		...action,
@@ -110002,59 +110355,6 @@ var followupActionLabels = {
 	ACCOUNT_ACCEPT_CORRECTION: "Corrección de Contabilidad aceptada",
 	ACCOUNT_REJECT_CORRECTION: "Corrección de Contabilidad observada"
 };
-//#endregion
-//#region src/modules/administracion/incoterms.js
-var FORMATO_INCOTERMS = [
-	"FOB",
-	"EXW",
-	"CIF",
-	"CFR",
-	"DTP",
-	"DAP",
-	"CPT",
-	"CNF",
-	"FCA"
-];
-var incotermCatalog = (state) => state.catalogs?.incoterms ?? FORMATO_INCOTERMS.map((label, index) => ({
-	id: `incoterms-${index + 1}`,
-	label,
-	active: true,
-	source: {
-		kind: "EXCEL_FORMATO",
-		sourceId: "SRC-156",
-		range: "Formato!O4:O13"
-	},
-	decision_id: "DEC-182",
-	fictitious: false
-}));
-var incotermOptions = (state) => incotermCatalog(state).filter((row) => row.active !== false).map((row) => row.label);
-function validateIncoterm(state, value, previous = "") {
-	const term = String(value ?? "").trim().toUpperCase();
-	if (term && term !== previous && !incotermOptions(state).includes(term)) throw Error("Selecciona un Incoterm activo del catálogo.");
-	return term;
-}
-function invoiceIncoterms(exp, details = {}, members = []) {
-	return (members.length ? members : [exp]).flatMap((member) => (member?.compras?.invoices || []).map((invoice) => ({
-		id: invoice.id,
-		number: invoice.number,
-		expedienteId: member.id,
-		source: String(invoice.incoterm || "").trim(),
-		value: String(invoice.incoterm || details.invoiceIncoterms?.[invoice.id] || "").trim()
-	})));
-}
-function reviewInvoiceIncoterms(state, ids, values = {}, previous = {}) {
-	const invoices = ids.flatMap((id) => state.expedientes.find((exp) => exp.id === id)?.compras?.invoices || []);
-	const result = { ...previous };
-	for (const [id, value] of Object.entries(values)) {
-		const invoice = invoices.find((row) => row.id === id);
-		if (!invoice) throw Error("La factura del Incoterm no pertenece a esta liquidación.");
-		if (invoice.incoterm && value !== invoice.incoterm) throw Error("El Incoterm registrado en la factura se corrige en su origen.");
-		const term = validateIncoterm(state, value, previous[id]);
-		if (invoice.incoterm || !term) delete result[id];
-		else result[id] = term;
-	}
-	return result;
-}
 //#endregion
 //#region src/modules/importaciones/openingEdit.js
 var OPENING_FIELDS = [
@@ -112322,6 +112622,10 @@ var isAdmin = (state) => [
 	"Administración"
 ].includes(roleOf(state));
 var isWarehouseRole = (state) => roleOf(state) === "Almacen" || Boolean(warehouseDestinationForRole(roleOf(state)));
+function buyerCanManage(state, exp) {
+	const actor = state.ui?.actor || profileOf(state)?.name;
+	return Boolean(actor && exp && (exp.buyer === actor || authorizedBuyers(exp.supplier, state, exp.company).includes(actor)));
+}
 function canReadExpediente(state, exp) {
 	if (!exp || expedienteDeleted(exp) && !canReadTrash(state)) return false;
 	if (state.projectedAccountingFolder) return state.projectedAccountingFolder.role === roleOf(state) && state.projectedAccountingFolder.members.some((member) => member.id === exp.id);
@@ -112329,8 +112633,12 @@ function canReadExpediente(state, exp) {
 	const role = roleOf(state);
 	if (isWarehouseRole(state)) return Boolean(exp.warehouse && warehouseDestinationsForRole(state, role).includes(exp.warehouse.destination));
 	if (role === "Compras") {
-		const actor = state.ui?.actor || profileOf(state)?.name;
-		return exp.buyer === actor || authorizedBuyers(exp.supplier, state, exp.company).includes(actor);
+		if (buyerCanManage(state, exp)) return true;
+		const group = (state.costingGroups || []).find((item) => item.expedienteIds.includes(exp.id));
+		return Boolean(group?.expedienteIds.some((id) => {
+			const member = state.expedientes.find((item) => item.id === id);
+			return member && !expedienteDeleted(member) && buyerCanManage(state, member);
+		}));
 	}
 	if (role === "Importaciones" && state.ui?.dataProfile === "REAL_LOCAL") return normalize$3(exp.importer) === normalize$3(state.ui?.actor || profileOf(state)?.name) || normalize$3(exp.openedBy) === normalize$3(state.ui?.actor || profileOf(state)?.name);
 	if (role === "Importaciones") return Boolean(exp.openedBy && exp.openedBy === state.ui?.actor) || exp.compras?.openingType === "aviso" || !!exp.compras?.deliveries?.length || [
@@ -112352,7 +112660,8 @@ function canReadPayment(state, payment) {
 		const assigned = (state.providerBuyers || providerBuyers).some((entry) => normalize$3(entry.proveedor) === normalize$3(payment.supplier) && normalize$3(entry.company || "Casa Pellas") === normalize$3(payment.company) && [entry.principal, ...entry.otros || []].some((name) => actor && normalize$3(name) === actor));
 		if (actor && (normalize$3(payment.createdBy) === actor || assigned)) return true;
 	}
-	return Boolean(payment.expedienteIds?.some((id) => canReadExpediente(state, state.expedientes.find((exp) => exp.id === id))) || payment.supportRequests?.some((request) => normalize$3(request.area) === normalize$3(roleOf(state))));
+	const readsLinkedCase = roleOf(state) === "Compras" ? buyerCanManage : canReadExpediente;
+	return Boolean(payment.expedienteIds?.some((id) => readsLinkedCase(state, state.expedientes.find((exp) => exp.id === id))) || payment.supportRequests?.some((request) => normalize$3(request.area) === normalize$3(roleOf(state))));
 }
 function relevantDocument(state, role, document) {
 	const type = normalize$3(document.type);
@@ -112656,6 +112965,11 @@ function visibleSession(state) {
 }
 function assertRoleCommand(state, action) {
 	const effectiveRole = action.role || roleOf(state);
+	if (/^IMPORT(?:18)?_/.test(action.type)) {
+		const payload = action.payload || {};
+		const origin = state.expedientes.find((exp) => exp.id === (payload.expedienteId || payload.rows?.[0]?.expedienteId));
+		if (origin) assertCosteoSourceChange(state, action, origin);
+	}
 	if (action.type !== "COMPRA_SELECT_INVOICE" && action.type !== "EXPEDIENTE_SOFT_DELETE") {
 		const p = action.payload || {};
 		const group = p.groupId && state.costingGroups?.find((item) => item.id === p.groupId);
@@ -112749,7 +113063,10 @@ function assertRoleCommand(state, action) {
 		...(p.rows || []).map((item) => item.expedienteId).filter(Boolean),
 		...(p.allocations || []).map((item) => item.expedienteId).filter(Boolean)
 	];
-	for (const id of ids) require(canReadExpediente(effective, state.expedientes.find((exp) => exp.id === id)), "El expediente no pertenece al alcance del rol activo.");
+	for (const id of ids) {
+		const exp = state.expedientes.find((item) => item.id === id);
+		require(roleOf(effective) === "Compras" && type !== "COMPRA_SELECT_INVOICE" ? buyerCanManage(effective, exp) : canReadExpediente(effective, exp), "El expediente no pertenece al alcance del rol activo.");
+	}
 	if (p.paymentId) require(canReadPayment(effective, state.payments.find((pay) => pay.id === p.paymentId)), "La gestión no pertenece al alcance del rol activo.");
 	if (type === "PAY_CREATE" && role !== "Pagos") for (const allocation of p.allocations || []) {
 		const ob = state.obligations.find((item) => item.id === allocation.obligationId) || p.obligation;
@@ -117040,211 +117357,6 @@ function reduceCompras(state, action) {
 	throw new Error(`Acción de Compras no reconocida: ${action.type}`);
 }
 //#endregion
-//#region src/modules/costeo/vatBulletins.js
-var BULLETIN_VAT_POLICY = "DEC-328";
-var REPLAY_PREVIOUS_VAT = Symbol("replayPreviousVat");
-var BULLETIN_DAI_POLICY = "DEC-391";
-var REPLAY_PREVIOUS_DAI = Symbol("replayPreviousDai");
-var REGISTERED_COST_SOURCES = "DEC-20261201-ATLAS-COSTEO-FUENTES-REGISTRADAS-01";
-var REPLAY_PREVIOUS_COST_SOURCES = Symbol("replayPreviousCostSources");
-var declarationKey = (value) => String(value ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-var fiscalService = (service) => service.noAdditionalPayment && !service.insurancePolicy && service.type !== "Seguro";
-var declaredBulletin = (service) => service.type === "Impuestos" || service.type === "Boletín de impuestos";
-var isBulletin = (service) => declaredBulletin(service) || [
-	"dai",
-	"isc",
-	"otherIsc",
-	"iva"
-].some((field) => Number(service[field]) > 0);
-var timestamp$1 = (value) => Date.parse(value) || 0;
-function valueVatSources(sources, rate) {
-	return sources.map((source) => {
-		const { usd, nio } = convertCostCurrency(source.amount, source.currency, rate, source.sourceExchangeRate);
-		return {
-			...source,
-			usd: fromCents(toCents(usd)),
-			nio: fromCents(toCents(nio))
-		};
-	});
-}
-function activeBulletins(state, expediente, include) {
-	const group = state.costingGroups?.find((item) => item.expedienteIds.includes(expediente.id));
-	const members = group ? state.expedientes.filter((item) => group.expedienteIds.includes(item.id)) : [expediente];
-	const active = /* @__PURE__ */ new Map();
-	for (const member of members) for (const service of member.importaciones?.services || []) {
-		if (!fiscalService(service) || !include(service)) continue;
-		const liquidation = declarationKey(service.declaration) || declarationKey(service.number);
-		if (!liquidation) continue;
-		const index = state.documents.findIndex((item) => item.id === service.documentId);
-		const document = state.documents[index];
-		const version = document?.versions?.at(-1);
-		const record = {
-			service,
-			document,
-			version,
-			ids: [...new Set(service.expedienteIds || [member.id])]
-		};
-		const revisedAt = timestamp$1(service.updatedAt || version?.createdAt || service.at || service.date);
-		const prior = active.get(liquidation);
-		const revision = version?.version || 0, priorRevision = prior?.version?.version || 0;
-		if (!prior || revisedAt > prior.revisedAt || revisedAt === prior.revisedAt && (revision > priorRevision || revision === priorRevision && index > prior.index)) active.set(liquidation, {
-			...record,
-			revisedAt,
-			index
-		});
-	}
-	return active;
-}
-function readBulletinTax(state, expediente, tax, active) {
-	const sources = [];
-	let pending = false, hasAssociation = false;
-	for (const [liquidation, { service, document, version, ids }] of active) {
-		if (!ids.includes(expediente.id)) continue;
-		hasAssociation = true;
-		const owners = ids.length === 1 ? ids : state.expedientes.filter((item) => ids.includes(item.id) && declarationKey(item.importaciones?.nationalization?.declaration) === liquidation).map((item) => item.id);
-		if (owners.length === 1 && owners[0] !== expediente.id) continue;
-		const currency = currencyCode(service.currency), amount = Number(service[tax]);
-		if (owners.length !== 1 || !version || !/\.pdf$/i.test(version.fileName || "") || service[tax] == null || !Number.isFinite(amount) || amount < 0 || !["USD", "NIO"].includes(currency) && currencyRateValue(currency, service.sourceExchangeRate) == null) {
-			pending = true;
-			continue;
-		}
-		sources.push({
-			liquidation,
-			reference: service.number,
-			documentId: document.id,
-			sourceVersion: version.version,
-			currency,
-			amount,
-			...service.sourceExchangeRate ? { sourceExchangeRate: service.sourceExchangeRate } : {}
-		});
-	}
-	return {
-		sources,
-		pending,
-		hasAssociation
-	};
-}
-var registeredBulletinVat = (state, expediente) => readBulletinTax(state, expediente, "iva", activeBulletins(state, expediente, () => true));
-var registeredBulletinDai = (state, expediente) => readBulletinTax(state, expediente, "dai", activeBulletins(state, expediente, (service) => declaredBulletin(service) || Number(service.dai) > 0));
-function registeredCosteoBulletin(state, expediente) {
-	const active = activeBulletins(state, expediente, isBulletin);
-	return {
-		vat: readBulletinTax(state, expediente, "iva", active),
-		taxes: [
-			["dai", "DAI"],
-			["isc", "ISC"],
-			["otherIsc", "Otros ISC"]
-		].flatMap(([field, concept]) => readBulletinTax(state, expediente, field, active).sources.map((row) => ({
-			...row,
-			concept,
-			tax: field === "otherIsc" ? "otros-isc" : field
-		})))
-	};
-}
-function sharedCosteoBulletinSupports(state, expediente, memberIds) {
-	return [...activeBulletins(state, expediente, isBulletin).values()].filter(({ ids, version }) => version && ids.length === memberIds.length && ids.every((id) => memberIds.includes(id))).map(({ service, document, version }) => ({
-		documentId: document.id,
-		version: version.version,
-		reference: service.number
-	}));
-}
-//#endregion
-//#region src/modules/costeo/reportData.js
-function reportHeader(exp, group = null, details = {}, actor = "", members = [], { invoiceTerms: includeInvoiceTerms = true } = {}) {
-	if (group && members.length) {
-		const unique = (values) => [...new Set(values.filter((value) => value != null && value !== ""))].join(" / ");
-		const packages = members.map((item) => item.importaciones?.shipment?.packages);
-		exp = {
-			...exp,
-			supplier: unique(members.map((item) => item.supplier)),
-			category: unique(members.map((item) => item.category)),
-			compras: {
-				...exp.compras,
-				invoices: members.flatMap((item) => item.compras?.invoices || [])
-			},
-			importaciones: {
-				...exp.importaciones,
-				oiNumber: unique(members.map((item) => item.importaciones?.oiNumber)),
-				nationalization: { declaration: unique(members.map((item) => item.importaciones?.nationalization?.declaration)) },
-				shipment: {
-					...exp.importaciones?.shipment,
-					packages: packages.every((value) => value != null && value !== "") ? packages.reduce((sum, value) => sum + Number(value), 0) : ""
-				}
-			}
-		};
-	}
-	const invoices = exp?.compras?.invoices || [], shipment = exp?.importaciones?.shipment || {};
-	const terms = includeInvoiceTerms ? [...new Set(invoiceIncoterms(exp, details).map((row) => row.value).filter(Boolean))].join(" / ") : "";
-	return {
-		invoice: invoices.map((item) => item.number).filter(Boolean).join(" / "),
-		invoiceDate: [...new Set(invoices.map((item) => item.documentDate || item.date).filter(Boolean))].join(" / "),
-		declaration: exp?.importaciones?.nationalization?.declaration || exp?.warehouse?.declaration || "",
-		expediente: group ? group.expedienteIds.join(" / ") : exp?.id || "",
-		supplier: exp?.supplier || "",
-		shipment: group?.shipmentDocument || shipment.bl || shipment.document || shipment.reference || "",
-		packages: shipment.packages ?? exp?.warehouse?.bulks ?? "",
-		merchandise: exp?.category || "",
-		oi: exp?.importaciones?.oiNumber || "",
-		incoterm: terms || shipment.incoterm || exp?.compras?.format?.incoterm || "",
-		control: String(details.control || "").trim(),
-		target: String(details.target || "").trim(),
-		observations: String(details.observations || "").trim(),
-		responsible: actor,
-		invoices: invoices.map((item) => ({
-			number: item.number,
-			documentId: item.documentId,
-			version: item.documentVersion || item.versions?.at(-1)?.version || null
-		})),
-		fobSource: "OI / revisión arancelaria entregada",
-		costDate: ""
-	};
-}
-function coverageFingerprint(h1) {
-	const sources = h1.vatPolicy === "DEC-328" && h1.vatSources?.length ? { vatSources: h1.vatSources.map((row) => [
-		row.documentId,
-		row.sourceVersion,
-		row.currency,
-		row.amount
-	]) } : {};
-	return JSON.stringify({
-		fob: h1.fob,
-		iva: h1.iva,
-		rate: h1.exchangeRate,
-		charges: (h1.charges || []).map((row) => [
-			row.id,
-			row.amount,
-			row.currency,
-			row.reportRow,
-			row.udc,
-			row.documentId,
-			row.sourceVersion,
-			row.costable,
-			row.allocationReady
-		]),
-		header: h1.reportDetails || {},
-		...sources
-	});
-}
-function reportCoverage(h1, documentReview = null) {
-	const charges = (h1.charges || []).filter((row) => row.costable !== false && row.costTreatment !== "calculation_base");
-	const draft = h1.draft && typeof h1.draft === "object" ? h1.draft : h1;
-	const confirmed = h1.version && typeof h1.version === "object" && !h1.draft ? h1.coverageReview?.confirmed === true || documentReview?.confirmed === true && documentReview.version === h1.version.version : h1.coverageReview?.fingerprint === coverageFingerprint(draft);
-	const rows = REPORT_ROWS.map((row) => {
-		const sources = charges.filter((charge) => reportRowFor(charge) === row.row);
-		return {
-			...row,
-			sources,
-			status: sources.length ? "Registrado" : confirmed ? "No aplica confirmado" : "Sin registro"
-		};
-	});
-	return {
-		rows,
-		confirmed,
-		missing: rows.filter((row) => !row.sources.length),
-		ivaStatus: h1.fiscalVatPending ? "Pendiente de boletín" : Number(h1.iva) > 0 ? "Registrado" : confirmed ? "Cero confirmado por Costeo" : "Por confirmar"
-	};
-}
-//#endregion
 //#region src/modules/costeo/mirrorFiles.js
 var ruleHeaders = [
 	"ruleId",
@@ -117451,6 +117563,9 @@ var MIRROR_CONTEXT_META = {
 };
 var GROUP_CLOSE_POLICY = "DEC-20261202-ATLAS-COSTEO-CIERRE-PAQUETE-01";
 var REPLAY_BEFORE_GROUP_CLOSE = Symbol("replay-before-costeo-group-close");
+var SHIPMENT_SERVICE_FOB_POLICY = "DEC-20261207-ATLAS-VALIDACION-COSTEO-02";
+var REPLAY_CAPTURED_SERVICE_SCOPE = Symbol("replay-captured-service-scope");
+var REPLAY_PREVIOUS_MIRROR_CORRECTION = Symbol("replay-previous-mirror-correction");
 function observedMirrorCatalog() {
 	return AIRTABLE_MIRROR_OPTIONS.map((ruleId) => ({
 		id: ruleId,
@@ -117603,6 +117718,9 @@ var distributionSignature = (concept, ids) => JSON.stringify({
 function indexServiceSources(state) {
 	let byId, byExpediente, obligations, bulletins;
 	const projected = /* @__PURE__ */ new Map();
+	const shipmentMembers = /* @__PURE__ */ new Map();
+	if (!state[REPLAY_CAPTURED_SERVICE_SCOPE]) for (const group of state.costingGroups || []) for (const id of group.expedienteIds) shipmentMembers.set(id, group.expedienteIds);
+	const scope = (ids) => [...new Set(ids.flatMap((id) => shipmentMembers.get(id) || [id]))];
 	return (reference) => {
 		if (!byId) {
 			byId = /* @__PURE__ */ new Map();
@@ -117614,7 +117732,7 @@ function indexServiceSources(state) {
 				if (service.noAdditionalPayment && service.amountBasis === "net" && !bulletins.has(service.id)) bulletins.set(service.id, service);
 				if (byId.has(service.id)) continue;
 				byId.set(service.id, service);
-				for (const id of new Set(service.expedienteIds || [])) {
+				for (const id of scope(service.expedienteIds || [])) {
 					const list = byExpediente.get(id) || [];
 					list.push(service);
 					byExpediente.set(id, list);
@@ -117622,7 +117740,7 @@ function indexServiceSources(state) {
 			}
 		}
 		return (reference ? byExpediente.get(reference) || [] : [...byId.values()]).map((service) => {
-			if (!projected.has(service.id)) projected.set(service.id, projectServiceSource(state, service, obligations.get(service.id) || bulletins.get(service.id)));
+			if (!projected.has(service.id)) projected.set(service.id, projectServiceSource(state, service, obligations.get(service.id) || bulletins.get(service.id), scope));
 			return projected.get(service.id);
 		}).filter(Boolean);
 	};
@@ -117630,7 +117748,7 @@ function indexServiceSources(state) {
 function serviceSources(state, reference) {
 	return indexServiceSources(state)(reference);
 }
-function projectServiceSource(state, service, obligation) {
+function projectServiceSource(state, service, obligation, scope) {
 	if (!obligation) return null;
 	const ids = [...new Set(service.expedienteIds || obligation.expedienteIds || [])];
 	const concepts = service.concepts?.length ? service.concepts : [{
@@ -117647,7 +117765,8 @@ function projectServiceSource(state, service, obligation) {
 	return {
 		service,
 		obligation,
-		ids,
+		ids: scope(ids),
+		consolidated: ids.some((id) => scope([id]).length > 1),
 		concepts: concepts.map((concept, index) => {
 			const conceptId = sourceConceptId(concept, index), key = sourceConceptKey(obligation.id, conceptId);
 			const linkedReimbursement = ids.some((id) => (expFor(state, id).importaciones?.reimbursementLinks || []).some((link) => link.serviceId === service.id && link.conceptIds?.map(String).includes(conceptId)));
@@ -117700,7 +117819,7 @@ function sourceDistribution(state, source, concept) {
 		...stored,
 		ready: true
 	};
-	const direct = concept.directExpedienteId;
+	const direct = source.consolidated && concept.costable ? null : concept.directExpedienteId;
 	requireCondition(!direct || ids.includes(direct), "La asignación directa debe corresponder a un expediente relacionado con la factura.");
 	const rows = direct ? ids.map((expedienteId) => ({
 		expedienteId,
@@ -118305,7 +118424,7 @@ function newFollowup(exp, state) {
 		releasedAt: null
 	};
 }
-function initializeCosteoFollowup(source, legacyVat = true, legacySources = false, legacyDai = false, costingOnly = false, previousCostSources = true, affectedCases) {
+function initializeCosteoFollowup(source, legacyVat = true, legacySources = false, legacyDai = false, costingOnly = false, previousCostSources = true, affectedCases, replayCapturedServiceScope = false) {
 	const { articleMaster, ...operationalState } = legacySources ? source : costeoStateFromSources(source, affectedCases);
 	const state = costingOnly ? {
 		...operationalState,
@@ -118319,6 +118438,7 @@ function initializeCosteoFollowup(source, legacyVat = true, legacySources = fals
 	} : clone$1(operationalState);
 	if (previousCostSources) state[REPLAY_PREVIOUS_COST_SOURCES] = true;
 	if (Object.hasOwn(source, "articleMaster")) state.articleMaster = articleMaster;
+	if (replayCapturedServiceScope) state[REPLAY_CAPTURED_SERVICE_SCOPE] = true;
 	if (Object.hasOwn(source, SCOPED_DOCUMENT_SEQUENCE)) state[SCOPED_DOCUMENT_SEQUENCE] = source[SCOPED_DOCUMENT_SEQUENCE];
 	state.documents ||= [];
 	state.obligations ||= [];
@@ -119178,6 +119298,7 @@ function mirrorRegistrationAssignment(exp) {
 function mirrorRegistrationChoices(state, exp) {
 	const currentCode = mirrorRegistrationCode(exp.costeo?.followup?.ruleId);
 	const assignments = /* @__PURE__ */ new Map();
+	const reservedCodes = /* @__PURE__ */ new Set();
 	const casesById = new Map(state.expedientes.map((item) => [item.id, item]));
 	const track = (rule, id, oiNumber) => {
 		const code = mirrorRegistrationCode(rule);
@@ -119188,7 +119309,10 @@ function mirrorRegistrationChoices(state, exp) {
 			oi: oiNumber || null
 		});
 	};
-	for (const entry of state.reservations || []) if (entry.type === "cost-rule" && entry.status === "occupied") track(entry.ruleId, entry.expedienteId, entry.oiNumber || oiFor(casesById.get(entry.expedienteId) || {}));
+	for (const entry of state.reservations || []) if (entry.type === "cost-rule" && entry.status === "occupied") {
+		reservedCodes.add(mirrorRegistrationCode(entry.ruleId));
+		track(entry.ruleId, entry.expedienteId, entry.oiNumber || oiFor(casesById.get(entry.expedienteId) || {}));
+	}
 	for (const entry of [...state.projectedMirrorAssignments || [], ...state.expedientes.map(mirrorRegistrationAssignment)]) if (entry) track(entry.ruleId, entry.id, entry.oiNumber);
 	const available = [], pending = [], occupied = [];
 	for (const rule of getMirrorRows(state)) {
@@ -119197,8 +119321,9 @@ function mirrorRegistrationChoices(state, exp) {
 		const localStatus = occupiedMirrorStates.includes(rule.status);
 		if (localStatus) track(code, rule.expedienteId, rule.oiNumber);
 		const linked = assignments.get(code);
-		if (linked || occupiedMirrorStates.includes(rule.availabilityStatus)) {
-			const externalOccupancy = !(linked || localStatus) && rule.externalStatus === "occupied" ? JSON.stringify([
+		const locked = localStatus || reservedCodes.has(code);
+		if (linked || locked || occupiedMirrorStates.includes(rule.availabilityStatus)) {
+			const externalOccupancy = !locked && rule.externalStatus === "occupied" ? JSON.stringify([
 				rule.externalOi,
 				rule.availabilityCheckedAt,
 				rule.externalAsOf,
@@ -119214,7 +119339,9 @@ function mirrorRegistrationChoices(state, exp) {
 				ruleId: rule.ruleId,
 				...holders[0],
 				holders,
-				externalOccupancy
+				externalOccupancy,
+				locked,
+				tracked: Boolean(linked)
 			});
 		} else if (code !== currentCode && rule.available) available.push({
 			value: code,
@@ -119244,6 +119371,10 @@ function hasLocalMirrorReservation(state, exp) {
 		"applied",
 		"occupied"
 	].includes(row.status)) || state.reservations?.some((row) => row.type === "cost-rule" && row.expedienteId === exp.id && String(row.ruleId).toUpperCase() === code && row.status === "occupied"));
+}
+function canCorrectImportedMirrorRule(state, exp, attempt = attemptFor(exp.costeo?.followup)) {
+	const cost = exp.costeo?.followup;
+	return Boolean(attempt?.ruleId && attempt.ruleId === cost?.ruleId && attempt.version === current(cost)?.version && attempt.status === "imported" && !attempt.executedAt && attempt.sourceDocumentId && attempt.fingerprint && !cost.finalizedAt && !cost.releasedAt && !cost.application && !cost.returns?.some((row) => row.status !== "accepted") && !hasLocalMirrorReservation(state, exp));
 }
 function initializeObservedMirrorAvailability(state, dataset) {
 	if (!dataset.mirrorAvailability) return state;
@@ -119347,6 +119478,29 @@ function storeFile(state, file, details, action) {
 	state.documents = stored.state.documents;
 	return stored.documentId;
 }
+function notifyLiquidationAvailable(state, version, ids, { id: idempotencyKey, actor, at }) {
+	const recipients = [...new Set(ids.map((id) => expFor(state, id).importer || expFor(state, id).importaciones?.importer || "Importaciones"))];
+	version.importerNotice = {
+		at,
+		actor,
+		version: version.version,
+		documentId: version.pdfDocumentId,
+		recipients,
+		simulated: true
+	};
+	for (const id of ids) state.notifications.push({
+		id: `${idempotencyKey}:pdf:${id}`,
+		area: "Importaciones",
+		expedienteId: id,
+		message: "Reporte de Liquidación disponible para revisión opcional.",
+		documentId: version.pdfDocumentId,
+		version: version.version,
+		recipients,
+		at,
+		read: false,
+		simulated: true
+	});
+}
 function storeCosteoReportBundle(state, group, payload, action, reuseStored = false) {
 	const ids = group.expedienteIds, mother = current(group);
 	requireCondition(mother && !group.draft && payload?.version === mother.version, "Calcule la versión vigente del consolidado antes de generar sus reportes.");
@@ -119379,6 +119533,7 @@ function storeCosteoReportBundle(state, group, payload, action, reuseStored = fa
 				consolidationVersion: mother.version,
 				reportScope: target.reference === group.id ? "mother" : "oi",
 				h1: clone$1(version),
+				...version.signature && { signature: clone$1(version.signature) },
 				groupId: group.id,
 				...payload.reviewConfirmed === true ? { reportReview: {
 					confirmed: true,
@@ -119640,7 +119795,7 @@ function reduceCosteoFollowup(source, action) {
 	const legacySources = action[REPLAY_LEGACY_COSTEO_SOURCES] === true;
 	const previousCostSources = action[REPLAY_PREVIOUS_COST_SOURCES] === true;
 	const affectedSources = costeoSourceScope(source, source, action);
-	const state = initializeCosteoFollowup(source, legacyVat, legacySources, legacyDai, false, previousCostSources, affectedSources);
+	const state = initializeCosteoFollowup(source, legacyVat, legacySources, legacyDai, false, previousCostSources, affectedSources, action[REPLAY_CAPTURED_SERVICE_SCOPE]);
 	const p = action.payload || {}, at = action.at || (/* @__PURE__ */ new Date()).toISOString(), actor = action.actor || "Administrador";
 	if (previousCostSources) state[REPLAY_PREVIOUS_COST_SOURCES] = true;
 	const group = state.costingGroups?.find((item) => item.id === p.groupId);
@@ -120209,13 +120364,15 @@ function reduceCosteoFollowup(source, action) {
 					}
 				}
 				const memberUsd = ids.map((id) => sourceFob(expFor(state, id), state) + perOiCharges.get(id).reduce((sum, row) => sum + row.amountUSDUnrounded, 0));
-				const usdTotals = apportioned(toCents(closed.totalCostUSD), memberUsd, ids);
+				const consolidatedUsdCents = toCents(closed.totalCostUSD);
+				const displayedUsdCents = ids.map((id) => toCents(sourceFob(expFor(state, id), state)) + perOiCharges.get(id).reduce((sum, row) => sum + toCents(row.amountUSD), 0));
+				const usdTotals = !state[REPLAY_CAPTURED_SERVICE_SCOPE] && displayedUsdCents.reduce((sum, cents) => sum + cents, 0) === consolidatedUsdCents ? displayedUsdCents : apportioned(consolidatedUsdCents, memberUsd, ids).map((row) => row.amountCents);
 				const memberExternal = ids.map((id) => sourceFob(expFor(state, id), state) + perOiCharges.get(id).filter((row) => row.block === "external").reduce((sum, row) => sum + row.amountUSDUnrounded, 0));
 				const exteriorNio = apportioned(toCents(closed.blockTotals.external.nio), memberExternal, ids);
-				for (const id of ids) {
+				for (const [index, id] of ids.entries()) {
 					const item = expFor(state, id), target = item.costeo.followup, fob = sourceFob(item, state), charges = perOiCharges.get(id);
 					const vatSource = legacyVat ? target.draft || current(target) || {} : memberVat.get(id);
-					const totalCostUSD = usdTotals.find((row) => row.expedienteId === id).amount;
+					const totalCostUSD = fromCents(usdTotals[index]);
 					const fobNIO = fobNioRows.find((row) => row.expedienteId === id).amount;
 					const totalCostNIO = amount(exteriorNio.find((row) => row.expedienteId === id).amount + charges.filter((row) => row.block !== "external").reduce((sum, row) => sum + row.amountNIO, 0));
 					const blockTotals = Object.fromEntries([
@@ -120312,7 +120469,7 @@ function reduceCosteoFollowup(source, action) {
 		}
 		case "COST18_SIGN_REPORT": {
 			requireCondition(admin || /costeo/i.test(commandAreaRole(action.role || state.ui?.role || "", action.type)), "Solo Costeo o Admin puede firmar el reporte.");
-			const { owner, ids } = p.groupId ? scopeFor(state, p) : {
+			const { owner, ids, group } = p.groupId ? scopeFor(state, p) : {
 				owner: followup,
 				ids: [exp?.id]
 			};
@@ -120339,7 +120496,9 @@ function reduceCosteoFollowup(source, action) {
 				3
 			].reduce((value, index) => value * 256 + signatureBytes.charCodeAt(offset + index), 0);
 			requireCondition(signatureBytes.length > 66 && signatureBytes.slice(12, 16) === "IHDR" && uint32(16) > 0 && uint32(16) <= 2048 && uint32(20) > 0 && uint32(20) <= 2048, "Las dimensiones de la firma no son válidas.");
-			requireCondition(p.file?.type === "application/pdf", "Genera el PDF de la versión firmada antes de guardar.");
+			const bundle = p.files !== void 0;
+			requireCondition(!bundle || group && !p.file && Array.isArray(p.files) && p.files.every((row) => row?.file?.type === "application/pdf"), "Incluya los PDF del consolidado.");
+			requireCondition(bundle || p.file?.type === "application/pdf", "Genera el PDF de la versión firmada antes de guardar.");
 			const signature = {
 				name,
 				image: p.image,
@@ -120348,8 +120507,20 @@ function reduceCosteoFollowup(source, action) {
 				actor,
 				at
 			};
+			const firstFile = !version.pdfDocumentId;
 			version.signature = signature;
-			const documentId = storeFile(state, p.file, {
+			if (bundle) storeCosteoReportBundle(state, group, p, {
+				...action,
+				at,
+				actor
+			});
+			const reportReview = p.reviewConfirmed === true ? {
+				confirmed: true,
+				actor,
+				at,
+				version: version.version
+			} : void 0;
+			const documentId = bundle ? version.pdfDocumentId : storeFile(state, p.file, {
 				id: `DOC-COST18-${p.groupId || exp.id}-V${version.version}`,
 				type: "Reporte de Liquidación",
 				expedienteIds: ids,
@@ -120357,9 +120528,15 @@ function reduceCosteoFollowup(source, action) {
 					version: version.version,
 					h1: clone$1(version),
 					signature: clone$1(signature),
-					groupId: p.groupId || exp.costeo.groupId || null
+					groupId: p.groupId || exp.costeo.groupId || null,
+					...reportReview && { reportReview }
 				}
 			}, action);
+			if (!bundle && !group && firstFile && p.reviewConfirmed === true) notifyLiquidationAvailable(state, version, ids, {
+				...action,
+				at,
+				actor
+			});
 			version.pdfDocumentId = documentId;
 			version.signature.documentId = documentId;
 			version.signature.documentVersion = state.documents.find((document) => document.id === documentId).versions.at(-1).version;
@@ -120389,26 +120566,10 @@ function reduceCosteoFollowup(source, action) {
 					} } : {}
 				}
 			}, action);
-			const recipients = [...new Set(ids.map((id) => expFor(state, id).importer || expFor(state, id).importaciones?.importer || "Importaciones"))];
-			version.importerNotice = {
+			notifyLiquidationAvailable(state, version, ids, {
+				...action,
 				at,
-				actor,
-				version: version.version,
-				documentId: version.pdfDocumentId,
-				recipients,
-				simulated: true
-			};
-			for (const id of ids) state.notifications.push({
-				id: `${action.id}:pdf:${id}`,
-				area: "Importaciones",
-				expedienteId: id,
-				message: "Reporte de Liquidación disponible para revisión opcional.",
-				documentId: version.pdfDocumentId,
-				version: version.version,
-				recipients,
-				at,
-				read: false,
-				simulated: true
+				actor
 			});
 			break;
 		}
@@ -120419,7 +120580,18 @@ function reduceCosteoFollowup(source, action) {
 			requireCondition(!followup.draft && !followup.pendingTaxSnapshot && !followup.pendingServiceSnapshot && !getCosteoGroup(state, exp.id)?.draft, "Calcula la liquidación con las fuentes vigentes.");
 			const attempt = attemptFor(followup);
 			const currentAttempt = attempt?.version === current(followup).version ? attempt : null;
-			requireCondition(!currentAttempt?.ruleId, "La comprobación vigente ya tiene una regla registrada.");
+			const correction = p.ruleCorrection;
+			let correctionAudit;
+			if (correction != null) {
+				requireCondition(action.type === "COST18_REGISTER_RULE" && p.catalogSelection === true && canCorrectImportedMirrorRule(state, exp, currentAttempt), "La regla de esta comprobación no admite corrección.");
+				requireCondition(correction.expectedRuleId === currentAttempt.ruleId && correction.expectedAttemptId === currentAttempt.id && correction.sourceFingerprint === currentAttempt.fingerprint, "La regla o el Excel vigente cambió. Vuelve a abrir el selector.");
+				const reason = requiredText(correction.reason, "Motivo de la corrección");
+				requireCondition(reason.length <= 1024, "El motivo admite hasta 1024 caracteres.");
+				correctionAudit = {
+					reason,
+					attemptId: currentAttempt.id
+				};
+			} else requireCondition(!currentAttempt?.ruleId, "La comprobación vigente ya tiene una regla registrada.");
 			if (action.type === "COST18_REMOVE_RULE") {
 				const priorRuleId = followup.ruleId;
 				requireCondition(priorRuleId && String(priorRuleId).toUpperCase() === p.expectedRuleId, "La regla cambió. Vuelve a abrir el selector.");
@@ -120441,11 +120613,19 @@ function reduceCosteoFollowup(source, action) {
 				if (ruleId === mirrorRegistrationCode(followup.ruleId)) return source;
 				const rule = state.mirrorRules.find((row) => mirrorRegistrationCode(row.ruleId || row.id) === ruleId);
 				requireCondition(rule && rule.active !== false, "Selecciona un código activo del catálogo de reglas espejo.");
-				if (p.availabilityConfirmed === true) {
+				const validateCorrection = correctionAudit && action[REPLAY_PREVIOUS_MIRROR_CORRECTION] !== true;
+				if (validateCorrection || p.availabilityConfirmed === true) {
 					const choices = mirrorRegistrationChoices(state, exp);
 					const pending = choices.pending.some((row) => row.value === ruleId);
-					const externalConfirmed = Boolean(p.externalOccupancy) && choices.occupied.some((row) => row.code === ruleId && row.externalOccupancy === p.externalOccupancy);
-					if (pending || externalConfirmed) recordMirrorAvailability(state, [{
+					const occupied = choices.occupied.find((row) => row.code === ruleId);
+					const externalConfirmed = Boolean(p.externalOccupancy) && occupied?.externalOccupancy === p.externalOccupancy;
+					if (validateCorrection) {
+						requireCondition(pending || occupied || choices.available.some((row) => row.value === ruleId), "La regla ya no está disponible en el selector.");
+						requireCondition(!occupied?.locked, "La regla tiene una reserva o aplicación vigente en ATLAS.");
+						requireCondition((p.externalOccupancy || null) === (occupied?.externalOccupancy || null), "La ocupación en JDE / CPD cambió. Vuelve a abrir el selector y confirma la disponibilidad.");
+						requireCondition(!(pending || occupied) || p.availabilityConfirmed === true, "Confirma en JDE / CPD que la regla está disponible.");
+					}
+					if (p.availabilityConfirmed === true && (pending || (validateCorrection ? occupied : externalConfirmed && !occupied.tracked))) recordMirrorAvailability(state, [{
 						ruleId: rule.ruleId,
 						status: "available",
 						oiNumber: ""
@@ -120456,18 +120636,19 @@ function reduceCosteoFollowup(source, action) {
 					}, {
 						source: "MANUAL_JDE_CPD",
 						meta: MIRROR_CONTEXT_META,
-						...externalConfirmed && { observation: "Disponibilidad confirmada en JDE / CPD desde el registro de regla espejo." }
+						...occupied && { observation: "Disponibilidad confirmada en JDE / CPD desde el registro de regla espejo." }
 					});
 				}
 			}
-			if (ruleId === followup.ruleHistory?.at(-1)?.ruleId) return source;
+			if (!correctionAudit && ruleId === followup.ruleHistory?.at(-1)?.ruleId) return source;
 			followup.ruleHistory = [...followup.ruleHistory || [], {
 				id: action.id,
 				ruleId,
 				priorRuleId: followup.ruleId || null,
 				oiNumber: oiFor(exp),
 				actor,
-				at
+				at,
+				...correctionAudit
 			}];
 			followup.ruleId = ruleId;
 			if (currentAttempt) currentAttempt.ruleId = ruleId;
@@ -121113,6 +121294,7 @@ function reduceCosteoFollowup(source, action) {
 		default: throw new Error(`Acción Costeo no implementada: ${action.type}`);
 	}
 	delete state[REPLAY_PREVIOUS_COST_SOURCES];
+	delete state[REPLAY_CAPTURED_SERVICE_SCOPE];
 	return legacySources ? state : costeoStateFromSources(state, affectedSources);
 }
 var sourceKey$1 = "SRC-191";
@@ -122485,9 +122667,17 @@ async function prepareEntry(action, ui, storeAttachment, after, before) {
 		...currentAction,
 		jdeComparisonPolicy: 1
 	};
+	if (action.type === "COST18_REGISTER_RULE" && action.payload.ruleCorrection) currentAction = {
+		...currentAction,
+		mirrorCorrectionAvailabilityPolicy: 1
+	};
 	if (action.type === "COST18_CALCULATE") currentAction = {
 		...currentAction,
 		serviceLocationPolicy: SERVICE_LOCATION_POLICY
+	};
+	if (action.type?.startsWith("COST18_")) currentAction = {
+		...currentAction,
+		shipmentServiceFobPolicy: SHIPMENT_SERVICE_FOB_POLICY
 	};
 	if (action.type === "IMPORT_SAVE_SERVICE") currentAction = {
 		...currentAction,
@@ -122629,6 +122819,7 @@ function applyJournalEntries(state, entries) {
 			}
 		};
 		const action = decodeStoredValue(entry.action?.payload?.closure || entry.action);
+		if (/^IMPORT(?:18)?_/.test(action.type)) action[REPLAY_VALIDATED_COSTEO_DELIVERY] = true;
 		if (action.type === "PAY_UPDATE_FOLLOWUP" && typeof action.payload?.invoiceCorrectionPaused === "boolean") {
 			action.type = "PAY_SET_INVOICE_CORRECTION_PAUSE";
 			action.payload = {
@@ -122663,7 +122854,9 @@ function applyJournalEntries(state, entries) {
 		if (usesCosteoSourcePolicy(action.type) && action.costeoSourcePolicy !== "DEC-330") action[REPLAY_LEGACY_COSTEO_SOURCES] = true;
 		if (tariffDistributionActions.has(action.type) && action.confirmedTariffDistributionPolicy !== 1) action[REPLAY_PREVIOUS_TARIFF_DISTRIBUTION] = true;
 		if (action.type === "COST18_IMPORT_JDE" && action.jdeComparisonPolicy !== 1) action[REPLAY_PREVIOUS_JDE_COMPARISON] = true;
+		if (action.type === "COST18_REGISTER_RULE" && action.payload.ruleCorrection && action.mirrorCorrectionAvailabilityPolicy !== 1) action[REPLAY_PREVIOUS_MIRROR_CORRECTION] = true;
 		if (action.type === "COST18_CALCULATE" && action.serviceLocationPolicy !== "DEC-20261201-ATLAS-SERVICIOS-MONEDA-FLETE-01") action[REPLAY_CAPTURED_SERVICE_LOCATION] = true;
+		if (action.type?.startsWith("COST18_") && action.shipmentServiceFobPolicy !== "DEC-20261207-ATLAS-VALIDACION-COSTEO-02") action[REPLAY_CAPTURED_SERVICE_SCOPE] = true;
 		if (action.type === "IMPORT_SAVE_SERVICE" && !action.insuranceServicePolicy) action[REPLAY_LEGACY_INSURANCE_SERVICE] = true;
 		if (action.type === "IMPORT_SAVE_SERVICE" && !action.serviceInvoiceScopePolicy) action[REPLAY_LEGACY_SERVICE_INVOICE] = true;
 		if (action.type.startsWith("TRANSPORT_") && !action.transportRolePolicy) action[REPLAY_LEGACY_TRANSPORT_ROLE] = true;
@@ -122827,7 +123020,7 @@ async function packPaymentDirectoryReaderBlocks(state, entry, storeFile) {
 }
 //#endregion
 //#region src/adapters/web/startupRead.js
-var webCheckpointContract = "3deed231cd1ce65144155ee02ffad21037fdc38075d39d3ea81feb565cc8b9c0";
+var webCheckpointContract = "83f31e754821c9642d5467a567525af32891d3853e9ad087c01cb60b95f39156";
 var webReaderContract = "operativas-5";
 var startupRequest;
 function stateReadPath(simple, contract, after, reader = "") {
@@ -124241,7 +124434,7 @@ var IMPORT_SERVICE_CAPTURE_SLUGS = [
 	"servicios-revision-ocr"
 ];
 var IMPORT_SERVICE_SELECTOR_SLUGS = ["seleccionar-expedientes-servicio", "servicios-ocr-seleccionar-expedientes"];
-Boolean("https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/atlas-demo-web-213") && new URLSearchParams(globalThis.location?.search).get("espacio");
+Boolean("https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/atlas-demo-web-214") && new URLSearchParams(globalThis.location?.search).get("espacio");
 new URLSearchParams(globalThis.location?.search).get("espacio");
 var ARTICLE_CONSULTATION = "articulos-factura";
 async function readAdminCatalogEditor(endpoint, catalogo, role, registro) {
@@ -127329,6 +127522,27 @@ function projectImportGeneral(state, exp, listing, group, related, documents, pu
 	return context;
 }
 //#endregion
+//#region src/modules/importaciones/serviceDocumentKind.js
+var taxFields = [
+	"dai",
+	"isc",
+	"otherIsc"
+];
+function serviceDocumentKind(service) {
+	if (service.insurancePolicy || service.noAdditionalPayment && service.type === "Seguro") return "insurance";
+	if (service.noAdditionalPayment && (["Boletín de impuestos", "Impuestos"].includes(service.type) || taxFields.some((field) => Number(service[field]) > 0))) return "bulletin";
+	return "service";
+}
+//#endregion
+//#region src/modules/importaciones/tariffMonetarySources.js
+function tariffPurchaseFob(expediente) {
+	if (Object.hasOwn(expediente, "tariffPurchaseFobUSD")) return expediente.tariffPurchaseFobUSD;
+	const invoices = expediente.compras?.invoices || [];
+	if (!invoices.length || invoices.some((invoice) => !invoice.lines?.length)) return null;
+	const cents = invoices.map((invoice) => invoiceFobCents(invoice.lines, currencyCode(invoice.currency || expediente.compras?.currency || "USD")));
+	return cents.every(Number.isFinite) ? cents.reduce((sum, amount) => sum + amount, 0) / 100 : null;
+}
+//#endregion
 //#region src/adapters/web/importTariffProjection.js
 var IMPORT_TARIFF_RESOURCE = "importaciones-aranceles";
 var TARIFF_CATALOG_RESOURCE = "catalogo-arancelario";
@@ -127379,6 +127593,7 @@ function tariffMember(exp, listing, detailed = false) {
 	};
 	return {
 		...listing,
+		tariffPurchaseFobUSD: tariffPurchaseFob(exp),
 		compras: {
 			...listing.compras,
 			selectedInvoiceId: invoice?.id,
@@ -127395,16 +127610,22 @@ function tariffMember(exp, listing, detailed = false) {
 				notices: agency?.notices?.length ? [true] : [],
 				translation: agency?.translation && { mode: agency.translation.mode }
 			},
-			services: (services || []).filter((row) => row.noAdditionalPayment && !row.insurancePolicy && row.type !== "Seguro").map((row) => ({
+			services: (services || []).filter((row) => serviceDocumentKind(row) !== "service").map((row) => ({
 				id: row.id,
 				documentId: row.documentId,
 				type: row.type,
 				noAdditionalPayment: row.noAdditionalPayment,
+				insurancePolicy: row.insurancePolicy,
+				sourceDocumentId: row.sourceDocumentId,
+				dai: row.dai,
+				isc: row.isc,
 				otherIsc: row.otherIsc,
 				currency: row.currency,
 				number: row.number,
 				oiNumber: row.oiNumber,
-				declaration: row.declaration
+				declaration: row.declaration,
+				expedienteIds: row.expedienteIds,
+				shipmentReference: row.shipmentReference
 			}))
 		}
 	};
@@ -128742,6 +128963,7 @@ function expedienteListItem(exp, state, grouped) {
 		costeo: {
 			entryReady: Boolean(exp.costeo?.entryReady),
 			receivedPackage: Boolean(exp.costeo?.receivedPackage),
+			sourceReturnPending: Boolean(exp.costeo?.followup?.returns?.some((row) => row.status === "pending")),
 			versions: exp.costeo?.versions?.length ? [null] : [],
 			...historicalCosteo && { historicalSnapshot: true }
 		},
@@ -132574,7 +132796,7 @@ function createSharedChangeSignal({ url, WebSocketImpl = globalThis.WebSocket, s
 	};
 }
 var signals = /* @__PURE__ */ new Map();
-var realtimeKey = () => "sb_publishable_gblLL3Sf3x_igu_xvxSkuA_gldNu-k7";
+var realtimeKey = () => "";
 function sharedChangeSignal(endpoint, key = realtimeKey()) {
 	const url = realtimeSocketUrl(endpoint, key);
 	const id = url || "disabled";
@@ -134108,7 +134330,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 }
 async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false, queryScope, canonicalContextIds } = {}) {
 	const prior = state.checkpoint;
-	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "3deed231cd1ce65144155ee02ffad21037fdc38075d39d3ea81feb565cc8b9c0" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
+	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "83f31e754821c9642d5467a567525af32891d3853e9ad087c01cb60b95f39156" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
 		designVersion: "v18",
 		deferArticleMaster: true,
