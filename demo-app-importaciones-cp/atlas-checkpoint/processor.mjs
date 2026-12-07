@@ -122966,27 +122966,69 @@ function base64(bytes) {
 	for (let offset = 0; offset < bytes.length; offset += 16384) binary += String.fromCharCode(...bytes.subarray(offset, offset + 16384));
 	return btoa(binary);
 }
-async function gzip(text) {
-	const data = new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"));
+async function gzip(blob) {
+	const data = blob.stream().pipeThrough(new CompressionStream("gzip"));
 	return new Uint8Array(await new Response(data).arrayBuffer());
 }
-async function createPaymentReaderBlocks(state, replaceValue) {
+function fragmentFrame(part, { field, array, first, last, rowPart }) {
+	const prefix = first ? (part === 0 ? "" : ",") + JSON.stringify(field) + ":" : ",";
+	if (rowPart) return {
+		before: rowPart === "start" ? prefix + (first ? "[" : "") : "",
+		after: last ? "]" : ""
+	};
+	if (!array) return {
+		before: prefix,
+		after: ""
+	};
+	return {
+		before: prefix + (first ? "[" : ""),
+		after: last ? "]" : "",
+		unwrap: true
+	};
+}
+async function compressPaymentReaderBlock({ source, ...metadata }) {
+	return {
+		...metadata,
+		data: base64(await gzip(source))
+	};
+}
+async function describePaymentReaderBlock(part, { source, ...metadata }) {
+	if (metadata.field === "processedActions") return null;
+	const { before, after, unwrap } = fragmentFrame(part, metadata);
+	const bounded = new Blob([
+		before,
+		unwrap ? source.slice(1, -1) : source,
+		after
+	]);
+	const digest = await crypto.subtle.digest("SHA-256", await bounded.arrayBuffer());
+	return {
+		part,
+		...metadata,
+		digest: Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("")
+	};
+}
+async function createPaymentReaderBlocks(state, replaceValue, { deferCompression = false, hasFiles } = {}) {
 	const blocks = [];
-	const serialize = (input) => JSON.stringify(input, function(key, item) {
-		const original = this[key];
-		const replacement = replaceValue(original);
-		return Object.is(original, replacement) ? item : replacement;
-	});
+	function serialize(input) {
+		if (hasFiles && !hasFiles(input)) return JSON.stringify(input);
+		return JSON.stringify(input, function(key, item) {
+			const original = this[key];
+			const replacement = replaceValue(original);
+			return Object.is(original, replacement) ? item : replacement;
+		});
+	}
 	async function add(field, array, first, last, json, rowPart) {
-		if (blocks.length >= 512 || !rowPart && encoder$1.encode(json).byteLength > blockSize) throw Error("La revisión de compatibilidad supera el tamaño permitido por bloque.");
-		blocks.push({
+		const source = new Blob([json]);
+		if (blocks.length >= 512 || source.size > blockSize) throw Error("La revisión de compatibilidad supera el tamaño permitido por bloque.");
+		const block = {
 			field,
 			array,
 			first,
 			last,
 			...rowPart && { rowPart },
-			data: base64(await gzip(json))
-		});
+			source
+		};
+		blocks.push(deferCompression ? block : await compressPaymentReaderBlock(block));
 	}
 	for (const [field, fieldValue] of Object.entries(state)) {
 		const value = replaceValue(fieldValue);
@@ -123066,6 +123108,52 @@ async function stagePaymentReaderBatches(blocks, revision, sendBatch, onProgress
 	}
 	return null;
 }
+async function stagePaymentDirectoryReader(blocks, revision, { reuse, sendBatch, sendBlock, onProgress }) {
+	let reused = /* @__PURE__ */ new Set();
+	if (reuse && globalThis.crypto?.subtle) {
+		const manifest = [];
+		for (const [part, block] of blocks.entries()) {
+			const descriptor = await describePaymentReaderBlock(part, block);
+			if (descriptor) manifest.push(descriptor);
+		}
+		try {
+			const result = await reuse(manifest);
+			if (result?.savedRevision === revision + 1) return;
+			const requested = new Set(manifest.map((block) => block.part));
+			if (result?.revision !== revision || !Array.isArray(result.reused) || result.reused.some((part) => !requested.has(part))) throw Error("Supabase no confirmó los bloques ya guardados.");
+			reused = new Set(result.reused);
+		} catch (error) {
+			if (![404, 501].includes(error.status)) throw error;
+		}
+	}
+	for (let start = 0; start < blocks.length;) {
+		if (reused.has(start)) {
+			start++;
+			continue;
+		}
+		const batch = [];
+		while (start + batch.length < blocks.length && !reused.has(start + batch.length)) batch.push(await compressPaymentReaderBlock(blocks[start + batch.length]));
+		const progress = (offset) => onProgress?.(start + offset, blocks.length);
+		let saved = false;
+		const missing = await stagePaymentReaderBatches(batch, revision, async (values, offset) => {
+			const result = await sendBatch(values, start + offset);
+			if (result?.savedRevision === revision + 1) saved = true;
+			return result && {
+				...result,
+				start: result.start - start
+			};
+		}, progress);
+		if (saved) return;
+		for (let offset = missing; offset !== null && offset < batch.length; offset++) {
+			const part = start + offset;
+			progress(offset);
+			const result = await sendBlock(batch[offset], part);
+			if (result?.savedRevision === revision + 1) return;
+			if (result?.revision !== revision || result?.part !== part) throw Error("Supabase no confirmó los bloques de compatibilidad del directorio.");
+		}
+		start += batch.length;
+	}
+}
 var replacementActions = new Set([
 	"PAY_RECORD_CREDIT_NOTE",
 	"PAY_REMOVE_STATEMENT_SUPPORT",
@@ -123100,22 +123188,30 @@ function legacyPaymentReplacement(entry, state) {
 }
 async function paymentReaderFileReplacer(state, storeFile) {
 	const files = /* @__PURE__ */ new Map();
-	const visited = /* @__PURE__ */ new WeakSet();
+	const visited = /* @__PURE__ */ new WeakMap();
 	function collect(value) {
-		if (!value || typeof value !== "object" || visited.has(value)) return;
-		visited.add(value);
+		if (!value || typeof value !== "object") return false;
+		if (visited.has(value)) return visited.get(value);
 		if (value instanceof Blob) {
 			files.set(value, storeFile(value));
-			return;
+			visited.set(value, true);
+			return true;
 		}
-		for (const item of Object.values(value)) collect(item);
+		visited.set(value, false);
+		let found = false;
+		for (const item of Object.values(value)) if (collect(item)) found = true;
+		visited.set(value, found);
+		return found;
 	}
 	if (storeFile) collect(state);
 	const references = new Map(await Promise.all([...files].map(async ([file, stored]) => [file, await stored])));
-	return (value) => references.has(value) ? references.get(value) : value;
+	return {
+		replace: (value) => references.has(value) ? references.get(value) : value,
+		hasFiles: (value) => value !== null && typeof value === "object" && visited.get(value) === true
+	};
 }
 async function packPaymentReaderState(state, storeFile) {
-	const replace = await paymentReaderFileReplacer(state, storeFile);
+	const { replace } = await paymentReaderFileReplacer(state, storeFile);
 	const json = JSON.stringify(state, function(key, item) {
 		const original = this[key];
 		const value = replace(original);
@@ -123130,11 +123226,15 @@ async function packPaymentReaderState(state, storeFile) {
 }
 async function packPaymentDirectoryReaderBlocks(state, entry, storeFile) {
 	legacyPaymentReplacement(entry, state);
-	return createPaymentReaderBlocks(state, await paymentReaderFileReplacer(state, storeFile));
+	const { replace, hasFiles } = await paymentReaderFileReplacer(state, storeFile);
+	return createPaymentReaderBlocks(state, replace, {
+		deferCompression: true,
+		hasFiles
+	});
 }
 //#endregion
 //#region src/adapters/web/startupRead.js
-var webCheckpointContract = "5b92e91defa599fb5c09a840519a5525583b54a82ac50d6df5f799cd064604d2";
+var webCheckpointContract = "5e3a1eb2fcefbb5d61631c229557eca6ed1faf4340c6a1dd8746748f58f10e22";
 var webReaderContract = "operativas-5";
 var startupRequest;
 function stateReadPath(simple, contract, after, reader = "") {
@@ -130576,30 +130676,30 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 				completed,
 				total
 			});
-			const fallbackOffset = await stagePaymentReaderBatches(directoryBlocks, expectedRevision, (blocks, start) => send("stage-payment-reader-blocks", {
+			const compatibility = {
 				revision: expectedRevision,
 				key,
 				parts: directoryBlocks.length,
-				start,
-				actionId: action.id,
-				blocks
-			}, null), stagingProgress);
-			for (let offset = fallbackOffset; offset !== null && offset < directoryBlocks.length; offset += 4) {
-				stagingProgress(offset, directoryBlocks.length);
-				const group = directoryBlocks.slice(offset, offset + 4);
-				const outcomes = await Promise.allSettled(group.map((block, index) => send("stage-payment-reader-block", {
-					revision: expectedRevision,
-					key,
-					parts: directoryBlocks.length,
-					part: offset + index,
-					actionId: action.id,
+				actionId: action.id
+			};
+			stagingProgress(0, directoryBlocks.length);
+			await stagePaymentDirectoryReader(directoryBlocks, expectedRevision, {
+				reuse: (blocks) => send("reuse-payment-reader-blocks", {
+					...compatibility,
+					blocks
+				}, null),
+				sendBatch: (blocks, start) => send("stage-payment-reader-blocks", {
+					...compatibility,
+					start,
+					blocks
+				}, null),
+				sendBlock: (block, part) => send("stage-payment-reader-block", {
+					...compatibility,
+					part,
 					block
-				}, null)));
-				const rejected = outcomes.find((outcome) => outcome.status === "rejected");
-				if (rejected) throw rejected.reason;
-				if (outcomes.some(({ value }) => value?.savedRevision === expectedRevision + 1)) break;
-				if (outcomes.some(({ value }, index) => value?.revision !== expectedRevision || value?.part !== offset + index)) throw Error("Supabase no confirmó los bloques de compatibilidad del directorio.");
-			}
+				}, null),
+				onProgress: stagingProgress
+			});
 		}
 		async function commitQueries(pages, replace) {
 			const packed = await packCaseQueries(pages, pause);
@@ -134455,7 +134555,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 }
 async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false, queryScope, canonicalContextIds } = {}) {
 	const prior = state.checkpoint;
-	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "5b92e91defa599fb5c09a840519a5525583b54a82ac50d6df5f799cd064604d2" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
+	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "5e3a1eb2fcefbb5d61631c229557eca6ed1faf4340c6a1dd8746748f58f10e22" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
 		designVersion: "v18",
 		deferArticleMaster: true,
