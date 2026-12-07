@@ -45314,6 +45314,7 @@ function missingPaymentReferences(requirements, { oc, oi }) {
 }
 var INVOICE_PRIORITY_POLICY = "invoice-priority";
 var CREDIT_INVOICE_REVIEW_POLICY = "credit-invoice-review-v1";
+var pendingInvoiceOrderReview = "Para solicitar el pago, primero confirma el cotejo de las órdenes de compra vinculadas a las facturas de este expediente.";
 var pendingCreditInvoiceReview = "Completa el cotejo antes de solicitar el pago a crédito de estas facturas.";
 var requiresPurchaseInvoiceReview = (invoice) => invoice && !invoice.sourceOnly && invoice.requiresArticleDetail !== false && Boolean(invoice.lines?.length || invoice.requiresArticleDetail === true);
 function purchaseInvoiceReviewFacts(state, exp, review, condition = supplierPaymentCondition(state, exp)) {
@@ -45363,7 +45364,8 @@ function purchasePaymentRequirements(state, exp, { advance, orders = [], invoice
 		invoices
 	};
 	const missing = missingPaymentReferences(condition?.requirements, reference);
-	const message = conditionProblem || orderProblem || (advance && missing.includes("OC") ? "Agrega al menos una OC con tipo y número." : missing.length ? "Completa " + missing.join(" y ") + " antes de enviar la solicitud." : "");
+	const referenceMessage = [missing.includes("OC") ? advance ? "Agrega al menos una OC con tipo y número." : pendingInvoiceOrderReview : "", missing.includes("OI") && "Completa OI antes de enviar la solicitud."].filter(Boolean).join(" ");
+	const message = conditionProblem || orderProblem || referenceMessage;
 	return {
 		condition,
 		snapshot: paymentConditionSnapshot(condition),
@@ -46006,6 +46008,13 @@ function statementPaymentRows(state, statement, ledger) {
 }
 //#endregion
 //#region src/modules/pagos/invoicePaymentCorrection.js
+var INVOICE_SOURCE_LOCK_POLICY = "getpay-invoice-source-lock-v1";
+var REPLAY_LEGACY_INVOICE_SOURCE_LOCK = Symbol("replayLegacyInvoiceSourceLock");
+var invoicePaymentEditCommands = new Set([
+	"COMPRA_UPDATE_INVOICE",
+	"COMPRA_RESOLVE_RETURN",
+	"IMPORT_UPDATE_SERVICE"
+]);
 var invoicePaymentPaused = (payment) => payment?.invoiceCorrection?.status === "pausado";
 var amountOf = (row) => row.amountCents ?? toCents(row.amount);
 var paidOf = (row) => row.paidCents ?? toCents(row.paid || 0);
@@ -46020,21 +46029,48 @@ function invoicePaymentPauseEligible(state, payment, hasInvoice = (id) => state.
 function mayPauseInvoicePayment(state, payment) {
 	return hasGetPayId(payment) && invoicePaymentPauseEligible(state, payment);
 }
-function getPayInvoiceEditMessage(payment) {
-	const owner = followupPauseOwner(payment)?.label || "Pagos";
-	return `El seguimiento ${payment.id} está en GetPay (ID ${payment.getpay.reference}). Pide a ${owner} que lo pause para editar la factura.`;
-}
 var locksInvoiceEdit = (payment) => hasGetPayId(payment) && !invoicePaymentPaused(payment);
-var getPayEditDetails = (payment) => ({
+var getPayEditDetails = (payment, disbursed = Boolean(payment.disbursements?.length)) => ({
 	paymentId: payment.id,
 	reference: payment.getpay.reference,
+	...disbursed && { disbursed },
 	pauseOwner: followupPauseOwner(payment)?.label || "Pagos"
 });
+function getPayEditInstructions(detail) {
+	if (detail.disbursed) return "Este seguimiento ya tiene un desembolso confirmado. Solicita a Pagos que revise la corrección de la factura o de su soporte.";
+	if (detail.pauseOwner && detail.pauseOwner !== "Pagos") return `Pide a Pagos que solicite al ${detail.pauseOwner} que pause este seguimiento para poder editar la factura.`;
+	return "Pide a Pagos que pause este seguimiento para poder editar la factura.";
+}
+function invoiceEditBlocked(detail) {
+	return Object.assign(Error(`El seguimiento ${detail.paymentId} está en GetPay (ID ${detail.reference}). ${getPayEditInstructions(detail)}`), { getPayEditBlock: detail });
+}
+function linkedInvoiceGetPayBlock(state, ids) {
+	let pending = null;
+	for (const payment of state.payments || []) {
+		if (!hasGetPayId(payment)) continue;
+		const related = (payment.applications || []).filter((row) => ids.has(row.obligationId));
+		if (related.some((row) => paidOf(row) > 0 || active$1(row) && payment.disbursements?.length)) return getPayEditDetails(payment, true);
+		if (!pending && locksInvoiceEdit(payment) && related.some(active$1)) pending = getPayEditDetails(payment);
+	}
+	return pending;
+}
+function purchaseInvoiceGetPayBlock(state, exp, invoice) {
+	return linkedInvoiceGetPayBlock(state, new Set(invoiceFinancialObligations(state, exp, invoice).map((obligation) => obligation.id)));
+}
+function assertPurchaseInvoiceEditAllowed(state, exp, invoice, action) {
+	if (action[REPLAY_LEGACY_INVOICE_SOURCE_LOCK]) return;
+	const details = purchaseInvoiceGetPayBlock(state, exp, invoice);
+	if (details?.disbursed || details && (action.collectInvoicePaymentEdit || action.payload.paymentEditConfirmations !== void 0)) throw invoiceEditBlocked(details);
+}
 function reviewInvoicePaymentEdit(state, exp, invoice, obligation, total, action) {
 	const confirmations = action.payload.paymentEditConfirmations;
 	const isPreview = Boolean(action.collectInvoicePaymentEdit);
-	if (!isPreview && confirmations === void 0) return null;
 	if (!obligation) return null;
+	if (!action[REPLAY_LEGACY_INVOICE_SOURCE_LOCK] && action.type === "IMPORT_UPDATE_SERVICE") {
+		const details = linkedInvoiceGetPayBlock(state, new Set([obligation.id]));
+		if (details?.disbursed || details && (isPreview || confirmations !== void 0)) throw invoiceEditBlocked(details);
+	}
+	if (!isPreview && confirmations === void 0) return null;
 	if (toCents(invoice.total) !== toCents(total) && (state.payments || []).some((payment) => payment.applications?.some((row) => row.obligationId === obligation.id && row.creditCents > 0 && row.creditStatus !== "liberada"))) throw Error("La factura tiene notas de crédito reservadas o aplicadas. Pide a Pagos que revise el seguimiento vinculado.");
 	const linked = (state.payments || []).flatMap((payment) => (payment.applications || []).filter((application) => application.obligationId === obligation.id && active$1(application)).map((application) => ({
 		payment,
@@ -46042,7 +46078,7 @@ function reviewInvoicePaymentEdit(state, exp, invoice, obligation, total, action
 	})));
 	if (!linked.length) return null;
 	const locked = linked.find(({ payment }) => locksInvoiceEdit(payment));
-	if (locked) throw Object.assign(Error(getPayInvoiceEditMessage(locked.payment)), { getPayEditBlock: getPayEditDetails(locked.payment) });
+	if (locked) throw invoiceEditBlocked(getPayEditDetails(locked.payment));
 	const balance = getObligationBalances(state, obligation.id);
 	if (linked.length !== 1 || !pendingInvoiceRequest(linked[0].payment) || balance.paidCents || balance.coverageIncomingCents || balance.coverageOutgoingCents || balance.availableCents < 0 || balance.reservedCents !== amountOf(linked[0].application) || (obligation.totalCents ?? toCents(obligation.total)) !== toCents(invoice.total)) throw Error("La factura tiene pagos, reservas o anticipos que requieren revisión. Pide a Pagos que revise las solicitudes vinculadas.");
 	const { payment, application } = linked[0];
@@ -115074,9 +115110,21 @@ function finalArticleRows(review) {
 }
 //#endregion
 //#region src/modules/compras/proformaInvoiceLink.js
+var DOCUMENTARY_PROFORMA_LINK_POLICY = "documentary-proforma-link-v1";
+var REPLAY_LEGACY_PROFORMA_LINK = Symbol("replayLegacyProformaLink");
 /** The expediente advance remains a financial predecessor, never a second payable. */
-function linkDocumentaryProforma(state, exp, invoice) {
-	if (!exp.compras.proformaDocumentOnly || exp.compras.invoices.length || supplierPaymentCondition(state, exp)?.documents === "proformas") return state;
+function linkDocumentaryProforma(state, exp, invoice, legacy = false) {
+	if (!exp.compras.proformaDocumentOnly || exp.compras.invoices.length) return state;
+	if (supplierPaymentCondition(state, exp)?.documents === "proformas") {
+		const source = state.obligations.find((item) => item.id === `PROFORMA-${exp.id}`);
+		if (legacy || source && !sameProformaScope(source, exp, invoice)) return state;
+	}
+	return registerLink(state, exp, invoice);
+}
+function sameProformaScope(source, exp, invoice) {
+	return !source.supersededByInvoiceId && !source.proformaObligationId && source.expedienteIds?.length === 1 && source.expedienteIds[0] === exp.id && source.company === exp.company && source.supplier === exp.supplier && source.currency === exp.compras.currency && invoice.currency === source.currency;
+}
+function registerLink(state, exp, invoice) {
 	const sourceId = `PROFORMA-${exp.id}`, order = proformaDocument(exp.compras);
 	const context = {
 		company: exp.company,
@@ -115118,6 +115166,20 @@ function linkDocumentaryProforma(state, exp, invoice) {
 			target
 		]
 	};
+}
+function restoreDocumentaryProformaLinks(state) {
+	const byId = new Map((state.obligations || []).map((item) => [item.id, item]));
+	let working = state;
+	for (const exp of state.expedientes || []) {
+		const data = exp.compras, source = byId.get(`PROFORMA-${exp.id}`);
+		if (!data?.proformaDocumentOnly || data.invoices?.length !== 1 || !source) continue;
+		const [invoice] = data.invoices;
+		const order = proformaDocument(data);
+		if (byId.has(invoice.id) || !(invoice.total > 0) || !(order?.total > 0) || !sameProformaScope(source, exp, invoice) || (state.obligations || []).some((item) => item.proformaObligationId === source.id || item.documentId && item.documentId === invoice.documentId) || (state.advanceLinks || []).some((item) => [source.id, invoice.id].some((id) => item.sourceObligationId === id || item.targetObligationId === id)) || supplierPaymentCondition(state, exp)?.documents !== "proformas") continue;
+		working = registerLink(working, exp, invoice);
+		byId.set(invoice.id, working.obligations.at(-1));
+	}
+	return working;
 }
 //#endregion
 //#region src/modules/compras/sharedOrderReview.js
@@ -115923,6 +115985,7 @@ function getInvoiceReviewState(state, exp, invoice) {
 	};
 }
 function validateInvoiceFinancialEdit(state, exp, invoice, lines, currency, action, charges = invoice.charges || {}) {
+	assertPurchaseInvoiceEditAllowed(state, exp, invoice, action);
 	const obligations = invoiceFinancialObligations(state, exp, invoice), obligation = obligations.length === 1 ? obligations[0] : null;
 	const currentCurrency = invoice.currency || exp.compras.currency || "USD";
 	const total = invoiceFinancialTotal(lines, charges);
@@ -116949,7 +117012,7 @@ function reduceCompras(state, action) {
 		};
 		invoicePaymentCoverage(state, exp, [...data.invoices, invoice]);
 		const relationSummary = p.advanceLink ? `; relación monetaria explícita con ${p.advanceLink.sourceObligationId}: cobertura ${p.advanceLink.coverageAmount}, anticipo efectivo ${p.advanceLink.advanceAmount}. ${p.advanceLink.observation}` : "";
-		const recorded = record(linkDocumentaryProforma(document.state, exp, invoice), exp, { compras: {
+		const recorded = record(linkDocumentaryProforma(document.state, exp, invoice, action[REPLAY_LEGACY_PROFORMA_LINK]), exp, { compras: {
 			...data,
 			invoices: [...data.invoices, invoice],
 			selectedInvoiceId: invoice.id,
@@ -122586,6 +122649,7 @@ function decodeStoredValue(value) {
 	}
 	return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, decodeStoredValue(item)]));
 }
+var linksDocumentaryProforma = (type) => type === "PAY_CREATE" || type.startsWith("COMPRA_") && type !== "COMPRA_SELECT_INVOICE";
 async function prepareEntry(action, ui, storeAttachment, after, before) {
 	const context = Object.fromEntries(uiFields.filter((key) => Object.hasOwn(ui, key)).map((key) => [key, ui[key]]));
 	let currentAction = tariffSourceActions.has(action.type) ? {
@@ -122718,6 +122782,14 @@ async function prepareEntry(action, ui, storeAttachment, after, before) {
 			}
 		}
 	}
+	if (linksDocumentaryProforma(action.type)) currentAction = {
+		...currentAction,
+		documentaryProformaLinkPolicy: DOCUMENTARY_PROFORMA_LINK_POLICY
+	};
+	if (invoicePaymentEditCommands.has(action.type)) currentAction = {
+		...currentAction,
+		invoiceSourceLockPolicy: INVOICE_SOURCE_LOCK_POLICY
+	};
 	const entry = {
 		version: 1,
 		action: await encodeStoredValue(currentAction, storeAttachment),
@@ -122811,13 +122883,6 @@ function applyJournalEntries(state, entries) {
 	for (const entry of entries) {
 		if (entry.version !== 1) throw Error("La revisión guardada requiere una versión compatible de ATLAS.");
 		if (entry.atomicCosteoContinuation) continue;
-		const before = {
-			...state,
-			ui: {
-				...state.ui,
-				...entry.context
-			}
-		};
 		const action = decodeStoredValue(entry.action?.payload?.closure || entry.action);
 		if (/^IMPORT(?:18)?_/.test(action.type)) action[REPLAY_VALIDATED_COSTEO_DELIVERY] = true;
 		if (action.type === "PAY_UPDATE_FOLLOWUP" && typeof action.payload?.invoiceCorrectionPaused === "boolean") {
@@ -122861,12 +122926,23 @@ function applyJournalEntries(state, entries) {
 		if (action.type === "IMPORT_SAVE_SERVICE" && !action.serviceInvoiceScopePolicy) action[REPLAY_LEGACY_SERVICE_INVOICE] = true;
 		if (action.type.startsWith("TRANSPORT_") && !action.transportRolePolicy) action[REPLAY_LEGACY_TRANSPORT_ROLE] = true;
 		if (action.type === "IMPORT_UPDATE_SERVICE" && !action.servicePaymentCorrectionPolicy) action[REPLAY_LEGACY_SERVICE_PAYMENT_EDIT] = true;
-		state = sessionReducer(before, action);
+		const currentLinkPolicy = action.documentaryProformaLinkPolicy === DOCUMENTARY_PROFORMA_LINK_POLICY;
+		if (!currentLinkPolicy) action[REPLAY_LEGACY_PROFORMA_LINK] = true;
+		if (action.invoiceSourceLockPolicy !== "getpay-invoice-source-lock-v1") action[REPLAY_LEGACY_INVOICE_SOURCE_LOCK] = true;
+		const working = currentLinkPolicy ? restoreDocumentaryProformaLinks(state) : state;
+		state = sessionReducer({
+			...working,
+			ui: {
+				...working.ui,
+				...entry.context
+			}
+		}, action);
 	}
 	return state;
 }
 function restoreJournalUI(initial, state, { pendingReplay = false } = {}) {
-	const working = pendingReplay ? state : costeoStateFromSources(state);
+	const linked = restoreDocumentaryProformaLinks(state);
+	const working = pendingReplay ? linked : costeoStateFromSources(linked);
 	return {
 		...working,
 		ui: {
@@ -122950,8 +123026,46 @@ async function createPaymentReaderBlocks(state, replaceValue) {
 	}
 	return blocks;
 }
-//#endregion
-//#region scripts/atlas-supabase/web/paymentReaderCompatibility.mjs
+var paymentReaderBatchTargetBytes = 5 * 1024 * 1024;
+function paymentReaderBlockBatches(blocks) {
+	const batches = [];
+	let group = [], bytes = 0;
+	for (const block of blocks) {
+		const size = block.data.length + 96;
+		if (group.length && (bytes + size > paymentReaderBatchTargetBytes || group.length >= 8)) {
+			batches.push(group);
+			group = [];
+			bytes = 0;
+		}
+		group.push(block);
+		bytes += size;
+	}
+	if (group.length) batches.push(group);
+	return batches;
+}
+async function stagePaymentReaderBatches(blocks, revision, sendBatch, onProgress) {
+	const batches = paymentReaderBlockBatches(blocks);
+	let offset = 0;
+	for (let index = 0; index < batches.length;) {
+		const window = batches.slice(index, index + (index === 0 ? 1 : 2));
+		onProgress?.(offset, blocks.length);
+		const outcomes = await Promise.allSettled(window.map(async (batch, position) => {
+			const start = position === 0 ? offset : offset + window[0].length;
+			const result = await sendBatch(batch, start);
+			if (result?.savedRevision === revision + 1) return true;
+			if (result?.revision !== revision || result?.start !== start || result?.count !== batch.length) throw Error("Supabase no confirmó el lote de compatibilidad del directorio.");
+			return false;
+		}));
+		if (outcomes.some((result) => result.status === "fulfilled" && result.value)) return null;
+		const failed = outcomes.find((result) => result.status === "rejected" && ![404, 501].includes(result.reason?.status));
+		if (failed) throw failed.reason;
+		const firstMissing = outcomes.findIndex((result) => result.status === "rejected");
+		if (firstMissing !== -1) return offset + (firstMissing === 0 ? 0 : window[0].length);
+		offset += window.reduce((total, batch) => total + batch.length, 0);
+		index += window.length;
+	}
+	return null;
+}
 var replacementActions = new Set([
 	"PAY_RECORD_CREDIT_NOTE",
 	"PAY_REMOVE_STATEMENT_SUPPORT",
@@ -123020,7 +123134,7 @@ async function packPaymentDirectoryReaderBlocks(state, entry, storeFile) {
 }
 //#endregion
 //#region src/adapters/web/startupRead.js
-var webCheckpointContract = "83f31e754821c9642d5467a567525af32891d3853e9ad087c01cb60b95f39156";
+var webCheckpointContract = "5b92e91defa599fb5c09a840519a5525583b54a82ac50d6df5f799cd064604d2";
 var webReaderContract = "operativas-5";
 var startupRequest;
 function stateReadPath(simple, contract, after, reader = "") {
@@ -124434,7 +124548,7 @@ var IMPORT_SERVICE_CAPTURE_SLUGS = [
 	"servicios-revision-ocr"
 ];
 var IMPORT_SERVICE_SELECTOR_SLUGS = ["seleccionar-expedientes-servicio", "servicios-ocr-seleccionar-expedientes"];
-Boolean("https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/atlas-demo-web-214") && new URLSearchParams(globalThis.location?.search).get("espacio");
+Boolean("https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/atlas-demo-web-215") && new URLSearchParams(globalThis.location?.search).get("espacio");
 new URLSearchParams(globalThis.location?.search).get("espacio");
 var ARTICLE_CONSULTATION = "articulos-factura";
 async function readAdminCatalogEditor(endpoint, catalogo, role, registro) {
@@ -130049,7 +130163,7 @@ async function sharedQueryChanges(before, after, attachmentReference, options, c
 }
 //#endregion
 //#region src/adapters/web/versionedDemoBackend.js
-var usesVersionedDemoBackend = (endpoint) => typeof endpoint === "string" && /\/atlas-demo-web-(?:209|212|213)$/.test(endpoint);
+var usesVersionedDemoBackend = (endpoint) => typeof endpoint === "string" && /\/atlas-demo-web-(?:209|212|213|214|215)$/.test(endpoint);
 //#endregion
 //#region src/adapters/web/webDemo.js
 var storageKey = "atlas-demo.workspace.v1";
@@ -130456,25 +130570,36 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 				signal: AbortSignal.timeout(45e3)
 			})).json());
 		}
-		if (directoryBlocks) for (let offset = 0; offset < directoryBlocks.length; offset += 4) {
-			onProgress?.({
+		if (directoryBlocks) {
+			const stagingProgress = (completed, total) => onProgress?.({
 				label: "Preparando compatibilidad con pestañas anteriores…",
-				completed: offset,
-				total: directoryBlocks.length
+				completed,
+				total
 			});
-			const group = directoryBlocks.slice(offset, offset + 4);
-			const outcomes = await Promise.allSettled(group.map((block, index) => send("stage-payment-reader-block", {
+			const fallbackOffset = await stagePaymentReaderBatches(directoryBlocks, expectedRevision, (blocks, start) => send("stage-payment-reader-blocks", {
 				revision: expectedRevision,
 				key,
 				parts: directoryBlocks.length,
-				part: offset + index,
+				start,
 				actionId: action.id,
-				block
-			}, null)));
-			const rejected = outcomes.find((outcome) => outcome.status === "rejected");
-			if (rejected) throw rejected.reason;
-			if (outcomes.some(({ value }) => value?.savedRevision === expectedRevision + 1)) break;
-			if (outcomes.some(({ value }, index) => value?.revision !== expectedRevision || value?.part !== offset + index)) throw Error("Supabase no confirmó los bloques de compatibilidad del directorio.");
+				blocks
+			}, null), stagingProgress);
+			for (let offset = fallbackOffset; offset !== null && offset < directoryBlocks.length; offset += 4) {
+				stagingProgress(offset, directoryBlocks.length);
+				const group = directoryBlocks.slice(offset, offset + 4);
+				const outcomes = await Promise.allSettled(group.map((block, index) => send("stage-payment-reader-block", {
+					revision: expectedRevision,
+					key,
+					parts: directoryBlocks.length,
+					part: offset + index,
+					actionId: action.id,
+					block
+				}, null)));
+				const rejected = outcomes.find((outcome) => outcome.status === "rejected");
+				if (rejected) throw rejected.reason;
+				if (outcomes.some(({ value }) => value?.savedRevision === expectedRevision + 1)) break;
+				if (outcomes.some(({ value }, index) => value?.revision !== expectedRevision || value?.part !== offset + index)) throw Error("Supabase no confirmó los bloques de compatibilidad del directorio.");
+			}
 		}
 		async function commitQueries(pages, replace) {
 			const packed = await packCaseQueries(pages, pause);
@@ -134330,7 +134455,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 }
 async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false, queryScope, canonicalContextIds } = {}) {
 	const prior = state.checkpoint;
-	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "83f31e754821c9642d5467a567525af32891d3853e9ad087c01cb60b95f39156" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
+	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "5b92e91defa599fb5c09a840519a5525583b54a82ac50d6df5f799cd064604d2" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
 		designVersion: "v18",
 		deferArticleMaster: true,
