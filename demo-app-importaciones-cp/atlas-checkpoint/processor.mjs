@@ -123322,7 +123322,7 @@ async function packPaymentDirectoryReaderBlocks(state, entry, storeFile, cache) 
 }
 //#endregion
 //#region src/adapters/web/startupRead.js
-var webCheckpointContract = "b67bac3b7d91f42e2d83df6cfdd1d6b4a00e2dd8c66827718ee89b5aeaed0d6e";
+var webCheckpointContract = "77fb5c44b73525d55b0abe3b25ef5012d7de4916bda360d9c9f147db14ba42d3";
 var webReaderContract = "operativas-5";
 var startupRequest;
 function stateReadPath(simple, contract, after, reader = "") {
@@ -134837,7 +134837,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 }
 async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false, queryScope, canonicalContextIds } = {}) {
 	const prior = state.checkpoint;
-	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "b67bac3b7d91f42e2d83df6cfdd1d6b4a00e2dd8c66827718ee89b5aeaed0d6e" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
+	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "77fb5c44b73525d55b0abe3b25ef5012d7de4916bda360d9c9f147db14ba42d3" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
 		designVersion: "v18",
 		deferArticleMaster: true,
