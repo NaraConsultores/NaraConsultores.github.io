@@ -1,6 +1,10 @@
 {
   "application": "ATLAS",
-  "version": "0.16.216-demo",
+  "version": "0.16.217-demo",
   "data": "AUTHORIZED_AIRTABLE_SAMPLE_18_PLUS_2_PURCHASE_CASES",
-  "publication_change": "CHG-20261207-ATLAS-CRUCE-SIA-JDE-SIN-GUIONES-01"
+  "publication_change": "CHG-20261207-ATLAS-SEMAFORO-OI-PRIORIDAD-ALMACEN-01",
+  "included_changes": [
+    "CHG-20261207-ATLAS-SEMAFORO-OI-PRIORIDAD-ALMACEN-01",
+    "CHG-20261207-ATLAS-DESCUENTO-LIQUIDACION-01"
+  ]
 }

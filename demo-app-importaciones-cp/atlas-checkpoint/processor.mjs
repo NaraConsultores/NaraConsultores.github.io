@@ -36850,59 +36850,6 @@ var liquidacionFormatoLayout_default = {
 	logo: "iVBORw0KGgoAAAANSUhEUgAAAk0AAABCCAYAAABKM+KkAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAgY0hSTQAAeiYAAICEAAD6AAAAgOgAAHUwAADqYAAAOpgAABdwnLpRPAAAAAlwSFlzAAAh1QAAIdUBBJy0nQAAN4pJREFUeF7tXQl8XFW9TqrP9T2VKm0yS0JL2ySTliQzae2SmZuURZ4goNgHCMqiIG64gGyiAQG7JDN3krl3klIRWRQpPpVF1OeCC0WQsgpCkSKbSotgWSqotHnfd+5MO5nOcs6dJZNw8vudX5fce+7/fOfcc/73v3z/ujr9oxHQCGgENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAjoBHQCEwkAv3T6oz+1+9q/fi3/qklBOrHzU/mXFXi73Vj9bU0eC3LVEMA66sS69Ztn1N8vRvARaWtWLH+dflX3Fi9Sl+8tq5OnydT7Q2ezOPB4cYDrn9as3HZm5oN8x2zlsdnesK23983tG9Tz0jA22Pv5zdGu7291rv9htXjjwyHPUbygMZI4sB080as9/oiifenm8dIHJr5e/7dF7YivN9rJBeL/vpGOvzLrHafYc1pXBZvajashtkHrHo7wMw8cPXh63Z1YeMirn4j0d24DPgb9hGZc1TJv/uXJjxuxdb3aQSKIbA39opKrl/Vvr2R4f8WeyP2M+6hWXtYseHU/O9bg8OHtAbj75dt7Z1DS/Nh0BqMNcr2k75u3n4Ds2oeJC3gVEJgrJ4KUVNPci8eZt7IyFyPYXVCMVpK5ccTSRzm60kc7Y0kToEC80V/xL7QF7FMb8Reh4P2Gq9hXYd//xz//o0vYt8J5ecuKEmP4P83pxuuexx//0u6oZ8nMn+P6zejj3vE/ZHEhlR/N+Df13oN+1LcP4R7vswD3lHi6uqoRFE+bkaeSLLL05ds8S0f8XIcjaG1b6nT1qzcixS4cI6B/weBaRwY/wz4Poz5+3PmHFXy703G8AFT6Q3SY6ktBLxGohf7RtXWc7F3Be/XY2JvM6z13EN9PbYx88CBt9YWau6kMYybX98WNB8MBM2/yDZcH8unNLUHzfcEQuaf5fuKPdkWir7XnfT6Lo1AQQT6p4VCa/9j9gFr397QZzU7FiJYdnrtQ/zh5PFQdr6Il381Ds/LPBHrRigvt+Fl3wQF5hkoNf/G38cmqkGm5yHbesrMIdJCgk3x/JR8d+D3P8KmdAXkHMCfZ0Lmk/xh63Bar6gAQpGa7Vscnc7xv5aVqUCg/w2+vtGItzdxGfB8bkLmM2LvaOodXqZfVo1ApRCAYnIw1vbOCVnfRfdJC3JZ92LP+gj2pDdXCoNq9dvZObQ3FJznoeiMybXYTliTTsknH/o4Bm2nXF/mGBSw59o6V8+t1nj1c6YyAnC/0BTcbIzs09SXDPnD9kG+SPJDvnDiDG8kmYDS8QMoF3fyiwwv8TYcov+q0U1mK2SzZ4aHhQmWVhKfkYxCOXopl7yOgme9gE3paW5OGO8Pcd0oxnmO1xg+zjGVj3b7+0b39S1eN13EPrwWfrAeMO//DSygDHPjnhglGPPzD19kdMFrAXI9xolBAO7/E2tXaUq9dxH7Sc8UsLi2d0Y7oLj8Q1rJCZkvtu032JVfaYqfraI0BYKxjXPmfOaNE7PS9FMnNwIwk9KKJNxrkdElUBo+ANfaF2BNsnFI/h8arEa5FQ2XB+hOKF2vov2bChee9woOxJfZxHMyG5QY/Ptv6YZr/p59DZSaf6TvF/2JZj8KuS9y4gD6p0FZmo9rvo64p1fcyJx6xiMp9986yHyWJzx8lD+SDDcaa1vp2hPWqCn409SzLuTrTd7tBrdy3oP5e7apJzZ7CkKsh1QjCGC9XlzzShM+WrDHfQ+QTeq4zPbu+JFQml5VUJoemLOo/225l8pYfVt3/HLZvnhdWzA6PNkxrJHX5rUhBg94rzHkY6yPLzKCQGvrdFgTvuHrtX5LBQVKwj9dHXgRG8qQ/RJe6mdTsQGMT/oD/u9u/Hk72q+peKDvH0Ip+x6UmfV45pV07eFQ/Ab+z8psuM+k8pNudANmX4P7qMRchmu+6fj+k+vhWvuE8P2vWPG6BliHnBin8lnEnL6sbWJcYftbcFWeBYVsBZXOhiVWc7PR/6apsJKodIo5UnRZAJ9/0j0LjLa4alSUDeFa3b0OI9aTs5cMzJgKuOox1CACiNnz9drXKe97Yq26W+fYu7bheTvcPDMU2jipP9LaQ/ELlCxDIfOKfEoO91v0tVFBadrZ3hU9sgZXoRaplhBg0HbjsrVNjT3Dyxx3UxJxPCIQ+884/OVeXFiIhNVFxLVYT6A9gL//DvffjL/fCOXhavw9CcvE1xAAfhaecUqjYR3D+CcnTuiSzuaI3SZihZZHvbPeHZ+5F6xcMw+84q2Nh/a/xQ1ec+YMvZH3I/PlP2cvSc5gnyL+CO4zPpMKWn63EtxNkcTdkPmnwOK3GNt9wkrFAz9iUfmTdD1aO3HtFtyzARvhMJ55IjZgg+MUweWT9KuQ2T6cb5VNHeN/SijCxvBF+LPfVTOSuFcozN/E3DCw/zbI8Wu3a8TNutL3vLYQ8B20bjrW2CNKax3vBj48B12tcbwbfsMeFHGVBj42VdzeEfvfs0NrmRE8KX+Y7o94phsVlJwxBG1/NN9g5ywa8qGvbdL9BWPPt3Ss3GdSgqeFrjgC9XAfvcsXHl6EQ/3DeDGHqOQ4B6FMfIq1Hdc/hYPw91AIbsE919MiBOvDKmSafM4PFxVe+j5/n9U+p+fSveccPPRG4aYSfBoTx6lDOZghR0WokMLEcXl7hw8hPYGnz14KfI6glQpjvgBUCCOOlcX6BdpdVKZS7sEiCiYUKMfl+Hvct9YXtj/a2DOyzEmXnzy8ICL4G/OtuJnvgKL1lXcuXf1ftPIJ5dVNw71iY4UMXL8i8QABsJNV+az4W64fUDICCElYgrW+XWW94x1/oKln5V6u1jjeC/IOMeYSH5V/V3kuPiJe4YdiyYOeoA7mhda+C665x6WVnFDslUDnQCCfuMyCU7JaBWO3+Xyfn/TB9BM0fVPzsTRXkg+JwcvYDL4CJeCXjAkp9GLyoE/FDj1IGgAGfDtxTfYZ3j77AwyCJs/S9EVD8CtPnEJUbMZo2WFcFoLXNxbciCL2/RjPUfmy4pihQm4pKoQMhPaEE6eKLEEjcQ36pYvxHjznqVS8V6EA6Rcc12RyNWKgDmuApS1lfSo2lAn9vacnMQ9fwgXXTDa+TKGeAcwmVHD9cI2ACwT4EajqhsZH2ZXl+BAS1lkVS5OReKKW9+Bi8Ld0Dy1tC8b/Las0tYXMTTP3Oz2vkgir1WolpSlkxvUHWLFZeo38nhYWHsowFx/LWB+81E8WeBlhFbBfxMH/R0dJsr7lMxIX895GZM3RbTbZYGNAO1xyx2JcmwuMmwrOJroo3Wx4xLjZGG4F79T7BHeKYa8FZj8VVisqpgxyz7sBWluB9dW0PpEjqvFQ4bqryR/KqB5vkfzfOsN4bWQV1uSsaaHcIiCygpUUF7rkh092+7z0fe9c+vX/YvyeyrOh4P1gMh/6UHLOUVFyoDRdVVcHy3WOH3o22oNDv5FVwAKhGILPYx8sdd70/ZMcAS6cRhzk3h7GKtnfFhaj/O635/H7B6Ek/QTXJmCROYlKkmf/xDsdt9rk/HHcOMlPYPN5vPAGZG1u7LU/WleebLd6xlIJ0sfexJF47sXMbIFbb6MTF5UnVgwBoIxlIPGnd9lIB+PNagp1BsUaNgLrlegFdkKR/MJk3sxrag60MFVDgB8vUJr+orLeaZmfacTnlyokyYCxByvx2Xl6rdMn73vWPw1Ky03ySo65A668T+TDORCKN6Ftke8vti3QFZ1T6rzp+yctAmP1jJURAbsR+yq03L5xBA7SBJxy0w07lqiRuSLuZAr8EINGQU5pI2Or4EEPhSrxmUrSAzAYndxWUIjAgI4gZlA2CDqFHHKlguqvJw9WE/mkaoSNPABFEMH8f1A7RKyXPWFR5qDyP1DuOefVbk3h0UbSS9DaqHZojdXznjR7frXlFh9EuX/qOaZqy8PnUSbnY2HiXf2NfUMhVasq9tpHGHNX6mLHnny2iluQewkVrYLPxfvB8ILWhYl3tnQlPJVtqz3YT9+ewqIoDQJlEszdkqSWsDK91LogFsyrNHWbh0Gp+pd0f8HYPfn2fwSUv62yWOWei/lIXgoErP906uGp/RB3ys0yMtWWPbBwTcOk0iECK9a/gXXbPGFrFQ5nuOFyBHbD0oGDGa4qlCwxQE4JZuypwCabuayY4o9Aygux+TB9Ny/7OAPa4XI6g9l2asvS3dV8ARgDhriyj+DZpEO4N18mGn6/FZapEWbc1UKZBNa6gqyqnFaP+g6KTneHltpd/qWI1xPxZdVtmJ+VIivUsI9j4gA3q2KSUylpBJ+XB+z5PCCrLTOfh/fixFxyiiSRCDJdq4wjn+eJ2F/ypLJMmblWDMdK/h6yfEFFcRH7DCoJqCnOOUbADF/xYaVi0bU2N/QM7Z0LD+5t7V1mGw5Q1HSLnoy0+vMC3Yj3qWBrC8ZWoZ0RCEY/BOXl3Tz8C81VS8jshYLzsqySA1fepvz8THX1rYrxTG2hmJ173vqntXXFPlxJrPL1jfm6ENid1tZhHjE/NNwqo4hw72nvjC9s7YoeDUvb58E7tbLasiMu7dyA0V9wviv53ir1Tf4cbDysAUbKgFwxNIzb2Yrf34SD+1SWD6mFLzqlQRa9eKze03PJPMQwxTHWYlkv5As6rzHkjtagqChFLmDwPMuzpJSnh3PHPQnagt9BuT1xBmkTJvAHcpyseohAgf9+yYeI1JjH6nHQnKkqn9rBVPQQg4ubnGbDn6T1KJfY/Jpl8oRQSiLWHWUmiFUqTUSXfa65wTtxDORSS3dXOuAL45jK4r0L7uwvTlgxZigukAMu9aJznon5TijQeVPgpZYxLpp5YHIGnl0knGC8XJQ116Ha0rXa4ygusW/jAN6MP6WtL9IKTAHrEJSRv+Pw/1Vbt3lSASWnTjmeCePJt6/wHYMlaoOC/DvbggP/k/t9HXwX+rlXoS/J8i/yZWIwZ6iHF7+qbaEZyRfDxXN8QXdsdiA09BmM/edgNv8b3J3S5WPKOT48/48LFiB7tNZ/xNehMfJphycp54u+EwfY73HwXTRDMChPvPm7/JiO1dNqRvqDYlxKqazBixl7VH451HrcC2ZsZCSegIPqZ/lcdoyFgvXwyw1LBprVei/b1fW+3pErFQ+RMVj7PlsNpQkuHXwwJKFcKh1ySkqGQt+sw5fLigO3V3I553kilZJd4wBJbPbcMMMWv1cnc6wA7lSeaHmqxvrJfku4nzoVBJTWEyoXJEou6ePrsyJ4tiQXnCMfs/yycXLiesyLoZA8U85D0WVfW1LEkXu46gSNSPfQD1X6bQ0O5q03R0URCqJK/brn57Sv2TfXTjk/GH0/5HpFRbYKXQsFKLYhH49US/fqFszzCJ4tXYKmQnKOQWG7q7m5xomcGQfgmPjzpILTHYevWrJTp+IuynaS1kxHjkl7Idp3C2eqiXIDz+G6mEOTUCs/Y/VNyxNBzOE1eYkjI9Z2cGvFHQthdX/IsYR4pgdVDhGhuGJOqiEp6R9UCTdVxqJ6LWS5M9uCORPuTVhPNkywNWyXoggZz9lTabI68+4jagpEWRRSkXZfJfdu5jptgptV0K0ojJmZsnuFVpWcXYx+zlVaI8jMhUWuO1P+BbB0Brria5RcXpLxRG4PW1hMbq4LnbIHY/m8kLDmSMcz4VB+ed78NaLYeq6f9uDgoUpZeEHz9lzUBeTLgvJ1rdvxVuA+BL8P7hH8TvxgiboEskrTNVRAtl0WNszzL9xkoFfjnBDPSPEPfbaQmR+H1x8aEYQ8Na1LAIGm9PDwcmw0qIlX5MtQ1MtLDBUIgq3a3OV6EGOxMAYUP87tHqEigviZNfncP5USvimcCMKl9GJRfDPwx6HzpzkHX1kFxVS45r4JbFCmhUH/ySdImQFZHy5bY3ygLEO+E9sC2o74rmrpTjalyDyUK27sxB2i+HV5xgBsGMNItn4y1G93xpL4WPZ6wXUX4Ln/xJ+gybCfxAFONuzy4WjYj6Ff+awwgcPQ4kqt63z9Iq7qDOm5Sq/5iPXNbCVUXW5Yy5HBrPSeYZ2M53hDJlp3/EQcjC9JH45BZKPherjTXpRuQabpy7qZcB0K8eZiLIdFrEdNyYk92NICotw8P1AeBtX6M3PWm1vQvXJ2e8h8lnhA9r/A0vMntIfL18yH0e8LKhi27+GWXPE63P9xFbcr8MGYzD+WYxzsB/09IfDhWLgmgrGrS38P1N8c6TtAUnlYwbRY8gOFE5+SCSKTfmgNXcgA9sZw4j2FWb53VQLHoW9d3mgMvquGhrCHKE7tPwbx51UAX8CcfozKYrXGwVgNObb4DJlR28+oAj+TUzPRvhTu52/4e+2vwtX5eayHk+jyLFtDUDCUHsTAyblrhJUCjPvp+fH32QfhXjneHSjMUFZ+yRitcsnP0kUOLvZX0JI4mK+DS6d3/PpB1m2vNSDK1LBILVLYqViVSwbhgjYshBDYm2Rx5JojGW+11nnqOfWYP8VAbK6LRM7AehXZmw5J7oW1+7Q8PqlCvRkZtsyYUonDSSkFN0JBsHAADiu0G1WtGx2LR7zZeLSHEJgeMqXjb6AgXJ7vPGPQOw7vWxQUkR1Q2lbkmqOWYLQPisX6QDA+JGKugrFP4c8Tyta6oieizyshK2SQVD6D0Z9kKiTt7YN+yHOf9P1C6TMvBuYfLcc42rrMk9q7zc85MWkxE1iuZwB6zSpNtJbg5bq1yAu2NV9WhcrLXIvXMqOMLkdmoBXbZITrJpK4grXtanEs42QC5QOsJd8pOKaI9ZCnZ3BedcaCr19R/FhOYXCu42FnnVaNl4fptf4DUI6mgtQMjLuQWWdpjLjeZvTEHRcC5hNKSuH5zLTQGfYWZsBWbm7H6psNq4GxdOOeQR6u5SNeNynO8rKS6yupUIbH2gn+of3l+y/9SrrtMV9q/EzCArzbsuhWCpafoqVP4V1DrGpiXNwgg65VlBAceD9s61KPlQwsGgjgOdKxQ1B2XmWplExs6AKDVezH8oe+uaO1I5qXPHQug6FVYriCsRc68tSbm9M5tHeh4HW3c5x53/xQ/EDIK+9WC0avz9xToXSdAuykLH60RqFhrVQunpnZex0dNXzGksenWEApXXO+xVOvng4zBZuM5IdlimmmSsFcy3pO5Vjo1eiD2VWFlSZ7B0gjESRbuRcgPU7f4mveDIVBmZ8JLPRViWeqynwsjnqx1qQtAHRvpUvHwL3kw1wia1VO6aR7ZqoyqNM9I/YkSSwYn9i0fChvfbFKzD1pI4olkmTLj+sfKQcJMCgozlNxC2JvQ6H03e7LlKXlJ9JKCN0pnbktLcWwJY0BLE3bZZ+Fa7cw0SCz3/2WDMyAZeIp+T5i2+d15Y9nAqXC+5VKsQRjd6+YQF5CZDaerqLgQulJpJUmWthh3fmZAnZ/DYRWVT0ettg6qt7vGcfTmyyaEouX+WnvolW+6glW+ScJC1vY+rSo8VZk84W1g3EuPyjHV2DlR+Y8gVxbUFJkLBP31DmEihX9Ad7zFL9+x4D7n2or0L40iARRLAPbpQ97+27DuFm4T1VT+BlXlPk1WZrktXW3KICrEhsXsbdWu6yQG+oKZuyWOmfi44SZlbJrjFlzEfshz/5f20VSSlZrJ91czt3D+BZmm7lZJa2d5jEqBz4sKj/Ldte3dccOQB/y2WnB2KZCFDEYT0xNpthQqfPmBjveM2fOZ94IWW+QnStehyLEuygt5i0amIX/2yZ9fzC2obJWZLdIVOk+1oCDmVsiNsBxk5SDpbZKQyv4GIfp3D4TY2Jad+EMHcF4bv+IxXVrQXZZGTx9a/GlK4KAC46PRJPVCGhnfJDK16+QO5K8diI2I2b50bJDZnuWECpH80XWMivz2mLzkfl7liJyxo8g9V4QlBZbq+Pcc9YF5OSiNbWU5hCiurNEMrBYvGuGNaccGIo+kEwAhZDFvuWC4YVSYP24qutIuGHV682BDuQE2fc733W+8GgE6yx39YY86wd4fj1zjgOh6AooDlLuGuewjW1wm+kEi86o9IGNZ7UHza9mz2VrMP5lRSXn8vzrAUSU3ebtCjLtSNEgFJm6Fa8TLOod5j7zQ4Ot5WhtC2PtiCU7HLJulZYXgfTtndGOtLCIuSJxqPRck7+JbtiODvMdpbQW7LHlsKqW+r4o349snAbZukjYeDYju+yQbNOo8kMn9gZw3AzP8oaTFzEzqeghxAB4fLU1gEhwYsVWeXr/NCp4OHCli4Q27Z8E51Ylf0AWiuD5onhnb+rh5Keqd9j1T2s8IN7kjyQO5AeCN2wPMgYrVUKIZYRKalAcfqFkZYJSANexCC6deeAVbwV2d6rgB3nvR6zeBWTrL6WB4+iTeF+OZHmNWcvXkRi1SDkLp/ySiKsJWx/HR9kqEWBfIn677jfsH6uSeZJKpbjc5Vv/HhyOTrUEOVeq84FgbW80rB5mtKo2JqWICgFGcjGC9b+v9lz7RX94CFnRu37qGcStooTg4P6aG3yFG1CB9JHxNK3BgUPGz9SK1yFVXiWeaWempSV71js7L95bBLXLWtlCsefmBC/Myc/EvkXJmWAsGOiEIhoyzxOB8igSXI4mAsydoGxpMkw894GOjv53OOMeA+t5PKlyP679W2vIjJOpvbQWPQ39HAOL5vJ5+w3MmjQKlOBmQkq3/EuGch09iRXVsEyUbwtL94SDuy/Zgk0lgc2lOHeKSKe2NmRmL5VfpvL2KGqQhdcuxXxeI53aLvhZvu7KtC4rPautK8WgOC6DV0hRIPuMkq6DX785MroE8x3H4bU5FeMnbcmQf39UDlEcZijpwnHtg3WLZ7yg/hyUP+I6LqlZyMJDAoRh30YlDAkh+WODEAQO5bgTitZKMd/86Mhf3LssHEzFMOE6agiTBbl6P77wyCIXrmgU2k5cKErpKDZg/GVPxDKB+Qbp9z6VaAGF+sbM8ldOjIt5l/RBinimts4BV5mJnZ3xuUoKSjD29L7dg/7MmaS1A0oe4mzkFAdRb657IG8xZJaJUVQYb21szF0NYr/9Bma0dcWPg0vxJw4twMSwa2dhgxI9/dOIIeb6LZBLfq53YRwD+7kodlxKexVz8U8oXg9BcUq2dkfhda1eJrfr3YCHLL4Ef1Fs4xn3e8SZIH33XG6O1Y4TcD1QbObNxiWdwnIgF1NCIs/bvX3J5W5dE65ldXMjskdoQWNQPzbrXxUL7M+az8crXTMQWVadWGdyqfKpr3MWLa0OjxQO+h5rf6wLpudDUVZQbCp77Z10E4qv1bB1rIo7qlJjEO9O2L6ClpQcy7S+qS8ZwvpD7J8lz6FUWQzJdfVYOpjezavl5h7g9PlamK9i64DvmMcYPiBzjAsWDflwyMozQgfNp/dFyrobnKhQqLiGEOz9q+yDtb1zcCnklU63x/PuK1TXMdAVI5mnPHVBKL4HIz6xWLAguRfrp0EpfFpWoav8dVB2umKnpueqDUqrKsdTZWSkMhn77fwCwflu1lfF7kFZC9baUjossCnSbXWD4N2JjC5IFYItWoW6YoMo1LGo/5RcjM3+OrlDUdRp24ivt4MnRF6Fh/KrkMqSpydxKHlz0P5WbKMc/3uMtTc5kr8WkYIwBS4Fnsr15jCW71aDQ6ohYrZhHf9WDbcqKFYosgxIxTsFhXO0VuQTWaQ9w0dkT7cnPAj3kLxLuGrjiVg3VJlfDsSStVFCpgDGtKI+Rr6rbGzIN6SiNODaja0LB+cxVke1QaG4TOkQ7o5dlH4ndh38LOyqouQEYwi2zx2jR3chlKrfyMsEJSRk7vEuCGtdl/nx2lBIdlvgYNX559yFZmcaO8auqWAnj4uc1S+7P8gXzZ7f8pxAZe7F3zeKqu42GXuVzeU4DLfh0P0+YxeYYsuq69U46KQhQOYR+VngJvgpmoS7Rbgz7kdcy2GV5OuRlj/3hfW0wFBZ9Yfto5CRlcTcPSqnEGbNMQjwGEdRojxFbwf2qvXmdpJEsdIvkMOEL/CT/mhgeRAG2Ks0waCt8AxxbSTxoTSweNbtbt7Pyt1jrRo36Q7/1JclrbhOnbMI9g5FHKGw/VWJCVzECg2fWel1lIkFeauKkMoq77PlnMcUdcrdrOeYw8JcD+uPpXY4xh5mnI5qwzNstMfknxXbidIm78nE2qk3ZyrUm6OlZfCkfBsWM8mgBG2RlQlK30stXeB2y/pp6x7qgsL0iGw/sLK8knIxsgyMfFNkAifemXMegBJaS0oTXYWV/oAveljJXsBK4NjAlNwnmS9yqkDsraLqejhxJDNcSHyXqlE3IRYoLg7WEoNMtBpJKEwiGPNBb8/wcW4zQWTxVr4Om4PglOoZCfh6yVw+jMw/BHwqW5Z2K03O5mmZlc6IdFzALL+hoJRHQMyHuBBlnBRvgNuLRU2LZ1A6smMNJe6FYrAa2CHuRL6x5I5SjAuTFBZbczgc4of3q2gWpBK+KnOR81prbaYi4ukzEXOVt8j3HkoCsPsjsgFNFQx5LRjsL8ZzVGK7dniXVbd8CgPmoZC8XN35KPRu0XIuSto8h3YfP2A8kaH35Yof4UcElIY75A97dxYFN/2T1iAQWNOQ+YrPnx+fib6ekO0PffxjLnih8m0TLd3mYUruwqB5Z7ZCTitTKiNQysVHmVibDrh/CeM4S6VBabtVduzOdbHvZMrLcipq91d8vh+rKaNLofPEd9C66alMoeIB0oU2XCcmZCs2edY9upgxNo3LrB6mHPPQr1Z8EF9+KIJHQ44HZDcvWtvg3z+hViaNLk8W1WWcCFKtj3AyoBDgDauSyhd9zvGLul3WTQ1L1Bl8FfWSOgbfK1vBUP6FddZUn6V0PeLAgA1LfUh++VvbPeHho7gpKj0HF3uMxKF4v6TjfPwo2prmZxIlMQxVt6vsmFxe12uv3L35ijpnyNKTpAAghQfYp5uNy8YRFMpgus+y4Q6VzDnItaXi6yhLcCh26vXmnHp+qEhQxhax7gFWtzH7F3vbNXBBr/RhH0nFCeb8kIXS0ILD+9kaO0hFZhgy5H6e/YHXLkqUqPAzxR8q9JGoWm8Oz9/DnTS3a1UbZJKmAICCdUu7CG5Xp/WAK/UmlbnKLtSLub5e5f5KX0uFfdJYmvjei0Biw/pflU2p2IFDHiS0O5hyjGvPaAS5H9wuPc0Ru43BmSIWqswR89wU/OHk8Y7PXvJQQHA7xv3JiYneZ5D6ZW9iRiKzpbw91rtZJws4fcLJ5rLpWlQr9Fpg3IKoE+nv6LcqTNusVyZ9oKaDwA3re5V2qTjrXYGdu9f+fTowW+aAz7yG1iklDOAyTI/fKfNjFSVglV7rsu9E/ut2IA7y2PT4mO6OD5T7pZ8PF1uzMd5iIIuncmwc45kqWBZnD7kZP6ma8g9XLMIBLmRIQDkbFfX0XtvQc+nedWPFD2XUADsKB6N0UHWlD9HM/lu74xdm7wkp64yURUcoXkGzAHkoitYG47dJjwlZg+BaOmL8GhiDe3OQFiNpDCGTqzJRAXxUqihnyFDb3hocDGXKC/yulh6vZHZiKf3BclYyuavsXlK262gRYm01fBUrkaPJbJgMHmccAw7rO/ElfTWe8VXGQvl7Rw5v7B1ZJgLKDXMf8SXkfM0ru/UajbXvQozVaVDSFMpNMD4l8TkGAZYNyNwd1XMDZ/o9a9eRqC+tIAGLjyBN+0vA5hIcDL/GvyETmaMl3YqyB2HEfgl9XuftMVmTTBlfdXz6p2EurpJZH1nuXlcbiYp8KGh8qkqWoUMA6AYzEFNGLJVAc1hrE0dnjgXY/FwVw0pdDxzgHovvStluohVNhsJj1xpFeRdXONbV4dnfUhtX4gy3z1JZS+lrRZWBSFL+Y42xXQiLYDKCm+eV+x4oDUqcPaQLQHuu0g1upa2gAsjkkhJDxwH9U/lDGhlanbHj82HGAsXtCvxMZExvyao3B4qBtwKLjbIykXcq0LGm0808ti40l8DSJK2cAcM/LFiwcq/MZ+H+s2snpqlwvJkbjKp2D4tt4ssxis3pYYdnRdJa4+Y6ELpBkXoKSsId/ELDnxY24LM9vYnjG8PW4Z6e0f29vaPvhiK3wN83tG9TONaYjwRLMDgb9jkM1JWVGZswCmpa55VM2AlliGVLSEJIN+QsWtGMkX1QN63NScNO9IIs8RCWwqCChnGugcL4LSpIwt0mlNQyK0jj5oN9W48D63Xk/KnWYiLjPOZTvkaYEyD8MpXJSspIFxvkkib/5HrC+vqwG5lY6FqKSDU9X1gLnqXmuDnC+/gxxqTIruuKXhex7t1tcQORpTo797luFBnH5Y49SXKfwTv1MkMD3MyZ23tYvw1Kk7QbNjWWewqV9HAri+p9IqhaodI9LCT/pmUAf66seAvFLpgPdvvMMbXg41PNlRh7oa0jlreqQ1to6HCMX14JCZq3NDePr4FHpm0oIS9LK00h89HZoVXjC15LTpyqwoNSM9/OjtUVAeshU4kcU3ZsqtdBgXxx0lAO5JojBlHjhT6RWWepzVoukFpyQ5PY+Jj2z0NiEza/30ARYn08pF0njk4Fl2eKzWyy2SkXyHaJvtPZO89CGftKii4h3V89xj595pLkDLoPybLbuGxtk5PWf8k8WLJavX0jHY4iBBqDHtsgg7Q/kjxMKES9yCKMWKejCO5XIY8N2a+mew2KwO9FodaIXVklNBf+gvncupXZMnu5fEEl3+M9LmtanghiPmDdUlG8rYfz8AC5FWNPud4z2igysSTlwtz9wxtZPdeNAI6yLBnv41gebs9ak3VUPj29tol5fEi4zxkfxbVUSlPL5tsV95VpcaNbGTJJK8UOz5PlimjSi3gmWJFJsikZg2ZvpuXZzZy5vQfzQfoW1b1y1I0S6VbGfPexNIbigb8FB/6EFW5tCw6HVawkOJTvbmlxeM9y/IAFPR5V6Q+WmzXZ89bebX5OrY/oNW6KajsKbvxGJcWkO3ZK9rhXIK4TfXwcY9kIBfjvVIRhQXsVyqP7puCazJQf5XHuF6VVJvUPrCfeHns/f681gI1xIxQoxcNPenMrugky04tWGdD9Hz4+7misvgEZZbBSjfBgk91QocTAGmVFs2NUhPJFNl4EttJ9SJZd9DnkpPUnL8czYB1KXp9SJjdQGUpZiv4q+gRGJQdpyx8KhWvKCczs+8nfxNiGiaCph9J5qvohklxfaV4dj5E8AHIp0AxY97m1BtCqqIIBLJF2rkPUsdrZx0H5TWAtrke7vpSGfn6kXOpDKHXWLosbC1irrXfridkHJme42Rc9YbhTFeaMbujqZsH2T0Ow9Q2ye9Du64aPcYNHue/BAcbCuQqWltivWCy23HLI9ofDXaneHBSCdfmUU58v+maMfYOKEkLm8PGyjtWD/uAH8n0IQsfPuFGYaXWDkvG47LOEVTCPlY1Wd7o+oSitRn9XI6PuOvzJAHF3LWjeiLm5SyhgCnFQLCvjBgvZ9VLV65htQKJHtLVod6WUJ9WvqaKKUd7NBpYSKCTfZ2XzcaCyZEMk2cWYGZXMJBFXFbbiTjbf7h9al9APSqwoVKEvk4KjvtHmV0gF/QOpE4gLapdNJGs7ZPmO4tjoRvx0pV8eHG5fUVFkaOV0cwALS0xv8jcKGMDCmhD15gr9NPWs3MtrXAJ3tPvm8LMlP6ey3oXrFIpSWjbG4inhCEJcN9mHVPhVY+OqwfOVOUe+xeumY66fVJhrUW8uXSqn2JxX9vc48IPmiNoh567eXDnG4ZR6ianUmxtr64qCSib3z4Lu2GyM/W+y42cs1yzQHWT2FoIVH/dL806RamBe54CrZJzW7iGDJUhk5aVcMu8dg8s7OqJessK7bXAbNlGhhOVOmgqC48A9HyvH2qipPmiV8RmjUJ7gJnNSWck+XVnlKWI/w8w7T8/gvHFgwDzpYa0wspKrxF3RtYFq8bOy/OOz+RUfTp4tuItqUBGSkSkVvH8XDsFvkhiRNBKVVj4KLVDGieGQVahrSEXQ+hc4ZLoqvfBxuMFKI2kJBY0GLK55N9xCss50MvRIbCn70bCdRYMrPf50/4y7w7opXrg6ndUICo/MOA7WcVQYGwlLXRXO5fsJRfdB6WfRfRkerjjP1ziliZxfiKOSlpGYkhYAoRDVmu98z3ECmE3pAGYectlEk9UcQ0vXag9keFJeaYi90t7u1HHM9dMWGj5CycoWMn+bnRof6DA7QfApX+g3aG6es6j/bW5wU84arLIVJxBY/wa4D6U5pIQC2FmgpqUbkGrpHsZb+MKjEbzwX4NC82NBVCeysqQPBpkDJE3zvyq7bhQtX457BWnzKs+kexHEbgzSHv+FCBLM3pGPl0IUqSSHisxFrhUuSdTWwrhuprvR22e9d/qiK129iOVeY8gkmqdixRAYgqHcDX+PiuyO5dTeJDtnWN/PNy4ZblV5RvraRriT1eLYrHurmSJPNngVKy2zO3db3OCOUqlbCUXG7zIwm3UulQgjwfM1fdFQVd8DQb6p+BHJxAw3Fkw3a7HQPe3BoX1xcD0nrYSAiXpeaLCq8WKZ8iOtf39Yav4lKy+LwjJ+Jx8GKHkSV4lFau02V2d/kLZ0x49UUbxIaOnuo5ZWwfhPZMcuigQH94xnKvcayuyvs3Nob1icpK1usHJuylf0uJJyVr1vLsIZ+ydnO/Xn7EtwaN/CA1z5oNxDMRC13x4gAV52QCy/ypjijOfcrZJtloqJ+hbJIjOBoskSG90RLOcge4hO+HVOEDB4mxK3QRaQMw5/2t+HKgYuSBcruWjEPCnFoAil+/4yMpTX0zUpgvnBUJ/mA6PSjMNempICWG9ySUdB0kdb5SDFITrsbiN1NZOQL6lASgnKEINs+c6Pb/E1ZNyXtv7QLc4SI24kTRG7Slu1Wdqp3PxvBeVmGZneEbV4Jlgw/eFE3hR4Nzi5vQelU/ZXSV/HgT+hJIRQGvpVlJxC8UzC1ReMS7OgM1aHzOHZWAcWDp+uIlNrV4xlopR/SI0AJeMZeaXJfIlWMOUHlXAD15NSTFPQBJ1L/7QSHjn5bmWqPckSGY+ChoDpxK/4Ne/wMqnQFghuolvxBXxMthLAFFOyfKNfaZZvKjhCYRJ0BrtjMQTCDHQPDy/H7xnMLWP9mphrHJb156HYgZrAuoXB6HAxni6I67Lismpp5TBgWEVhcCxNcPn2WMeABPXAUhoz1rw9iRXgvvok+mTW2dq0BYvUFVgP0jxkWB/3CyJMuDtF3IpEYwkhltPAmB6VXls8RHvto5w5FFac+czc5ByL94sZrXTlUDkuoVEpRQbq20jrANnukZWP3GGZ8TcNB1+6N5QuMFnLvTtYu6gUMDJXcBlJYMhrGGfYBIXXr1h7D1aps6qofNYx2xPvpRIBKS2Y/mX5U+Cr+S4HuqMnqhz4OBA3tHVd2BxApnG5WyuwZD23QFd0Dggt5+9pIQK9SzB2s4LSAEvL4An58Jy3aHiWUmFdKCysUZfdX3t3fJWCTGA4j50Jt+gMFfzmIvaqFaVWFEu9PNjR0f+OtLztwTX7CmyJM0NuUvsK9wWeuaU04ebtjM8FnlfIr6fYK7TSVXO919yzmN0msu7Iyh2xY9hMrsMB+jsR3+KkS+fMWqKrCan6P3JSksez15IGAF9yH8XhJ71Jpw5hlgu53tOTGB8Thf6bGUQOOgPZTb+K1+1wgrlhTXIC72+kBQIMv6c2GInuSruvyrWgIC8VXGnrQAa+LwgFEfXq3DWhqGzNIAcFg7XVnz5ESeCqqDTBBZpIYg7OlW2skYZrN6isGazFF5qWO359WrZAZfFt3D/kAZO+IIE1rBOQQXY8A8Wh8HzQbWORZ8h2WsqlKzs/O6GIXpqZ1cji3FCa5C20oEfAc79BEldZHJnFinH/WNHF+S9g2VeudSzTD/cs1bWOsf2hZH44GeEkrmkLRk+TP+RQfwzuubaumIlg33PL3rqi5yELbTUUo0uRIRbLtjw7lpbY8/IKSvylwML8BJKwMh2Pvl6V78/cmCtrELIOKvTBOnD3oDTMBWr4xUahMEkXFKY82W5AYNePMV/a3mV+CVh+qmWheQKbwwYf+6D7Fl3RGjRPhpv3GyxALI9FbONsKI8Sy/S1cYmIHwFZptcY6QXPzCdxGFrY0EgqeKvgnBHV30FwyWKSkcRV5GLJRga1oxqYCeMQUcp91WYoTD+nApf91TkL8Ta45rs4OGQPjYpZmVJxSc9AHhL33QaupxsY64BD8wvMWqRLcbIoSplzx2xHjAclWxTmrALXYr09PQPkqGnZUuSt8u65EmTC3CqM33r47SnLoYgbTBXQJpO+k7FqbWOwP96DLeT8ctuEQkmlXGFceNYjCGofF1g9/eAr34Y+8A5Xfn6VEjRgraRLtoo7bD2sgqtcKE3rq2kNK4RHe9fAB1TiceQPxJIKvO6gUpGNEQ78D6lZWuKbWxee/c5c4+cHPuKdlIrWtnXHL881b/OD5jlKiqdCOn4m3pD3VTbZOaBlare8tNKZPxT3BhnrhGLBIXMbG/5vK/7vaffN3EKCSjUMYttag9GTa+U9qOKeofKosXphcu+zlzaBc4YWAJLl4Ust2rxwz3pUVBjwZYr0cLj51DZnWLOsX+RilvYvTXjQFzMAq0U0uZMuShxUrPn2Ai1I/MpkaQ0cBj/i1zcsCRfRksAAezKbVzMYWGX2VK4V2Za9jD1zZW0qm5IKjK/KdPXyK9FR2it72DuuaTF+2bH8X9qv33AwWMQryhAvLRM+KuiCAw3EihXjA2nh3sb8XqswPlkcsq4TH1W3yz6H71Y14/t8B8EKHkmqzLNDrhu2z6+Vw6JTuFTif5E9iKtxHQ7gvwY6B4TlNf3jUA0MqdZL+/WK7LWb6pCFcqEwKGTh0XITy1maJ7Bw6GBguL2y2KDUCIraor0k+5y2UPS9afwcJTF+u+y9Fb5uWyAYHZn8hJYqp2I5rsXGyyrkOdJu8fUm3CgDyqSaTBGHO5CUBNluPlHMNzICtm55IkzJzXpn6uv9ecd6Zj/ucCVZG9F+SRchDtArRHwN4pHgLjy6CfX2+EUsCDYLZHaUA+aJ6oPlcBxrxMRY9GihgDtqj5pVdHXS4iI5t8qHPeNV4NJjHUFL4Rm7mKEZzzTRyiYtwFivd0KOM7ITMtLriaWOVGN5FPAgOzoIa631dNPJ3odrXde2c/OeeMOJI93sJ7Cs78HQ7Ob55biH7mAckANotDjAdVQDLRi7PFv5bd1vcB4C1p9SkQ/WqsvyKacp15w8oSepFrrW5Iy/YYwQZLtJKQBaDWdahh5E7NTRKkoTshx3Zf7ygxFjflQFv3Jf65TfMf8IEs1Ea/CixnKsX90H4o0alo8EGLyrVghU8Pww8+53CCY+OFthopbNQFu6GhwXBeq9kaMm1fD/UHjEQbq7OXFFTzDGBv+/iVl9uP4e8QwEZeP/WEj1JgSefo8WIxx2ccScnC9iRvoSHyI1AtOlG5YMNDOY97U2uan0/hMRyIu4FJYAsZ4h3jxkqtEwN7flcm0yHR1zeBHmCTUPUftQFKGlRcO9XOL+iMUagg/gILVZlNlZw9J97rI80J0N2UuSR+G5Yi7EvIDVnnFktMRhTa8jL1shqw3nF3N7DsaJ+C3xnkBZLAuOTCDBeklc0dQzFEC/eIYkHiKN301hZfW3kxmEkOu7qlgLvMPWsepPrNwdTqxQfAiWlN/hoHyKcUP4+3aSMFa7ISbm76QVyB4t5PksFQYVeTCWi3OtBwYtQ8m5XqUvXov6aCRZzvmDgr/L8LzvAbuHWNBXFDQuFT9hVYr9Gf3+GkrTCXMXR73twfizsv36AlHy9YkfcqwxJkr23rJcx/lySrQ8IZjCQ+Z3ET910qIqU4JU7s2phZ4ZSI6vMGzid+xWcGRiMGjNSNyLzR709uMDyTks1qxDUO2p6PN80UR5i8RQuuGwiO76HX8fTpwPJesLLLALxecTTA9GWZX/QbD6+1iA12+MIih7uNV/QMIjXFHIQhBBi3lMwbUA7YTIAGtiE6gpmK7uR4o7CRHpkq1Go+Ka7wClMuXtG15OS4oolwPajFJkchQka7U/PHxUmiMICgXWm9xYIccR6flp7EFtQygtsveW5Tqw4UMGBLAnT2FdRVklP1X8eHGKXZyFvkdLkgdKD+L6BvAuHsdix8REBL/L4tgrlJH6aqx1ZgKyYLGsbJnXua3BV8lxcQ9rDyV66YJq6zZjOOwuwUH39aq3UMzMFWwNxeEsVVnmL4y/Pxdm88HojTEmVPsjY3b+ORir5+8R93QclNALUSRXuf9seaBkWAi6P7M1OBSim3H2koEZsNKMSsvNMyn1w/MJitc66XvLMffdZJqPr4Hi93m6MB1+rz3P50qu66nfN1xVzRGzjUHQ2GROpmmegdHYRBlA/jMRC2RY95FUE//3ZzTWkYOlAKnhhvXBqRAPNKUnGfNLd081mkJsCws1v7kUmXJZtKioy/Y5TtYqYpSWr1zvjcqYc2HjuOrHb6rc7GVxLCPPV/HXsIR5MoybX1/8ARN7BeeCFplqt+bmy96Ua+Ru5Mm3B5DKwM24VA58KjlunpF5Ty7KBYzpLbL9ZuMoe1+5rlPYgyd2sU+tp2MDxeKjNYdcS4wFAqHjESTVFCy8ZCbnV3LvyLH5Av6mFh56NBoBjYBGQCOgEdAIaATcIVA/5+Cb3lg3pk1+7uDTd2kENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAj8FpD4P8BBsC+u5s7vRoAAAAASUVORK5CYII="
 };
 //#endregion
-//#region src/modules/administracion/incoterms.js
-var FORMATO_INCOTERMS = [
-	"FOB",
-	"EXW",
-	"CIF",
-	"CFR",
-	"DTP",
-	"DAP",
-	"CPT",
-	"CNF",
-	"FCA"
-];
-var incotermCatalog = (state) => state.catalogs?.incoterms ?? FORMATO_INCOTERMS.map((label, index) => ({
-	id: `incoterms-${index + 1}`,
-	label,
-	active: true,
-	source: {
-		kind: "EXCEL_FORMATO",
-		sourceId: "SRC-156",
-		range: "Formato!O4:O13"
-	},
-	decision_id: "DEC-182",
-	fictitious: false
-}));
-var incotermOptions = (state) => incotermCatalog(state).filter((row) => row.active !== false).map((row) => row.label);
-function validateIncoterm(state, value, previous = "") {
-	const term = String(value ?? "").trim().toUpperCase();
-	if (term && term !== previous && !incotermOptions(state).includes(term)) throw Error("Selecciona un Incoterm activo del catálogo.");
-	return term;
-}
-function invoiceIncoterms(exp, details = {}, members = []) {
-	return (members.length ? members : [exp]).flatMap((member) => (member?.compras?.invoices || []).map((invoice) => ({
-		id: invoice.id,
-		number: invoice.number,
-		expedienteId: member.id,
-		source: String(invoice.incoterm || "").trim(),
-		value: String(invoice.incoterm || details.invoiceIncoterms?.[invoice.id] || "").trim()
-	})));
-}
-function reviewInvoiceIncoterms(state, ids, values = {}, previous = {}) {
-	const invoices = ids.flatMap((id) => state.expedientes.find((exp) => exp.id === id)?.compras?.invoices || []);
-	const result = { ...previous };
-	for (const [id, value] of Object.entries(values)) {
-		const invoice = invoices.find((row) => row.id === id);
-		if (!invoice) throw Error("La factura del Incoterm no pertenece a esta liquidación.");
-		if (invoice.incoterm && value !== invoice.incoterm) throw Error("El Incoterm registrado en la factura se corrige en su origen.");
-		const term = validateIncoterm(state, value, previous[id]);
-		if (invoice.incoterm || !term) delete result[id];
-		else result[id] = term;
-	}
-	return result;
-}
-//#endregion
 //#region src/modules/administracion/costConcepts.js
 var COST_UDC_CODES = [
 	21,
@@ -36921,6 +36868,7 @@ var COST_UDC_CODES = [
 	540,
 	541
 ];
+var DISCOUNT_REPORT_LABEL = "9. Descuento";
 var shortLabels = {
 	13: "Flete",
 	14: "Seguro",
@@ -36965,11 +36913,12 @@ var REPORT_ROWS = [
 	34,
 	35,
 	36,
-	37
+	37,
+	51
 ].map((row) => ({
 	row,
-	label: liquidacionFormatoLayout_default.labels[`A${row}`],
-	shortLabel: shortLabels[row],
+	label: row === 51 ? DISCOUNT_REPORT_LABEL : liquidacionFormatoLayout_default.labels[`A${row}`],
+	shortLabel: row === 51 ? DISCOUNT_REPORT_LABEL : shortLabels[row],
 	block: row < 19 ? "external" : row < 28 ? "customs" : "internment"
 }));
 var reference$1 = [
@@ -37056,6 +37005,12 @@ var reference$1 = [
 		"Manejo",
 		282,
 		37
+	],
+	[
+		"descuento",
+		"Descuento",
+		21,
+		51
 	]
 ].map(([id, label, udc, reportRow]) => ({
 	id: `h1-${id}`,
@@ -37064,10 +37019,14 @@ var reference$1 = [
 	reportRow,
 	active: true,
 	version: 1,
-	source: "SRC-156 / Formato; DEC-176",
+	source: reportRow === 51 ? "DEC-20261207-ATLAS-DESCUENTO-LIQUIDACION-01" : "SRC-156 / Formato; DEC-176",
 	block: REPORT_ROWS.find((row) => row.row === reportRow).block
 }));
-var costConceptCatalog = (state) => state?.catalogs?.costConcepts || reference$1;
+var discount = reference$1.find((item) => item.reportRow === 51);
+function costConceptCatalog(state) {
+	const catalog = state?.catalogs?.costConcepts || reference$1;
+	return catalog.some((item) => item.id === discount.id) ? catalog : [...catalog, discount];
+}
 function validateCostConcept(values, previous) {
 	const { udc, reportRow, ...fields } = values;
 	const explicitlyExcluded = udc === "no_aplica" && reportRow === "no_aplica";
@@ -37111,7 +37070,8 @@ function resolveCostConcept(state, line) {
 	if (snapshot && REPORT_ROWS.some((row) => row.row === snapshot.reportRow && row.block === snapshot.block) && COST_UDC_CODES.includes(Number(snapshot.udc))) return snapshot;
 	const catalog = costConceptCatalog(state);
 	if (line.costConceptId) return catalog.find((item) => item.id === line.costConceptId) || null;
-	const matches = catalog.filter((item) => item.costable !== false && item.block === (line.block || line.costBlock) && Number(item.udc) === Number(line.udc));
+	const discountRow = Number(line.reportRow) === 51;
+	const matches = catalog.filter((item) => item.costable !== false && item.block === (line.block || line.costBlock) && Number(item.udc) === Number(line.udc) && item.reportRow === 51 === discountRow);
 	return matches.length === 1 ? matches[0] : null;
 }
 function assignCostConcept(state, line, id) {
@@ -37156,6 +37116,59 @@ function reportRowFor(charge) {
 		"otros-isc": 21
 	}[tax] || null;
 	return REPORT_ROWS.some((row) => row.row === Number(charge.reportRow)) ? Number(charge.reportRow) : null;
+}
+//#endregion
+//#region src/modules/administracion/incoterms.js
+var FORMATO_INCOTERMS = [
+	"FOB",
+	"EXW",
+	"CIF",
+	"CFR",
+	"DTP",
+	"DAP",
+	"CPT",
+	"CNF",
+	"FCA"
+];
+var incotermCatalog = (state) => state.catalogs?.incoterms ?? FORMATO_INCOTERMS.map((label, index) => ({
+	id: `incoterms-${index + 1}`,
+	label,
+	active: true,
+	source: {
+		kind: "EXCEL_FORMATO",
+		sourceId: "SRC-156",
+		range: "Formato!O4:O13"
+	},
+	decision_id: "DEC-182",
+	fictitious: false
+}));
+var incotermOptions = (state) => incotermCatalog(state).filter((row) => row.active !== false).map((row) => row.label);
+function validateIncoterm(state, value, previous = "") {
+	const term = String(value ?? "").trim().toUpperCase();
+	if (term && term !== previous && !incotermOptions(state).includes(term)) throw Error("Selecciona un Incoterm activo del catálogo.");
+	return term;
+}
+function invoiceIncoterms(exp, details = {}, members = []) {
+	return (members.length ? members : [exp]).flatMap((member) => (member?.compras?.invoices || []).map((invoice) => ({
+		id: invoice.id,
+		number: invoice.number,
+		expedienteId: member.id,
+		source: String(invoice.incoterm || "").trim(),
+		value: String(invoice.incoterm || details.invoiceIncoterms?.[invoice.id] || "").trim()
+	})));
+}
+function reviewInvoiceIncoterms(state, ids, values = {}, previous = {}) {
+	const invoices = ids.flatMap((id) => state.expedientes.find((exp) => exp.id === id)?.compras?.invoices || []);
+	const result = { ...previous };
+	for (const [id, value] of Object.entries(values)) {
+		const invoice = invoices.find((row) => row.id === id);
+		if (!invoice) throw Error("La factura del Incoterm no pertenece a esta liquidación.");
+		if (invoice.incoterm && value !== invoice.incoterm) throw Error("El Incoterm registrado en la factura se corrige en su origen.");
+		const term = validateIncoterm(state, value, previous[id]);
+		if (invoice.incoterm || !term) delete result[id];
+		else result[id] = term;
+	}
+	return result;
 }
 //#endregion
 //#region src/modules/administracion/currencies.js
@@ -37530,6 +37543,49 @@ function formatoRow(charge) {
 	}
 	return null;
 }
+function discountTotals(charges) {
+	const rows = charges.filter((charge) => formatoRow(charge) === 51);
+	const usd = Math.round(sum$2(rows, "amountUSD") * 100) / 100;
+	const nio = Math.round(sum$2(rows, "amountNIO") * 100) / 100;
+	return {
+		usd,
+		nio,
+		visible: usd !== 0 || nio !== 0
+	};
+}
+function formatoPlacement(showDiscount) {
+	const subtotal = 38;
+	const rowNumber = (row) => {
+		if (!showDiscount) return row;
+		if (row === 51) return subtotal;
+		return row >= subtotal ? row + 1 : row;
+	};
+	const cellAddress = (address) => address.replace(/([A-G])(\d+)/g, (_, column, row) => column + rowNumber(Number(row)));
+	if (!showDiscount) return {
+		rowNumber,
+		cellAddress,
+		rowHeights: liquidacionFormatoLayout_default.rowHeights,
+		cells: liquidacionFormatoLayout_default.cells,
+		merges: liquidacionFormatoLayout_default.merges
+	};
+	const rowHeights = [...liquidacionFormatoLayout_default.rowHeights];
+	rowHeights.splice(subtotal - 1, 0, rowHeights[subtotal - 2]);
+	const cells = liquidacionFormatoLayout_default.cells.map((cell) => ({
+		...cell,
+		address: cellAddress(cell.address)
+	}));
+	for (const cell of liquidacionFormatoLayout_default.cells.filter((cell) => cell.address.endsWith("37"))) cells.push({
+		...cell,
+		address: cell.address[0] + subtotal
+	});
+	return {
+		rowNumber,
+		cellAddress,
+		rowHeights,
+		cells,
+		merges: liquidacionFormatoLayout_default.merges.map(cellAddress)
+	};
+}
 function formatoValues(data) {
 	const form = data.formato || {}, header = form.header || {}, rows = data.rows || [];
 	const values = {
@@ -37597,7 +37653,10 @@ function formatoValues(data) {
 		if (!grouped.has(row)) grouped.set(row, []);
 		grouped.get(row).push(charge);
 	}
+	const showDiscount = discountTotals(grouped.get(51) || []).visible;
+	if (showDiscount) values[`A51`] = DISCOUNT_REPORT_LABEL;
 	for (const [row, charges] of grouped) {
+		if (row === 51 && !showDiscount) continue;
 		const usd = sum$2(charges, "amountUSD"), nio = sum$2(charges, "amountNIO");
 		values[`D${row}`] = money$2(usd);
 		if (row >= 19) values[`E${row}`] = money$2(nio, "C$");
@@ -37628,7 +37687,10 @@ function formatoValues(data) {
 	values.C41 = "IVA separado";
 	values.D41 = money$2(iva["US$"]);
 	values.E41 = money$2(iva["C$"], "C$");
-	return { values };
+	return {
+		values,
+		showDiscount
+	};
 }
 //#endregion
 //#region src/adapters/liquidacionFormatoPdf.js
@@ -37640,13 +37702,15 @@ async function generateLiquidacionFormatoPdf(data) {
 	pdf.setTitle("Reporte de Liquidación");
 	pdf.setAuthor("ATLAS · Demo local");
 	const normal = await pdf.embedFont(StandardFonts.Helvetica), bold = await pdf.embedFont(StandardFonts.HelveticaBold), italic = await pdf.embedFont(StandardFonts.HelveticaOblique);
-	const { values } = formatoValues(data);
+	const { values: logicalValues, showDiscount } = formatoValues(data);
+	const { cellAddress, rowNumber, rowHeights: heights, cells, merges: mergedCells } = formatoPlacement(showDiscount);
+	const values = Object.fromEntries(Object.entries(logicalValues).map(([key, value]) => [cellAddress(key), value]));
 	const sx = liquidacionFormatoLayout_default.width / liquidacionFormatoLayout_default.columns.reduce((total, width) => total + width, 0), sy = .92;
 	const padding = 3;
 	const columns = liquidacionFormatoLayout_default.columns.map((width) => width * sx);
-	const boxes = new Map(liquidacionFormatoLayout_default.cells.map((cell) => [cell.address, cell]));
+	const boxes = new Map(cells.map((cell) => [cell.address, cell]));
 	const covered = /* @__PURE__ */ new Set(), merges = /* @__PURE__ */ new Map();
-	for (const merge of liquidacionFormatoLayout_default.merges) {
+	for (const merge of mergedCells) {
 		const [start, end] = merge.split(":"), [c1, r1] = address(start), [c2, r2] = address(end);
 		merges.set(start, [c2, r2]);
 		for (let c = c1; c <= c2; c++) for (let r = r1; r <= r2; r++) if (c !== c1 || r !== r1) covered.add(`${String.fromCharCode(65 + c)}${r + 1}`);
@@ -37663,7 +37727,7 @@ async function generateLiquidacionFormatoPdf(data) {
 			size: Math.max(10.5, (style.fontSize || 11) * sy)
 		};
 	});
-	for (const { c, r, text, font, size } of entries) if (c >= 3 && r >= 11 && /^[-+]?\s*(?:C?\$)?[\d,.]+%?$/.test(text)) columns[c] = Math.max(columns[c], font.widthOfTextAtSize(text, size) + padding * 2);
+	for (const { c, r, text, font, size } of entries) if (c >= 3 && r >= 11 && /^[-+]?\s*(?:C?\$)?-?[\d,.]+%?$/.test(text)) columns[c] = Math.max(columns[c], font.widthOfTextAtSize(text, size) + padding * 2);
 	const xs = [liquidacionFormatoLayout_default.left];
 	for (const width of columns) xs.push(xs.at(-1) + width);
 	const headerColumns = [
@@ -37678,12 +37742,12 @@ async function generateLiquidacionFormatoPdf(data) {
 	const headerXs = [liquidacionFormatoLayout_default.left];
 	const headerScale = (xs.at(-1) - liquidacionFormatoLayout_default.left) / liquidacionFormatoLayout_default.width;
 	for (const width of headerColumns) headerXs.push(headerXs.at(-1) + width * headerScale);
-	const rowHeights = liquidacionFormatoLayout_default.rowHeights.map((height) => height * sy);
+	const rowHeights = heights.map((height) => height * sy);
 	for (const entry of entries) {
 		const { addr, c, r, text, font, size } = entry;
 		let end = merges.get(addr)?.[0] ?? c;
-		if (c === 0 && r >= 10 && r <= 37) end = values[`C${r + 1}`] ? 1 : 2;
-		if (addr === "A45") end = 5;
+		if (c === 0 && r >= 10 && r <= rowNumber(38) - 1) end = values[`C${r + 1}`] ? 1 : 2;
+		if (addr === cellAddress("A45")) end = 5;
 		const rowXs = r < 9 ? headerXs : xs;
 		entry.right = rowXs[end + 1];
 		const maxWidth = entry.right - rowXs[c] - padding * 2;
@@ -37737,7 +37801,7 @@ async function generateLiquidacionFormatoPdf(data) {
 	for (const { addr, c, r, style, font, size, right, lines, lineHeight } of entries) {
 		const b = bounds(addr);
 		const numeric = c >= 3 && r >= 11 && addr !== "F18";
-		const align = ["F7", "F18"].includes(addr) ? "right" : numeric ? c === 5 && r < 38 ? "center" : "right" : style.align;
+		const align = ["F7", "F18"].includes(addr) ? "right" : numeric ? c === 5 && r < rowNumber(39) - 1 ? "center" : "right" : style.align;
 		const firstY = b.bottom + (b.top - b.bottom + (lines.length - 1) * lineHeight - size) / 2 + size * .19;
 		lines.forEach((line, index) => {
 			const width = font.widthOfTextAtSize(line, size);
@@ -37776,7 +37840,7 @@ async function generateLiquidacionFormatoPdf(data) {
 		const scale = Math.min(210 / signature.width, 45 / signature.height);
 		page.drawImage(signature, {
 			x: (xs[2] + xs[5] - signature.width * scale) / 2,
-			y: ys[48] + 3,
+			y: ys[rowNumber(49) - 1] + 3,
 			width: signature.width * scale,
 			height: signature.height * scale
 		});
@@ -38076,7 +38140,9 @@ async function generateLiquidacionFormatoExcel(data, ExcelJS) {
 	book.creator = "ATLAS";
 	book.title = "Reporte de Liquidación";
 	book.calcProperties.fullCalcOnLoad = true;
-	const { values } = formatoValues(data), charges = data.formato.charges || [], rate = Number(data.exchangeRate), excelPolicy = Boolean(data.calculationPolicy);
+	const { values, showDiscount } = formatoValues(data), charges = data.formato.charges || [], rate = Number(data.exchangeRate), excelPolicy = Boolean(data.calculationPolicy);
+	const { cellAddress, rowNumber, rowHeights, cells, merges } = formatoPlacement(showDiscount);
+	const formCell = (address) => form.getCell(cellAddress(address));
 	form.views = [{ showGridLines: false }];
 	form.pageSetup = {
 		paperSize: 9,
@@ -38085,7 +38151,7 @@ async function generateLiquidacionFormatoExcel(data, ExcelJS) {
 		fitToWidth: 1,
 		fitToHeight: 1,
 		horizontalCentered: true,
-		printArea: "A1:G50",
+		printArea: `A1:G${rowNumber(50)}`,
 		margins: {
 			left: .23622,
 			right: .23622,
@@ -38096,8 +38162,8 @@ async function generateLiquidacionFormatoExcel(data, ExcelJS) {
 		}
 	};
 	for (const [index, width] of liquidacionFormatoLayout_default.columns.entries()) form.getColumn(index + 1).width = (width / .75 - 5) / 7;
-	for (const [index, height] of liquidacionFormatoLayout_default.rowHeights.entries()) form.getRow(index + 1).height = height;
-	for (const { address, style } of liquidacionFormatoLayout_default.cells) {
+	for (const [index, height] of rowHeights.entries()) form.getRow(index + 1).height = height;
+	for (const { address, style } of cells) {
 		const cell = form.getCell(address);
 		cell.font = {
 			name: "Calibri",
@@ -38122,8 +38188,8 @@ async function generateLiquidacionFormatoExcel(data, ExcelJS) {
 			color: { argb: "FF000000" }
 		}]));
 	}
-	for (const merge of liquidacionFormatoLayout_default.merges) form.mergeCells(merge);
-	const supplier = form.getCell("B6");
+	for (const merge of merges) form.mergeCells(merge);
+	const supplier = formCell("B6");
 	supplier.alignment = {
 		...supplier.alignment,
 		shrinkToFit: false,
@@ -38132,20 +38198,20 @@ async function generateLiquidacionFormatoExcel(data, ExcelJS) {
 	const supplierCapacity = liquidacionFormatoLayout_default.columns.slice(1, 4).reduce((width, column) => width + (column / .75 - 5) / 7, 0);
 	const supplierLines = Math.ceil(String(values.B6 || "").length / supplierCapacity);
 	if (supplierLines > 1) form.getRow(6).height = supplierLines * 16;
-	form.mergeCells("A45:F45");
-	for (const [address, value] of Object.entries(values)) if (!/^[DEG](1[2-6]|[2-3][0-9]|4[0-2])$|^F(7|8|18|39|40|41)$/.test(address)) form.getCell(address).value = value;
+	form.mergeCells(cellAddress("A45:F45"));
+	for (const [address, value] of Object.entries(values)) if (!/^[DEG]51$|^[DEG](1[2-6]|[2-3][0-9]|4[0-2])$|^F(7|8|18|39|40|41)$/.test(address)) formCell(address).value = value;
 	const date = data.formato.header.invoiceDate;
 	if (/^\d{4}-\d{2}-\d{2}$/.test(date || "")) {
-		form.getCell("F4").value = /* @__PURE__ */ new Date(`${date}T12:00:00Z`);
-		form.getCell("F4").numFmt = "dd/mm/yyyy";
+		formCell("F4").value = /* @__PURE__ */ new Date(`${date}T12:00:00Z`);
+		formCell("F4").numFmt = "dd/mm/yyyy";
 	}
 	const costDate = data.formato.header.costDate;
 	if (costDate) {
-		form.getCell("F5").value = new Date(costDate);
-		form.getCell("F5").numFmt = "dd/mm/yyyy";
+		formCell("F5").value = new Date(costDate);
+		formCell("F5").numFmt = "dd/mm/yyyy";
 	}
-	form.getCell("F7").value = rate;
-	form.getCell("F7").numFmt = "0.0000";
+	formCell("F7").value = rate;
+	formCell("F7").numFmt = "0.0000";
 	source.views = [{
 		showGridLines: false,
 		state: "frozen",
@@ -38270,40 +38336,18 @@ async function generateLiquidacionFormatoExcel(data, ExcelJS) {
 		const row = formatoRow(charge);
 		if (row) grouped.set(row, [...grouped.get(row) || [], charge]);
 	}
-	formula(form.getCell("D12"), "Fuentes!$B$3", fob["US$"]);
-	for (const row of [
-		13,
-		14,
-		15,
-		19,
-		20,
-		21,
-		22,
-		23,
-		24,
-		25,
-		26,
-		28,
-		29,
-		30,
-		31,
-		32,
-		33,
-		34,
-		35,
-		36,
-		37
-	]) {
+	formula(formCell("D12"), "Fuentes!$B$3", fob["US$"]);
+	for (const { row } of REPORT_ROWS.filter(({ row }) => row !== 51 || showDiscount)) {
 		const found = grouped.get(row) || [], usd = excelPolicy ? found.reduce((sum, row) => sum + rawUsd(row), 0) : sum$1(found, "amountUSD");
-		formula(form.getCell(`D${row}`), `IF(COUNTIF(${range("A")},${row})=0,"",${excelPolicy ? `${byRow(row, "G")}+${byRow(row, "H")}` : byRow(row, "I")})`, found.length ? usd : "");
-		if (row >= 19) formula(form.getCell(`E${row}`), `IF(COUNTIF(${range("A")},${row})=0,"",${byRow(row, "K")})`, found.length ? sum$1(found, "amountNIO") : "");
+		formula(formCell(`D${row}`), `IF(COUNTIF(${range("A")},${row})=0,"",${excelPolicy ? `${byRow(row, "G")}+${byRow(row, "H")}` : byRow(row, "I")})`, found.length ? usd : "");
+		if (row >= 19) formula(formCell(`E${row}`), `IF(COUNTIF(${range("A")},${row})=0,"",${byRow(row, "K")})`, found.length ? sum$1(found, "amountNIO") : "");
 		const base = found.reduce((value, charge) => value + (charge.udc == null ? 0 : charge.block === "external" ? rawUsd(charge) : charge.amountNIO / rate), 0);
-		formula(form.getCell(`G${row}`), `IF(OR($D$12<=0,COUNTIFS(${range("A")},${row},${range("D")},"<>")=0),"",${byRow(row, "N")}/$D$12)`, found.some((charge) => charge.udc != null) && fob["US$"] > 0 ? base / fob["US$"] : "");
+		formula(formCell(`G${row}`), `IF(OR($D$12<=0,COUNTIFS(${range("A")},${row},${range("D")},"<>")=0),"",${byRow(row, "N")}/$D$12)`, found.some((charge) => charge.udc != null) && fob["US$"] > 0 ? base / fob["US$"] : "");
 	}
 	const external = charges.filter((charge) => charge.block === "external"), customs = charges.filter((charge) => charge.block === "customs"), internment = charges.filter((charge) => charge.block === "internment");
 	const subtotal = (block) => sum$1(charges.filter((charge) => charge.block === block), "amountUSD");
-	formula(form.getCell("D16"), "SUM(D12:D15)", Number(fob["US$"]) + subtotal("external"));
-	formula(form.getCell("E16"), `ROUND(D12*$F$7,2)+Fuentes!$B$4+${byBlock("external", "K")}`, Number(fob["C$"]) + sum$1(external, "amountNIO"));
+	formula(formCell("D16"), "SUM(D12:D15)", Number(fob["US$"]) + subtotal("external"));
+	formula(formCell("E16"), `ROUND(D12*$F$7,2)+Fuentes!$B$4+${byBlock("external", "K")}`, Number(fob["C$"]) + sum$1(external, "amountNIO"));
 	for (const [row, block, list] of [[
 		27,
 		"customs",
@@ -38313,37 +38357,37 @@ async function generateLiquidacionFormatoExcel(data, ExcelJS) {
 		"internment",
 		internment
 	]]) {
-		formula(form.getCell(`D${row}`), byBlock(block, "I"), subtotal(block));
-		formula(form.getCell(`E${row}`), byBlock(block, "K"), sum$1(list, "amountNIO"));
+		formula(formCell(`D${row}`), byBlock(block, "I"), subtotal(block));
+		formula(formCell(`E${row}`), byBlock(block, "K"), sum$1(list, "amountNIO"));
 	}
-	formula(form.getCell("F18"), "$F$7", rate);
-	form.getCell("F18").numFmt = "0.0000";
-	formula(form.getCell("F39"), `SUM(E27,E38)+${byBlock("unclassified", "K")}`, Number(total["C$"]) - Number(fob["C$"]) - sum$1(external, "amountNIO"));
-	formula(form.getCell("F40"), "SUM(E16,F39)", total["C$"]);
-	formula(form.getCell("F41"), `ROUND(SUM(D16,D27,D38)+${byBlock("unclassified", "I")},2)+Fuentes!$B$7`, total["US$"]);
-	formula(form.getCell("D41"), "Fuentes!$B$5", iva["US$"]);
-	formula(form.getCell("E41"), "ROUND(D41*$F$18,2)+Fuentes!$B$6", iva["C$"]);
-	formula(form.getCell("F8"), "IF($D$12>0,($F$40/$F$7)/$D$12,\"\")", data.formato.factor);
-	form.getCell("F8").numFmt = "0.00";
+	formula(formCell("F18"), "$F$7", rate);
+	formCell("F18").numFmt = "0.0000";
+	formula(formCell("F39"), `SUM(E27,${cellAddress("E38")})+${byBlock("unclassified", "K")}`, Number(total["C$"]) - Number(fob["C$"]) - sum$1(external, "amountNIO"));
+	formula(formCell("F40"), `SUM(E16,${cellAddress("F39")})`, total["C$"]);
+	formula(formCell("F41"), `ROUND(SUM(D16,D27,${cellAddress("D38")})+${byBlock("unclassified", "I")},2)+Fuentes!$B$7`, total["US$"]);
+	formula(formCell("D41"), "Fuentes!$B$5", iva["US$"]);
+	formula(formCell("E41"), "ROUND(D41*$F$18,2)+Fuentes!$B$6", iva["C$"]);
+	formula(formCell("F8"), `IF($D$12>0,($F$${rowNumber(40)}/$F$7)/$D$12,"")`, data.formato.factor);
+	formCell("F8").numFmt = "0.00";
 	const percent = (address, expression, result) => {
-		formula(form.getCell(address), `IF($D$12>0,${expression},"")`, result);
-		form.getCell(address).numFmt = address === "G40" ? "0.0%" : "0.0000%";
+		formula(formCell(address), `IF($D$12>0,${expression},"")`, result);
+		formCell(address).numFmt = address === "G40" ? "0.0%" : "0.0000%";
 	};
 	percent("G12", "1", fob["US$"] > 0 ? 1 : "");
 	percent("G16", "D16/$D$12", (Number(fob["US$"]) + subtotal("external")) / fob["US$"]);
-	percent("G38", "E38/$F$7/$D$12", sum$1(internment, "amountNIO") / rate / fob["US$"]);
+	percent("G38", `${cellAddress("E38")}/$F$7/$D$12`, sum$1(internment, "amountNIO") / rate / fob["US$"]);
 	percent("G39", `SUM(${range("N")})/$D$12`, (data.formato.udcPercentage || 0) / 100);
-	formula(form.getCell("G40"), "F8", data.formato.factor);
-	form.getCell("G40").numFmt = "0.0%";
-	for (let row = 12; row <= 42; row++) {
-		form.getCell(`D${row}`).numFmt = usdFormat;
-		form.getCell(`E${row}`).numFmt = nioFormat;
-		form.getCell(`G${row}`).numFmt = row === 40 ? "0.0%" : "0.0000%";
+	formula(formCell("G40"), "F8", data.formato.factor);
+	formCell("G40").numFmt = "0.0%";
+	for (const row of [...Array.from({ length: 31 }, (_, index) => index + 12), ...showDiscount ? [51] : []]) {
+		formCell(`D${row}`).numFmt = usdFormat;
+		formCell(`E${row}`).numFmt = nioFormat;
+		formCell(`G${row}`).numFmt = row === 40 ? "0.0%" : "0.0000%";
 		for (const column of [
 			"D",
 			"E",
 			"G"
-		]) form.getCell(`${column}${row}`).alignment = {
+		]) formCell(`${column}${row}`).alignment = {
 			horizontal: "right",
 			vertical: "middle",
 			shrinkToFit: true
@@ -38354,8 +38398,8 @@ async function generateLiquidacionFormatoExcel(data, ExcelJS) {
 		"F40",
 		"F41"
 	]) {
-		form.getCell(address).numFmt = address === "F41" ? usdFormat : nioFormat;
-		form.getCell(address).alignment = {
+		formCell(address).numFmt = address === "F41" ? usdFormat : nioFormat;
+		formCell(address).alignment = {
 			horizontal: "right",
 			vertical: "middle"
 		};
@@ -38382,14 +38426,14 @@ async function generateLiquidacionFormatoExcel(data, ExcelJS) {
 		form.addImage(signature, {
 			tl: {
 				col: 2.3,
-				row: 45
+				row: rowNumber(46) - 1
 			},
 			ext: {
 				width: 220,
 				height: 55
 			}
 		});
-		form.getCell("C49").value = data.formato.signature.name;
+		formCell("C49").value = data.formato.signature.name;
 		source.getCell("D4").value = `Firma gráfica de H1 v${data.version}: ${data.formato.signature.name}`;
 	}
 	if (excelPolicy) {
@@ -38435,17 +38479,18 @@ async function generateLiquidacionFormatoExcel(data, ExcelJS) {
 					"H"
 				]) source.getCell(`${col}${row}`).numFmt = "#,##0.00";
 			});
-			formula(form.getCell("D41"), `SUM(Fuentes!F${first}:F${end})`, iva["US$"]);
-			formula(form.getCell("E41"), `SUM(Fuentes!H${first}:H${end})`, iva["C$"]);
+			formula(formCell("D41"), `SUM(Fuentes!F${first}:F${end})`, iva["US$"]);
+			formula(formCell("E41"), `SUM(Fuentes!H${first}:H${end})`, iva["C$"]);
 		}
-		formula(form.getCell("D16"), "SUM(D12:D15)", data.blockTotals.external.usdUnrounded);
-		formula(form.getCell("E16"), data.groupAllocation ? "ROUND(D16*$F$7,2)+Fuentes!$B$9" : "ROUND(D16*$F$7,2)", data.blockTotals.external.nio);
-		formula(form.getCell("D27"), "SUM(D19:D26)", data.blockTotals.customs.usdUnrounded);
-		formula(form.getCell("E27"), "ROUND(D27*$F$18,2)", data.blockTotals.customs.nio);
-		formula(form.getCell("D38"), "SUM(D28:D37)", data.blockTotals.internment.usdUnrounded);
-		formula(form.getCell("E38"), "SUM(E28:E37)", data.blockTotals.internment.nio);
-		formula(form.getCell("F39"), "SUM(E17:E37)-E27", Number(total["C$"]) - data.blockTotals.external.nio);
-		formula(form.getCell("F41"), data.groupAllocation ? "SUM(D16:D26,D28:D37)+Fuentes!$B$7" : "SUM(D16:D26,D28:D37)", data.rows.find((row) => row.Concepto === "Costo total")["US$"]);
+		formula(formCell("D16"), "SUM(D12:D15)", data.blockTotals.external.usdUnrounded);
+		formula(formCell("E16"), data.groupAllocation ? "ROUND(D16*$F$7,2)+Fuentes!$B$9" : "ROUND(D16*$F$7,2)", data.blockTotals.external.nio);
+		formula(formCell("D27"), "SUM(D19:D26)", data.blockTotals.customs.usdUnrounded);
+		formula(formCell("E27"), "ROUND(D27*$F$18,2)", data.blockTotals.customs.nio);
+		const lastExpenseRow = rowNumber(showDiscount ? 51 : 37);
+		formula(formCell("D38"), `SUM(D28:D${lastExpenseRow})`, data.blockTotals.internment.usdUnrounded);
+		formula(formCell("E38"), `SUM(E28:E${lastExpenseRow})`, data.blockTotals.internment.nio);
+		formula(formCell("F39"), `SUM(E17:E${lastExpenseRow})-E27`, Number(total["C$"]) - data.blockTotals.external.nio);
+		formula(formCell("F41"), `SUM(D16:D26,D28:D${lastExpenseRow})${data.groupAllocation ? "+Fuentes!$B$7" : ""}`, data.rows.find((row) => row.Concepto === "Costo total")["US$"]);
 	}
 	const bytes = await book.xlsx.writeBuffer();
 	return {
@@ -48561,7 +48606,9 @@ function serviceConceptRows(payload, state, action) {
 		const label = `Línea ${index + 1}`;
 		const description = required$2(item.description || item.concept, `${label}: Concepto`);
 		if (item.amount == null || !text$5(item.amount)) throw Error(`${label}: Importe sin IVA es obligatorio.`);
-		const amount = payload.noAdditionalPayment ? nonnegative(item.amount, `${label}: Importe sin IVA`) : positive(item.amount, `${label}: Importe sin IVA`);
+		const amount = Number(item.amount);
+		if (!Number.isFinite(amount)) throw Error(`${label}: Importe sin IVA debe ser un número válido.`);
+		if (amount === 0 && !payload.noAdditionalPayment) throw Error(`${label}: Importe sin IVA debe ser distinto de cero.`);
 		const classification = resolveCostConcept(state, item);
 		if (classification?.costable === false) return {
 			...item,
@@ -117989,6 +118036,11 @@ var amount = (value, label = "Importe", positive = false) => {
 	requireCondition(Number.isFinite(parsed) && (positive ? parsed > 0 : parsed >= 0), `${label}: indique un número ${positive ? "mayor que cero" : "no negativo"}.`);
 	return fromCents(toCents(parsed));
 };
+var signedAmount = (value, label = "Importe") => {
+	const parsed = Number(value);
+	requireCondition(Number.isFinite(parsed), `${label}: indique un importe válido.`);
+	return fromCents(toCents(parsed));
+};
 var timestamp = (value, label) => {
 	const result = requiredText(value, label);
 	requireCondition(Number.isFinite(Date.parse(result)), `${label} no es válida.`);
@@ -118048,6 +118100,13 @@ function classifiedCharge(state, row) {
 		...classification ? { costConceptSnapshot: clone$1(classification) } : {}
 	};
 }
+var chargeAmount = (row) => row.serviceSource ? signedAmount(row.amount) : amount(row.amount);
+function chargeSourceLimit(obligation, serviceSource) {
+	const total = obligation.totalCents ?? toCents(obligation.total);
+	if (!serviceSource) return total;
+	const gross = (obligation.concepts || []).reduce((sum, concept) => sum + Math.max(0, toCents(concept.amount)), 0);
+	return Math.max(total, gross);
+}
 function normalizeCharges(charges, state) {
 	requireCondition(Array.isArray(charges), "Indique los conceptos de H1.");
 	requireCondition(new Set(charges.map((row) => row.id)).size === charges.length, "No repita un concepto de H1.");
@@ -118057,7 +118116,8 @@ function normalizeCharges(charges, state) {
 	for (const id of new Set(linked.map((row) => row.obligationId))) {
 		const obligation = sourceObligation(state, id);
 		requireCondition(obligation, "La obligación vinculada no existe.");
-		requireCondition(linked.filter((row) => row.obligationId === id).reduce((sum, row) => sum + toCents(amount(row.amount)), 0) <= (obligation.totalCents ?? toCents(obligation.total)), "Los conceptos superan el importe de la factura vinculada.");
+		const rows = linked.filter((row) => row.obligationId === id);
+		requireCondition(rows.reduce((sum, row) => sum + toCents(chargeAmount(row)), 0) <= chargeSourceLimit(obligation, rows.every((row) => row.serviceSource)), "Los conceptos superan el importe de la factura vinculada.");
 	}
 	return charges.map((row) => {
 		const id = requiredText(row.id, "ID del concepto"), concept = requiredText(row.concept, "Concepto");
@@ -118074,19 +118134,20 @@ function normalizeCharges(charges, state) {
 			const obligation = sourceObligation(state, row.obligationId);
 			requireCondition(obligation, "La obligación vinculada no existe.");
 			requireCondition(currency === obligation.currency, "Conserve la moneda original de la factura vinculada.");
-			requireCondition(toCents(amount(row.amount)) <= (obligation.totalCents ?? toCents(obligation.total)), "El cargo supera el importe de la factura vinculada.");
+			requireCondition(toCents(chargeAmount(row)) <= chargeSourceLimit(obligation, row.serviceSource), "El cargo supera el importe de la factura vinculada.");
 		}
 		const udc = !own$1(row, "udc") ? null : row.udc == null || row.udc === "" ? null : Number(row.udc);
 		requireCondition(udc == null || Number.isInteger(udc) && UDC_ORDER.includes(udc), "Seleccione un UDC del catálogo de demostración.");
+		const value = chargeAmount(row);
 		return classifiedCharge(state, {
 			...row,
 			id,
 			concept,
 			block,
 			currency,
-			amount: amount(row.amount),
+			amount: value,
 			udc,
-			sourceAmount: amount(row.amount)
+			sourceAmount: value
 		});
 	});
 }
@@ -118143,13 +118204,13 @@ function projectServiceSource(state, service, obligation, scope) {
 		description: service.type || "Servicio",
 		amount: service.total
 	}];
-	const gross = concepts.reduce((sum, concept) => sum + toCents(amount(concept.amount)), 0);
+	const gross = concepts.reduce((sum, concept) => sum + toCents(signedAmount(concept.amount)), 0);
 	const ivaCents = toCents(amount(service.iva || 0)), taxCents = toCents(amount(service.dai || 0)) + toCents(amount(service.isc || 0)), totalCents = obligation.totalCents ?? toCents(obligation.total);
 	const netCapture = service.amountBasis === "net" || gross + ivaCents + taxCents === totalCents && gross !== totalCents;
 	requireCondition((netCapture ? gross + ivaCents + taxCents : gross) === totalCents, "Los conceptos de la fuente deben coincidir con la factura de servicio.");
 	requireCondition(ivaCents <= totalCents, "El IVA registrado no puede superar la factura de servicio.");
 	const vatWeights = concepts.map((concept) => toCents(concept.amount) * (netCapture && concept.taxable === false ? 0 : 1));
-	const ivaRows = ivaCents && !service.noAdditionalPayment ? apportioned(ivaCents, vatWeights, concepts.map((concept, index) => sourceConceptId(concept, index))) : [];
+	const ivaRows = ivaCents && !service.noAdditionalPayment ? apportioned(ivaCents, vatWeights, concepts.map((concept, index) => sourceConceptId(concept, index)), { signedWeights: true }) : [];
 	return {
 		service,
 		obligation,
@@ -118159,10 +118220,12 @@ function projectServiceSource(state, service, obligation, scope) {
 			const conceptId = sourceConceptId(concept, index), key = sourceConceptKey(obligation.id, conceptId);
 			const linkedReimbursement = ids.some((id) => (expFor(state, id).importaciones?.reimbursementLinks || []).some((link) => link.serviceId === service.id && link.conceptIds?.map(String).includes(conceptId)));
 			const costable = concept.costable !== false && concept.costTreatment !== "reimbursement" && !linkedReimbursement;
-			const declaredNet = concept.costAmount == null ? null : amount(concept.costAmount);
+			const declaredNet = concept.costAmount == null ? null : signedAmount(concept.costAmount);
 			const vat = ivaRows.find((row) => row.expedienteId === conceptId)?.amountCents || 0;
-			const net = declaredNet == null ? fromCents(toCents(concept.amount) - (netCapture ? 0 : vat)) : declaredNet;
-			requireCondition(toCents(net) <= toCents(concept.amount), "El costo del concepto no puede superar su importe de origen.");
+			const grossCents = toCents(concept.amount);
+			const net = declaredNet == null ? fromCents(grossCents - (netCapture ? 0 : vat)) : declaredNet;
+			const netCents = toCents(net);
+			requireCondition(Math.abs(netCents) <= Math.abs(grossCents) && (netCents === 0 || Math.sign(netCents) === Math.sign(grossCents)), "El costo del concepto debe conservar el signo y no puede superar su importe de origen.");
 			const classification = resolveCostConcept(state, concept);
 			const block = classification?.block || concept.block || concept.costBlock || service.costBlock || "unclassified";
 			const udc = classification?.udc ?? (own$1(concept, "udc") ? concept.udc : own$1(service, "udc") ? service.udc : null);
@@ -118178,7 +118241,7 @@ function projectServiceSource(state, service, obligation, scope) {
 				currency: obligation.currency,
 				...service.sourceExchangeRate ? { sourceExchangeRate: service.sourceExchangeRate } : {},
 				total: net,
-				grossAmount: amount(concept.amount),
+				grossAmount: signedAmount(concept.amount),
 				iva: fromCents(vat),
 				documentId: service.documentId || obligation.documentId,
 				sourceVersion: state.documents.find((doc) => doc.id === (service.documentId || obligation.documentId))?.versions?.at(-1)?.version,
@@ -118263,13 +118326,13 @@ function serviceVat(state, expedienteId, serviceSources) {
 		const { currency } = source.obligation;
 		const { sourceExchangeRate } = source.service;
 		const converted = convertCostCurrency(sourceVat, currency, rate, sourceExchangeRate);
-		const usdRows = apportioned(toCents(converted.usd), weights, ids);
-		const nioRows = apportioned(toCents(converted.nio), weights, ids);
-		const originalRows = sourceExchangeRate ? apportioned(toCents(sourceVat), weights, ids) : null;
+		const distributeVat = (value) => apportioned(toCents(value), weights, ids, { signedWeights: true });
+		const usdRows = distributeVat(converted.usd), nioRows = distributeVat(converted.nio);
+		const originalRows = sourceExchangeRate ? distributeVat(sourceVat) : null;
 		for (const concept of concepts) {
 			const distribution = sourceDistribution(state, source, concept);
 			if (!distribution.ready) continue;
-			const invoiceWeights = distribution.rows.some((row) => row.amountCents > 0) ? distribution.rows.map((row) => row.amountCents) : distribution.rows.some((row) => row.percent > 0) ? distribution.rows.map((row) => row.percent || 0) : source.ids.map((id) => sourceFob(expFor(state, id), state));
+			const invoiceWeights = distribution.rows.some((row) => row.amountCents) ? distribution.rows.map((row) => Math.abs(row.amountCents)) : distribution.rows.some((row) => row.percent > 0) ? distribution.rows.map((row) => row.percent || 0) : source.ids.map((id) => sourceFob(expFor(state, id), state));
 			const allocatedCents = (rows) => apportioned(rows.find((row) => row.expedienteId === concept.conceptId).amountCents, invoiceWeights, source.ids).find((row) => row.expedienteId === expedienteId).amountCents;
 			usdCents += allocatedCents(usdRows);
 			nioCents += allocatedCents(nioRows);
@@ -118509,7 +118572,7 @@ function serviceDraft(state, exp, draft, legacyVat = false, legacyDai = false, l
 	if (legacyVat && !registered && !sources.length) {
 		if (refreshCommercial) draft.charges = normalizeCharges(draft.charges, state);
 		if (!(draft.charges || []).some((row) => row.serviceSource) && !draft.sourceBulletinVat && !draft.sourceServiceIva) return draft;
-		const base = draft.sourceBulletinVat ? draft.sourceFiscalIvaBeforeBulletin ?? 0 : draft.sourceBaseIva ?? amount(draft.iva || 0) - amount(draft.sourceServiceIva || 0), nio = amount(base * configRate(state));
+		const base = draft.sourceBulletinVat ? draft.sourceFiscalIvaBeforeBulletin ?? 0 : draft.sourceBaseIva ?? amount(draft.iva || 0) - signedAmount(draft.sourceServiceIva || 0), nio = amount(base * configRate(state));
 		return {
 			...draft,
 			charges: draft.charges.filter((row) => !row.serviceSource),
@@ -118562,7 +118625,7 @@ function serviceDraft(state, exp, draft, legacyVat = false, legacyDai = false, l
 		charges: legacyDai ? charges : charges.map((row) => bulletinDaiCharge(state, row, exp.id)),
 		...officialVatDraft(state, exp, draft, vat, rate)
 	};
-	let inheritedVat = draft.sourceBaseIva ?? (draft.sourceServiceIva == null ? draft.iva || 0 : amount(draft.iva || 0) - amount(draft.sourceServiceIva));
+	let inheritedVat = draft.sourceBaseIva ?? (draft.sourceServiceIva == null ? draft.iva || 0 : amount(draft.iva || 0) - signedAmount(draft.sourceServiceIva));
 	let baseNio = amount(inheritedVat * rate), sourceBulletinVat = null, fiscalVatPending = Boolean(draft.fiscalVatPending);
 	const fiscal = exp.costeo.followup.importedTaxSnapshot?.fiscalVat;
 	const bulletins = serviceSources.filter((source) => source.service.noAdditionalPayment && Number(source.service.iva) > 0);
@@ -118944,9 +119007,9 @@ function scopeFor(state, payload = {}) {
 		group: null
 	};
 }
-function apportioned(totalCents, weights, ids) {
+function apportioned(totalCents, weights, ids, { signedWeights = false } = {}) {
 	const totalWeight = weights.reduce((sum, value) => sum + value, 0);
-	requireCondition(totalWeight > 0 && weights.every((value) => Number.isFinite(value) && value >= 0), "La distribución requiere una base FOB positiva.");
+	requireCondition(totalWeight > 0 && weights.every((value) => Number.isFinite(value) && (signedWeights || value >= 0)), "La distribución requiere una base FOB positiva.");
 	const exact = weights.map((value) => totalCents * value / totalWeight), result = exact.map(Math.floor);
 	let rest = totalCents - result.reduce((sum, value) => sum + value, 0);
 	const order = exact.map((value, index) => ({
@@ -119274,8 +119337,8 @@ function financialSummary(draft, rate, state, replayCapturedServiceLocation = fa
 			...row,
 			sourceAmount: row.amount,
 			amountUSDUnrounded: usd,
-			amountUSD: amount(usd),
-			amountNIO: amount(nio)
+			amountUSD: signedAmount(usd),
+			amountNIO: signedAmount(nio)
 		};
 	});
 	const blocks = Object.fromEntries([
@@ -119285,16 +119348,16 @@ function financialSummary(draft, rate, state, replayCapturedServiceLocation = fa
 	].map((block) => [block, charges.filter((row) => row.block === block)]));
 	const blockTotals = Object.fromEntries(Object.entries(blocks).map(([block, rows]) => {
 		const usdUnrounded = rows.reduce((sum, row) => sum + row.amountUSDUnrounded, block === "external" ? draft.fob : 0);
-		const nio = block === "internment" || block === "customs" && draft.costSourcesPolicy === "DEC-20261201-ATLAS-COSTEO-FUENTES-REGISTRADAS-01" ? amount(rows.reduce((sum, row) => sum + row.amountNIO, 0)) : amount(usdUnrounded * rate);
+		const nio = block === "internment" || block === "customs" && draft.costSourcesPolicy === "DEC-20261201-ATLAS-COSTEO-FUENTES-REGISTRADAS-01" ? signedAmount(rows.reduce((sum, row) => sum + row.amountNIO, 0)) : signedAmount(usdUnrounded * rate);
 		return [block, {
-			usd: amount(usdUnrounded),
+			usd: signedAmount(usdUnrounded),
 			usdUnrounded,
 			nio
 		}];
 	}));
 	const fobNIO = amount(draft.fob * rate), totalCostUSDUnrounded = draft.fob + charges.reduce((sum, row) => sum + row.amountUSDUnrounded, 0);
-	const totalCostUSD = amount(totalCostUSDUnrounded), totalCostNIO = amount(blockTotals.external.nio + [...blocks.customs, ...blocks.internment].reduce((sum, row) => sum + row.amountNIO, 0));
-	const chargesTotalNIO = amount(totalCostNIO - fobNIO);
+	const totalCostUSD = signedAmount(totalCostUSDUnrounded), totalCostNIO = signedAmount(blockTotals.external.nio + [...blocks.customs, ...blocks.internment].reduce((sum, row) => sum + row.amountNIO, 0));
+	const chargesTotalNIO = signedAmount(totalCostNIO - fobNIO);
 	const officialVat = draft.vatPolicy === "DEC-328" && !draft.manualFixtureIva;
 	const recordedVat = officialVat && draft.vatSources?.length ? valueVatSources(draft.vatSources, rate) : null;
 	const ivaUSD = recordedVat ? fromCents(recordedVat.reduce((total, row) => total + toCents(row.usd), 0)) : draft.iva;
@@ -119318,7 +119381,7 @@ function financialSummary(draft, rate, state, replayCapturedServiceLocation = fa
 		totalCostUSDUnrounded,
 		totalCostNIO,
 		chargesTotalNIO,
-		chargesTotalUSD: amount(totalCostUSD - draft.fob),
+		chargesTotalUSD: signedAmount(totalCostUSD - draft.fob),
 		factor: draft.fob > 0 ? totalCostNIO / rate / draft.fob : null,
 		ivaUSD,
 		ivaNIO,
@@ -119541,7 +119604,7 @@ function compareJdeCosts(expected, actual, { legacyTotals = false } = {}) {
 		requireCondition(key && !expectedMap.has(key), "Existen conceptos esperados duplicados.");
 		expectedMap.set(key, {
 			...row,
-			amount: amount(row.amount)
+			amount: signedAmount(row.amount)
 		});
 	}
 	const actualMap = /* @__PURE__ */ new Map();
@@ -120485,12 +120548,16 @@ function reduceCosteoFollowup(source, action) {
 					requireCondition(!target.versions.length || target.draft || getCosteoGroup(state, id)?.draft, "Prepara una nueva versión de las OI afectadas antes de cambiar el reparto.");
 				}
 				requireCondition(Array.isArray(p.allocations) && p.allocations.length === source.ids.length && new Set(p.allocations.map((row) => row.expedienteId)).size === source.ids.length && p.allocations.every((row) => source.ids.includes(row.expedienteId)), "Distribuye una vez entre todos los expedientes relacionados con la factura.");
-				const rows = p.allocations.map((row) => ({
-					expedienteId: row.expedienteId,
-					amount: amount(row.amount),
-					amountCents: toCents(amount(row.amount)),
-					percent: concept.total ? amount(row.amount) / concept.total * 100 : 0
-				}));
+				const rows = p.allocations.map((row) => {
+					const value = signedAmount(row.amount);
+					requireCondition(value === 0 || Math.sign(value) === Math.sign(concept.total), "Cada importe debe conservar el signo del concepto.");
+					return {
+						expedienteId: row.expedienteId,
+						amount: value,
+						amountCents: toCents(value),
+						percent: concept.total ? value / concept.total * 100 : 0
+					};
+				});
 				requireCondition(rows.reduce((sum, row) => sum + row.amountCents, 0) === toCents(concept.total), "La distribución debe coincidir exactamente con el concepto de la factura.");
 				const observation = requiredText(p.observation, "Motivo del ajuste manual");
 				state.costeoDistributions = state.costeoDistributions.filter((row) => !(row.obligationId === p.obligationId && row.conceptId === concept.conceptId)).concat({
@@ -120726,15 +120793,12 @@ function reduceCosteoFollowup(source, action) {
 				for (const charge of closed.charges) {
 					const allocation = group.allocations.find((row) => row.chargeId === charge.id);
 					requireCondition(allocation && allocation.rows.reduce((sum, row) => sum + row.amountCents, 0) === toCents(charge.amount), "Complete y cuadre todas las distribuciones globales.");
-					const sourceWeights = ids.map((id) => allocation.rows.find((row) => row.expedienteId === id).amountCents);
-					const converted = charge.amountUSD > 0 ? apportioned(toCents(charge.amountUSD), sourceWeights, ids) : ids.map((expedienteId) => ({
+					const sourceWeights = ids.map((id) => Math.abs(allocation.rows.find((row) => row.expedienteId === id).amountCents));
+					const distribute = (value) => value ? apportioned(toCents(value), sourceWeights, ids) : ids.map((expedienteId) => ({
 						expedienteId,
 						amount: 0
 					}));
-					const convertedNIO = charge.amountNIO > 0 ? apportioned(toCents(charge.amountNIO), sourceWeights, ids) : ids.map((expedienteId) => ({
-						expedienteId,
-						amount: 0
-					}));
+					const converted = distribute(charge.amountUSD), convertedNIO = distribute(charge.amountNIO);
 					for (const id of ids) {
 						const sourceAmount = allocation.rows.find((row) => row.expedienteId === id).amount, amountUSD = converted.find((row) => row.expedienteId === id).amount;
 						const raw = convertCostCurrency(charge.costable === false ? 0 : sourceAmount, charge.currency, rate, charge.sourceExchangeRate);
@@ -120762,7 +120826,7 @@ function reduceCosteoFollowup(source, action) {
 					const vatSource = legacyVat ? target.draft || current(target) || {} : memberVat.get(id);
 					const totalCostUSD = fromCents(usdTotals[index]);
 					const fobNIO = fobNioRows.find((row) => row.expedienteId === id).amount;
-					const totalCostNIO = amount(exteriorNio.find((row) => row.expedienteId === id).amount + charges.filter((row) => row.block !== "external").reduce((sum, row) => sum + row.amountNIO, 0));
+					const totalCostNIO = signedAmount(exteriorNio.find((row) => row.expedienteId === id).amount + charges.filter((row) => row.block !== "external").reduce((sum, row) => sum + row.amountNIO, 0));
 					const blockTotals = Object.fromEntries([
 						"external",
 						"customs",
@@ -120770,9 +120834,9 @@ function reduceCosteoFollowup(source, action) {
 					].map((block) => {
 						const rows = charges.filter((row) => row.block === block), usdUnrounded = rows.reduce((sum, row) => sum + row.amountUSDUnrounded, block === "external" ? fob : 0);
 						return [block, {
-							usd: amount(usdUnrounded),
+							usd: signedAmount(usdUnrounded),
 							usdUnrounded,
-							nio: block === "external" ? exteriorNio.find((row) => row.expedienteId === id).amount : block === "customs" && draft.costSourcesPolicy !== "DEC-20261201-ATLAS-COSTEO-FUENTES-REGISTRADAS-01" ? amount(usdUnrounded * rate) : amount(rows.reduce((sum, row) => sum + row.amountNIO, 0))
+							nio: block === "external" ? exteriorNio.find((row) => row.expedienteId === id).amount : block === "customs" && draft.costSourcesPolicy !== "DEC-20261201-ATLAS-COSTEO-FUENTES-REGISTRADAS-01" ? signedAmount(usdUnrounded * rate) : signedAmount(rows.reduce((sum, row) => sum + row.amountNIO, 0))
 						}];
 					}));
 					const version = Math.max(0, ...target.versions.map((row) => row.version)) + 1;
@@ -123572,7 +123636,7 @@ async function packPaymentDirectoryReaderBlocks(state, entry, storeFile, cache) 
 }
 //#endregion
 //#region src/adapters/web/startupRead.js
-var webCheckpointContract = "fe39632a9b4a87e2dd4b61e33ae148fbcdd2cca4df2a72ce49f0e34cc564bdf9";
+var webCheckpointContract = "a145841d65082708b97d57e1775bcd91f4493c497820075f10c6e8447892693e";
 var webReaderContract = "operativas-5";
 var startupRequest;
 function stateReadPath(simple, contract, after, reader = "") {
@@ -124986,7 +125050,7 @@ var IMPORT_SERVICE_CAPTURE_SLUGS = [
 	"servicios-revision-ocr"
 ];
 var IMPORT_SERVICE_SELECTOR_SLUGS = ["seleccionar-expedientes-servicio", "servicios-ocr-seleccionar-expedientes"];
-Boolean("https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/atlas-demo-web-216") && new URLSearchParams(globalThis.location?.search).get("espacio");
+Boolean("https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/atlas-demo-web-217") && new URLSearchParams(globalThis.location?.search).get("espacio");
 new URLSearchParams(globalThis.location?.search).get("espacio");
 var ARTICLE_CONSULTATION = "articulos-factura";
 async function readAdminCatalogEditor(endpoint, catalogo, role, registro) {
@@ -130632,7 +130696,7 @@ async function sharedQueryChanges(before, after, attachmentReference, options, c
 }
 //#endregion
 //#region src/adapters/web/versionedDemoBackend.js
-var usesVersionedDemoBackend = (endpoint) => typeof endpoint === "string" && /\/atlas-demo-web-(?:209|212|213|214|215|216)$/.test(endpoint);
+var usesVersionedDemoBackend = (endpoint) => typeof endpoint === "string" && /\/atlas-demo-web-(?:209|212|213|214|215|216|217)$/.test(endpoint);
 //#endregion
 //#region src/adapters/web/webDemo.js
 var storageKey = "atlas-demo.workspace.v1";
@@ -135099,7 +135163,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 }
 async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false, queryScope, canonicalContextIds } = {}) {
 	const prior = state.checkpoint;
-	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "fe39632a9b4a87e2dd4b61e33ae148fbcdd2cca4df2a72ce49f0e34cc564bdf9" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
+	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "a145841d65082708b97d57e1775bcd91f4493c497820075f10c6e8447892693e" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
 		designVersion: "v18",
 		deferArticleMaster: true,
