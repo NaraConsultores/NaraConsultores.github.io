@@ -123322,7 +123322,7 @@ async function packPaymentDirectoryReaderBlocks(state, entry, storeFile, cache) 
 }
 //#endregion
 //#region src/adapters/web/startupRead.js
-var webCheckpointContract = "a360c0e2f431fb0740bf8301394a9e68cd0947730186db86cb209ee75a8889ba";
+var webCheckpointContract = "b67bac3b7d91f42e2d83df6cfdd1d6b4a00e2dd8c66827718ee89b5aeaed0d6e";
 var webReaderContract = "operativas-5";
 var startupRequest;
 function stateReadPath(simple, contract, after, reader = "") {
@@ -133421,6 +133421,36 @@ var headerKeys = new Set([
 OPENING_FIELDS.filter(([key]) => headerKeys.has(key));
 [...IMPORT_GENERAL_SLUGS];
 [...IMPORT_SERVICE_CAPTURE_SLUGS, ...IMPORT_SERVICE_SELECTOR_SLUGS];
+var purchaseCaptureFields = [
+	...[
+		"invoiceId",
+		"number",
+		"documentDate",
+		"date",
+		"incoterm",
+		"lines",
+		"charges",
+		"currency",
+		"requiresArticleDetail",
+		"file",
+		"reason"
+	],
+	"invoices",
+	"expedienteCharges",
+	"paymentEditConfirmations",
+	"advanceLink"
+];
+var agencyOiFields = [
+	"generatedFile",
+	"reason",
+	"brandSource",
+	"brandOverride",
+	"descriptionSource",
+	"unitSource",
+	"unitRuleVersion",
+	"unitCorrections"
+];
+[...purchaseCaptureFields], [...agencyOiFields];
 [...OPENING_SHIPMENT_FIELDS.map((field) => field.label)];
 //#endregion
 //#region src/state/controller.js
@@ -134807,7 +134837,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 }
 async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false, queryScope, canonicalContextIds } = {}) {
 	const prior = state.checkpoint;
-	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "a360c0e2f431fb0740bf8301394a9e68cd0947730186db86cb209ee75a8889ba" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
+	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "b67bac3b7d91f42e2d83df6cfdd1d6b4a00e2dd8c66827718ee89b5aeaed0d6e" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
 		designVersion: "v18",
 		deferArticleMaster: true,
