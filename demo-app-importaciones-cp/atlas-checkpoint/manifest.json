@@ -1,1 +1,20 @@
-{"contract":"a145841d65082708b97d57e1775bcd91f4493c497820075f10c6e8447892693e","entry":"processor.mjs","screenQueriesVersion":12,"screenQueryMarkers":["articleConsultationProjection","paymentFollowupProjection","followupDatesProjection","openingDraftProjection","openingDraftWriteProjection","purchaseReviewProjection","accountingReviewProjection","importTariffProjection","adminOperationalProjection","adminAlertsProjection","costeoCommercialSupportProjection","costeoDeliveryWriteProjection"]}
+{
+  "contract": "a145841d65082708b97d57e1775bcd91f4493c497820075f10c6e8447892693e",
+  "entry": "processor.mjs",
+  "screenQueriesVersion": 12,
+  "screenQueryMarkers": [
+    "articleConsultationProjection",
+    "paymentFollowupProjection",
+    "followupDatesProjection",
+    "openingDraftProjection",
+    "openingDraftWriteProjection",
+    "purchaseReviewProjection",
+    "accountingReviewProjection",
+    "importTariffProjection",
+    "adminOperationalProjection",
+    "adminAlertsProjection",
+    "costeoCommercialSupportProjection",
+    "costeoDeliveryWriteProjection"
+  ],
+  "release": "0.16.220-demo.2"
+}

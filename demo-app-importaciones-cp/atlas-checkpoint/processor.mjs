@@ -2711,7 +2711,7 @@ function requireStatementCompany(value, acceptedCompany) {
 	return company;
 }
 //#endregion
-//#region ../../../atlas-fuente-211-espejo/04_DEMO/02_app/node_modules/pdf-lib/dist/pdf-lib.esm.js
+//#region ../../../../../../Documents/ChatGPT/CP - GESTION DE COMPRAS/work/atlas-fuente-211-espejo/04_DEMO/02_app/node_modules/pdf-lib/dist/pdf-lib.esm.js
 /*! *****************************************************************************
 Copyright (c) Microsoft Corporation. All rights reserved.
 Licensed under the Apache License, Version 2.0 (the "License"); you may not use
@@ -43005,7 +43005,7 @@ function checkPurchaseDeliveriesAtCatalogChange(state, action) {
 //#region src/modules/costeo/returns.js
 var pendingCosteoReturn = (exp) => exp?.costeo?.followup?.returns?.find((row) => row.status !== "accepted");
 var accountingFolderReplyProblem = (exp) => exp?.importaciones?.returned || pendingCosteoReturn(exp) ? "Completa las devoluciones pendientes de Compras e Importaciones antes de responder a Contabilidad." : "";
-function costeoReturnProblem(state, exp) {
+function costeoReturnProblem(state, exp, returnGroup = null) {
 	if (!exp?.costeo?.followup) return "Prepara las fuentes de Costeo antes de devolver el expediente.";
 	if (pendingCosteoReturn(exp)) return "Ya hay una devolución pendiente de Importaciones.";
 	if (!["Costeo", "Costeado"].includes(exp.stage)) return "El expediente debe estar en Costeo para devolverlo a Importaciones.";
@@ -43013,6 +43013,7 @@ function costeoReturnProblem(state, exp) {
 	const members = group ? group.expedienteIds.map((id) => state.expedientes.find((row) => row.id === id)) : [exp];
 	for (const member of members) {
 		const data = member?.costeo?.followup;
+		if (returnGroup && (!data || !["Costeo", "Costeado"].includes(member.stage))) return "Todas las OI del consolidado deben estar en Costeo para devolver el embarque.";
 		if (pendingCosteoReturn(member)) return "Ya hay una devolución pendiente de Importaciones.";
 		if (data?.releasedAt) return "El espejo fue liberado; su reapertura no está definida.";
 		if (data?.attempts?.some((row) => row.status === "waiting")) return "Hay un intento JDE pendiente de resultado.";
@@ -43758,6 +43759,15 @@ function calculateHistoricalTariffs({ oiRows = [], siaRows = [], preliqRows = []
 	}) : oiRows;
 	const needsCorrection = new Set(excelRules?.corrections.flatMap(({ siaIndex, rule }, index) => rule && text$8(oiRows[index].rule).toUpperCase() !== text$8(rule).toUpperCase() ? [siaIndex] : []) || []);
 	const byLeadingZeros = new Set(excelRules?.corrections.filter((row) => row.method === "leading-zeros").map((row) => row.siaIndex));
+	const ratesBySac = /* @__PURE__ */ new Map(), inactiveSacs = /* @__PURE__ */ new Set();
+	for (const item of catalog?.sacRows || []) {
+		const sac = historicalSac(item.sac, matchFormatting);
+		if (item.active === false) inactiveSacs.add(sac);
+		else {
+			if (!ratesBySac.has(sac)) ratesBySac.set(sac, []);
+			ratesBySac.get(sac).push(item);
+		}
+	}
 	const groups = groupedOiMatches(normalized, diagnosticsOi, preferenceReviews);
 	const exact = matchLeadingZeros ? new Map(normalized.map((row) => [row, groups.get(row)?.candidates || oiMatches(row, diagnosticsOi)])) : null;
 	const alternatives = exact && findLeadingZeroMatches(normalized, diagnosticsOi, exact);
@@ -43793,8 +43803,8 @@ function calculateHistoricalTariffs({ oiRows = [], siaRows = [], preliqRows = []
 		}
 		if (!row.sacKey) add("sac", "sia", "SAC inválido o incompleto.");
 		if (requirePreliq && !preliqRows.some((part) => historicalSac(part.sac, matchFormatting) === row.sacKey)) add("sac", "preliquidacion", "SAC sin correspondencia en la preliquidación.");
-		const rates = (catalog?.sacRows || []).filter((item) => item.active !== false && historicalSac(item.sac, matchFormatting) === row.sacKey);
-		if (excelRules && !rates.length && catalog?.sacRows?.some((item) => item.active === false && historicalSac(item.sac, matchFormatting) === row.sacKey)) add("catalogo", "catalogo", "El SAC está desactivado en el catálogo. Revisa su vigencia antes del cierre.");
+		const rates = ratesBySac.get(row.sacKey) || [];
+		if (excelRules && !rates.length && inactiveSacs.has(row.sacKey)) add("catalogo", "catalogo", "El SAC está desactivado en el catálogo. Revisa su vigencia antes del cierre.");
 		if (!excelRules && !rates.length) add("catalogo", "catalogo", "SAC sin tasa en el catálogo utilizado.");
 		if (rates.some((item) => !validRate(item.daiRate) || !validRate(item.iscRate))) add("catalogo", "catalogo", "Tasas SAC del catálogo fuera del rango de captura de 0 a 100.");
 		if (!excelRules && new Set(rates.map((item) => `${item.daiRate}|${item.iscRate}`)).size > 1) add("catalogo", "catalogo", "El catálogo contiene tasas ambiguas para este SAC.");
@@ -44263,7 +44273,7 @@ function roundTariffSummary(rows, fields) {
 	}
 	return result;
 }
-function summarizeTariffSources(review, catalog, { attributeShipment = Boolean(review.shipment) } = {}) {
+function summarizeTariffSources(review, catalog, { attributeShipment = Boolean(review.shipment), requireReconciledAttribution = false } = {}) {
 	const group = (rows, keys, fields) => {
 		const groups = /* @__PURE__ */ new Map();
 		for (const row of rows) {
@@ -44312,17 +44322,22 @@ function summarizeTariffSources(review, catalog, { attributeShipment = Boolean(r
 	};
 	const reconciled = new Set((review.preview?.reconciliation?.parts || []).filter((part) => part.status === "Coincide").map((part) => part.sac));
 	const members = new Set(review.shipment.manifest.map((member) => String(member.oi || "")).filter(Boolean));
-	const oiBySac = byKey((review.comparisons || []).filter((row) => !row.unmatchedOi), (row) => row.sacKey);
+	const comparisons = review.comparisons || [];
+	const oiBySac = byKey(comparisons.filter((row) => !row.unmatchedOi), (row) => row.sacKey);
+	const uncertainSacs = new Set(comparisons.filter((row) => row.unmatchedOi || !row.candidateOi?.length || row.candidateOi.some((candidate) => String(candidate.oi) !== String(row.oi))).map((row) => row.sacKey));
 	return {
 		preliquidacion: roundTariffSummary(group([...byKey(prepared, sacKey)].flatMap(([sac, parts]) => {
 			const articles = oiBySac.get(sac) || [];
-			if (!reconciled.has(sac) || !articles.length || articles.some((row) => !members.has(String(row.oi)) || !row.candidateOi?.length)) return parts;
+			if (!articles.length || articles.some((row) => !members.has(String(row.oi)) || !row.candidateOi?.length)) return parts;
 			const oi = articles[0].oi;
-			if (articles.every((row) => String(row.oi) === String(oi)) && parts.every((row) => !row.oi || String(row.oi) === String(oi))) return parts.map((row) => row.oi ? row : {
-				...row,
-				oi
-			});
-			return splitPreliquidacion(parts, articles);
+			if (articles.every((row) => String(row.oi) === String(oi)) && parts.every((row) => !row.oi || String(row.oi) === String(oi))) {
+				if (requireReconciledAttribution ? !reconciled.has(sac) : uncertainSacs.has(sac)) return parts;
+				return parts.map((row) => row.oi ? row : {
+					...row,
+					oi
+				});
+			}
+			return reconciled.has(sac) ? splitPreliquidacion(parts, articles) : parts;
 		}), [
 			"oi",
 			"rule",
@@ -44353,7 +44368,7 @@ function confirmedTariffDistribution(review, catalog) {
 	const { preliquidacion } = summarizeTariffSources({
 		...review,
 		shipment: { manifest }
-	}, review.catalogSnapshot || catalog);
+	}, review.catalogSnapshot || catalog, { requireReconciledAttribution: true });
 	for (const { oi, daiAmount, iscAmount } of preliquidacion) {
 		if (daiAmount == null || iscAmount == null || ![daiAmount, iscAmount].every((value) => Number.isFinite(value) && value >= 0)) return null;
 		const row = byOi.get(String(oi));
@@ -121671,45 +121686,54 @@ function reduceCosteoFollowup(source, action) {
 			break;
 		}
 		case "COST18_RETURN": {
-			const problem = costeoReturnProblem(state, exp);
+			requireCondition(!Object.hasOwn(p, "groupId") || group?.expedienteIds.length > 1 && group.expedienteIds.includes(exp?.id), "El expediente no pertenece al consolidado indicado.");
+			const problem = costeoReturnProblem(state, exp, group);
 			requireCondition(!problem, problem);
 			const role = commandAreaRole(action.role || state.ui?.role || "Admin", action.type);
 			requireCondition(/admin/i.test(role) || role === "Costeo", "Esta devolución corresponde a Costeo.");
-			const item = {
-				id: action.id || `RETURN18-${followup.returns.length + 1}`,
-				document: String(p.document || "").trim(),
-				observation: requiredText(p.observation),
-				actor,
-				at,
-				status: "pending",
-				tariffReviewAtReturn: clone$1(exp.importaciones?.review?.confirmed || null)
-			};
-			if (p.file) item.evidenceId = storeFile(state, p.file, {
+			const observation = requiredText(p.observation);
+			const ids = group?.expedienteIds ?? [exp.id];
+			const evidenceId = p.file ? storeFile(state, p.file, {
 				type: "Observación Costeo",
-				expedienteIds: [exp.id]
-			}, action);
-			followup.returns.push(item);
-			followup.status = "waiting_importaciones";
-			exp.stage = "Importaciones";
-			state.history.push({
-				id: action.id,
-				expedienteId: exp.id,
-				at,
-				actor,
-				area: "Costeo",
-				action: action.type,
-				title: `Devolución a Importaciones: ${item.observation}`,
-				change: item.observation,
-				documentId: item.evidenceId || null
-			});
-			state.notifications.push({
-				id: `${item.id}:importaciones`,
-				area: "Importaciones",
-				expedienteId: exp.id,
-				message: item.observation,
-				at,
-				read: false
-			});
+				expedienteIds: ids
+			}, action) : null;
+			for (const id of ids) {
+				const member = expFor(state, id);
+				const target = member.costeo.followup;
+				const baseId = action.id || `RETURN18-${target.returns.length + 1}`;
+				const item = {
+					id: id === exp.id ? baseId : `${baseId}:${id}`,
+					document: String(p.document || "").trim(),
+					observation,
+					actor,
+					at,
+					status: "pending",
+					tariffReviewAtReturn: clone$1(member.importaciones?.review?.confirmed || null),
+					...evidenceId && { evidenceId }
+				};
+				target.returns.push(item);
+				target.status = "waiting_importaciones";
+				member.stage = "Importaciones";
+				state.history.push({
+					id: group ? item.id : action.id,
+					expedienteId: id,
+					at,
+					actor,
+					area: "Costeo",
+					action: action.type,
+					title: `Devolución a Importaciones: ${observation}`,
+					change: observation,
+					documentId: evidenceId
+				});
+				state.notifications.push({
+					id: `${item.id}:importaciones`,
+					area: "Importaciones",
+					expedienteId: id,
+					message: observation,
+					at,
+					read: false
+				});
+			}
 			break;
 		}
 		case "COST18_RESPOND_RETURN": {
@@ -123187,7 +123211,7 @@ async function prepareEntry(action, ui, storeAttachment, after, before) {
 	};
 	if (action.type === "COST18_RETURN" && before) {
 		const ids = getCosteoGroup(before, action.payload.expedienteId)?.expedienteIds || [action.payload.expedienteId];
-		if (before.expedientes.some((exp) => ids.includes(exp.id) && exp.costeo?.followup?.attempts?.at(-1)?.review?.decision === "continue")) entry.returnWorkflowPolicy = 1;
+		if (action.payload.groupId || before.expedientes.some((exp) => ids.includes(exp.id) && exp.costeo?.followup?.attempts?.at(-1)?.review?.decision === "continue")) entry.returnWorkflowPolicy = 1;
 	}
 	if (action.type === "ACCOUNT_RESPOND_FOLDER_RETURN" && action.payload.returnEvidencePolicy === 1) entry.returnWorkflowPolicy = 1;
 	if (action.type === "PAY_IMPORT_STATEMENT" && action.payload.supportOnly === true && action.payload.statementId && after) {
@@ -125260,8 +125284,8 @@ async function packCaseQueries(pages, pause) {
 	}
 	return packed;
 }
-async function unpackCaseQuery(data) {
-	let workspace = data.workspaceGzip ? await decodeGzipJson(decodeQueryBytes(data.workspaceGzip)) : data.workspaceJson ? JSON.parse(data.workspaceJson) : data.workspace;
+async function unpackCaseQuery(data, decodeGzip = decodeGzipJson) {
+	let workspace = data.workspaceGzip ? await decodeGzip(decodeQueryBytes(data.workspaceGzip)) : data.workspaceJson ? JSON.parse(data.workspaceJson) : data.workspace;
 	if (data.workspaceCaseHeader === true && workspace?.expediente && workspace.expediente.id === data.expediente?.id) {
 		const { stage, updatedAt } = data.expediente;
 		const expediente = {
@@ -128760,8 +128784,8 @@ async function gzipJson(value) {
 	const stream = new Blob([JSON.stringify(value)]).stream().pipeThrough(new CompressionStream("gzip"));
 	return encodeQueryBytes(new Uint8Array(await new Response(stream).arrayBuffer()));
 }
-async function unpackScreenWorkspace(data) {
-	const current = await unpackCaseQuery(data) ?? data;
+async function unpackScreenWorkspace(data, decodeGzip) {
+	const current = await unpackCaseQuery(data, decodeGzip) ?? data;
 	const documentCatalog = data.catalogOverrides?.documentCatalog;
 	const revolvingConcepts = data.catalogOverrides?.revolvingConcepts;
 	const workspace = {
@@ -128788,13 +128812,13 @@ async function unpackScreenWorkspace(data) {
 		}
 	};
 }
-async function replaceScreenWorkspace(data, workspace) {
+async function replaceScreenWorkspace(data, workspace, encodeGzip = gzipJson) {
 	const updated = { ...data };
 	delete updated.workspaceCaseHeader;
 	delete updated.workspaceCosteoFollowup;
 	if (data.workspaceGzip) return {
 		...updated,
-		workspaceGzip: await gzipJson(workspace)
+		workspaceGzip: await encodeGzip(workspace)
 	};
 	if (data.workspaceJson) return {
 		...updated,
@@ -132382,7 +132406,7 @@ async function preparePrivateSession(dataset, options = {}) {
 	if (dataset.articleMaster) state.articleMaster = preparePrivateArticleMaster(dataset.articleMaster);
 	if (dataset.translationFormats) state.translationFormats = validateTranslationFormats(publicMetadata(dataset.translationFormats));
 	if (dataset.paymentExamples?.length) {
-		const [{ installPaymentExamples }, { generateFile }] = await Promise.all([import("./chunk-paymentExamples-CF-A64S6.mjs"), Promise.resolve().then(() => files_exports)]);
+		const [{ installPaymentExamples }, { generateFile }] = await Promise.all([import("./chunk-paymentExamples-BCU5cv70.mjs"), Promise.resolve().then(() => files_exports)]);
 		await installPaymentExamples(state, dataset.paymentExamples, generateFile);
 	}
 	return initializeTimeGoals(initializeExpedienteTimestamps(state));
@@ -133077,7 +133101,7 @@ async function installPublishedPaymentData(state, fetchImpl = globalThis.fetch) 
 	const { accounts, examples } = await response.json();
 	if (!Array.isArray(accounts) || !Array.isArray(examples)) throw Error("Los datos publicados de Pagos no son válidos.");
 	if (examples.length) {
-		const [{ installPaymentExamples }, { generateFile }] = await Promise.all([import("./chunk-paymentExamples-CF-A64S6.mjs"), Promise.resolve().then(() => files_exports)]);
+		const [{ installPaymentExamples }, { generateFile }] = await Promise.all([import("./chunk-paymentExamples-BCU5cv70.mjs"), Promise.resolve().then(() => files_exports)]);
 		await installPaymentExamples(state, examples, generateFile);
 	}
 	return {
@@ -133121,7 +133145,7 @@ async function prepareStartupSession({ mode = "auto", localEnabled = false, fetc
 			} : event)
 		};
 		if (local?.localPaymentOpenings) {
-			const { prepareRevolvingOpenings } = await import("./chunk-prepare-revolving-opening-CdGV9NYD.mjs");
+			const { prepareRevolvingOpenings } = await import("./chunk-prepare-revolving-opening-jTiLzVNZ.mjs");
 			state = prepareRevolvingOpenings({
 				...state,
 				localPaymentDemo: true,
@@ -133435,7 +133459,7 @@ function saveSupplierCatalogRecord(endpoint, api, catalog, expected, onSaved) {
 		return true;
 	};
 }
-lazy(() => import("./chunk-SupplierCatalog-CD9O-onr.mjs"));
+lazy(() => import("./chunk-SupplierCatalog-9lqN9Zou.mjs"));
 async function openServiceSupplierDialog(api, item, onSaved) {
 	if (!canConfigureCatalog(api.state, "serviceSuppliers")) return;
 	const endpoint = api.adminEndpoint || api.serviceCaptureEndpoint;
@@ -134722,15 +134746,37 @@ function scopedWriteChanges(before, after, { options, skip, includes = () => fal
 	const references = /* @__PURE__ */ new WeakMap();
 	for (const { versions } of before.documents) for (const version of versions || []) if (version.blob && version.stored) references.set(version.blob, version.stored);
 	for (const [blob, stored] of newReferences) references.set(blob, stored);
+	const tariffReviews = /* @__PURE__ */ new WeakMap();
+	const snapshot = (data) => {
+		const workspace = data.workspace;
+		if (!workspace?.costingGroups?.some((group) => group.tariffReview)) return json(data);
+		const groups = workspace.costingGroups.map(({ tariffReview, ...group }) => object(tariffReview) ? group : {
+			...group,
+			tariffReview
+		});
+		const copy = json({
+			...data,
+			workspace: {
+				...workspace,
+				costingGroups: groups
+			}
+		});
+		workspace.costingGroups.forEach(({ tariffReview }, index) => {
+			if (!object(tariffReview)) return;
+			if (!tariffReviews.has(tariffReview)) tariffReviews.set(tariffReview, json(tariffReview));
+			copy.workspace.costingGroups[index].tariffReview = tariffReviews.get(tariffReview);
+		});
+		return copy;
+	};
 	const projection = {
 		...options,
 		includePurchaseOrderBaselines: false
 	};
-	const storedBefore = new Map(buildSharedQueries(before, (blob) => references.get(blob), projection).map((page) => [pageKey(page), json(page.data)]));
+	const storedBefore = new Map(buildSharedQueries(before, (blob) => references.get(blob), projection).map((page) => [pageKey(page), snapshot(page.data)]));
 	const changes = [];
 	for (const page of buildSharedQueries(after, (blob) => references.get(blob), projection)) {
 		if (skip.has(page.resource)) continue;
-		const previous = storedBefore.get(pageKey(page)), current = json(page.data);
+		const previous = storedBefore.get(pageKey(page)), current = snapshot(page.data);
 		if (includes(page) || !equal(previous, current)) changes.push({
 			resource: page.resource,
 			key: page.key,
@@ -134828,7 +134874,7 @@ function onlyCaseTrashHeader(previous, current, key) {
 	const otherFields = (expediente) => Object.fromEntries(Object.entries(expediente).filter(([field]) => field !== "lifecycle" && field !== "updatedAt"));
 	return equal(otherFields(prior), otherFields(next));
 }
-async function applyServiceWritePages(stored, changes, { allowCreate, purchaseHeader, movedPaymentId, financialServiceEdit, sequential, caseTrash } = {}) {
+async function applyServiceWritePages(stored, changes, { allowCreate, purchaseHeader, movedPaymentId, financialServiceEdit, sequential, caseTrash, encodeGzip, decodeGzip } = {}) {
 	const actual = new Map(stored.map((page) => [pageKey(page), page]));
 	const apply = async (change) => {
 		const { resource, key, previous, current } = change;
@@ -134881,7 +134927,7 @@ async function applyServiceWritePages(stored, changes, { allowCreate, purchaseHe
 					}
 				};
 			}
-			if (packed(current) && !equal(previous.workspace, current.workspace)) data = caseTrash && onlyCaseTrashHeader(previous.workspace, current.workspace, key) && await patchStoredCaseTrashWorkspace(data, previous.workspace.expediente, current.workspace.expediente, equal) || await replaceScreenWorkspace(data, merge(previous.workspace, current.workspace, await unpackScreenWorkspace(persisted), path + "/workspace"));
+			if (packed(current) && !equal(previous.workspace, current.workspace)) data = caseTrash && onlyCaseTrashHeader(previous.workspace, current.workspace, key) && await patchStoredCaseTrashWorkspace(data, previous.workspace.expediente, current.workspace.expediente, equal) || await replaceScreenWorkspace(data, merge(previous.workspace, current.workspace, await unpackScreenWorkspace(persisted, decodeGzip), path + "/workspace"), encodeGzip);
 		}
 		if (resource === "costeo-bandeja") return markFollowupDatePage({
 			resource,
