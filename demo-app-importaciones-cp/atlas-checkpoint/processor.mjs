@@ -2711,7 +2711,7 @@ function requireStatementCompany(value, acceptedCompany) {
 	return company;
 }
 //#endregion
-//#region node_modules/pdf-lib/dist/pdf-lib.esm.js
+//#region ../../../../atlas-transportista-20261209/atlas-gestion-compras/04_DEMO/02_app/node_modules/pdf-lib/dist/pdf-lib.esm.js
 /*! *****************************************************************************
 Copyright (c) Microsoft Corporation. All rights reserved.
 Licensed under the Apache License, Version 2.0 (the "License"); you may not use
@@ -42863,20 +42863,8 @@ function expedienteReviewManifest(state, exp, { articleEvidence = true } = {}) {
 		fingerprint: JSON.stringify(manifest)
 	};
 }
-function sameExpedienteReviewFingerprint(left, right) {
-  if (typeof left !== 'string' || typeof right !== 'string') return false
-  if (left === right) return true
-
-  // Supabase jsonb can reorder object properties when restoring a saved source.
-  const normalize = value => JSON.stringify(JSON.parse(value), (_key, item) =>
-    item && typeof item === 'object' && !Array.isArray(item)
-      ? Object.fromEntries(Object.keys(item).sort().map(key => [key, item[key]])) : item)
-  try { return normalize(left) === normalize(right) }
-  catch { return false }
-}
-
 function purchaseDeliveryMatchesTranslation(compras, translation, fingerprint) {
-	return (compras.deliveries || []).some((delivery) => delivery.expedienteTranslationVersion === translation.version && delivery.documentId === translation.documentId && sameExpedienteReviewFingerprint(delivery.expedienteFingerprint, fingerprint));
+	return (compras.deliveries || []).some((delivery) => delivery.expedienteTranslationVersion === translation.version && delivery.documentId === translation.documentId && delivery.expedienteFingerprint === fingerprint);
 }
 function getExpedienteReviewState(state, exp, { sharedOrderMatches, compareCurrent = false } = {}) {
 	if (exp) exp = {
@@ -42916,7 +42904,7 @@ function getExpedienteReviewState(state, exp, { sharedOrderMatches, compareCurre
 			invoiceNumber: invoice.number
 		})))
 	};
-	const compared = Boolean(source && (compareCurrent || sameExpedienteReviewFingerprint(data.expedienteReview?.fingerprint, fingerprint)));
+	const compared = Boolean(source && (compareCurrent || data.expedienteReview?.fingerprint === fingerprint));
 	const coverage = orderCoverage(state, exp, source), overdrawn = coverage.some((row) => row.excess);
 	const format = translationFormatFor(state, exp);
 	const formatIssues = translationFieldIssues(rows, {
@@ -42926,7 +42914,7 @@ function getExpedienteReviewState(state, exp, { sharedOrderMatches, compareCurre
 	}, format);
 	const canGenerate = compared && reviewed.complete && reviews.every((item) => item.review.compared) && !overdrawn && !formatIssues.length;
 	const translation = data.expedienteTranslations?.at(-1);
-	const currentTranslation = Boolean(canGenerate && translation?.reviewPolicy === "expediente-v1" && sameExpedienteReviewFingerprint(translation.fingerprint, fingerprint));
+	const currentTranslation = Boolean(canGenerate && translation?.fingerprint === fingerprint && translation.reviewPolicy === "expediente-v1");
 	const deliveredRevision = currentTranslation && purchaseDeliveryMatchesTranslation(data, translation, fingerprint);
 	const delivered = !exp.importaciones?.returned && deliveredRevision;
 	const canDeliver = Boolean(currentTranslation && !delivered && !data.returnPending);
@@ -45539,6 +45527,127 @@ function applyAccountingAction(state, action) {
 	return true;
 }
 //#endregion
+//#region src/modules/compras/proformaData.js
+function proformaDocument(data) {
+	if (!["op", "proforma"].includes(data?.openingType) || !data.orders?.length) return null;
+	const orders = data.proformaScope === "expediente" ? data.orders : data.orders.slice(0, 1);
+	return {
+		...orders[0],
+		number: orders.map((order) => order.number).join(" · "),
+		total: orders.every((order) => Number.isFinite(Number(order.total)) && Number(order.total) > 0) ? orders.reduce((sum, order) => sum + Math.round(Number(order.total) * 100), 0) / 100 : 0,
+		documentId: orders.length === 1 ? orders[0].documentId || data.openingDocumentId : void 0,
+		documentIds: orders.map((order) => order.documentId).filter(Boolean)
+	};
+}
+function validateProformas(rows, currency) {
+	if (!Array.isArray(rows) || !rows.length) throw Error("Agrega al menos una proforma.");
+	const numbers = /* @__PURE__ */ new Set();
+	return rows.map((row, index) => {
+		const number = String(row.number || "").trim(), total = Number(row.total);
+		if (!number) throw Error(`Completa el número de proforma ${index + 1}.`);
+		if (numbers.has(number)) throw Error("Hay números de proforma repetidos; conserva un original por proforma.");
+		numbers.add(number);
+		if (!Number.isFinite(total) || total <= 0 || Math.abs(Math.round(total * 100) - total * 100) > 1e-7) throw Error("Ingresa el importe total de cada proforma, positivo y con hasta dos decimales.");
+		if (row.currency && row.currency !== currency) throw Error("Todas las proformas deben conservar la moneda común del expediente.");
+		if (!row.file?.name || !(row.file.blob instanceof Blob) || !row.file.blob.size) throw Error(`Adjunta la proforma ${number} en Documento de apertura antes de continuar.`);
+		return {
+			number,
+			total,
+			file: row.file
+		};
+	});
+}
+//#endregion
+//#region src/modules/compras/expedienteSummary.js
+var summaryMoney = (amount, currency) => amount == null ? "Por confirmar" : `${currency || "Moneda por confirmar"} ${Number(amount).toLocaleString("en-US", {
+	minimumFractionDigits: 2,
+	maximumFractionDigits: 2
+})}`;
+//#endregion
+//#region src/modules/compras/invoicePaymentGuard.js
+function invoiceFinancialObligations(state, exp, invoice) {
+	return (state.obligations || []).filter((item) => item.id === invoice.id || invoice.documentId && item.documentId === invoice.documentId && item.expedienteIds?.includes(exp.id));
+}
+var PurchasePaymentIncomplete = class extends Error {
+	constructor() {
+		super("No se puede modificar la factura: los pagos o reservas asociados están por confirmar. Revisa las solicitudes del expediente.");
+	}
+};
+function invoicePaymentCoverage(state, exp, invoices = exp.compras.invoices || []) {
+	const ledger = {
+		...state,
+		obligations: state.obligations || [],
+		payments: state.payments || []
+	};
+	const related = /* @__PURE__ */ new Map();
+	for (const invoice of exp.compras.invoices || []) for (const item of invoiceFinancialObligations(state, exp, invoice)) related.set(item.id, item);
+	for (const item of ledger.obligations) if (item.id === `PROFORMA-${exp.id}` || item.type === "proforma" && item.expedienteIds?.includes(exp.id) && exp.compras.orders?.some((order) => order.number === item.number)) related.set(item.id, item);
+	const documentIds = new Set([
+		`PROFORMA-${exp.id}`,
+		...(exp.compras.invoices || []).map((invoice) => invoice.id),
+		...related.keys()
+	]);
+	const predecessors = /* @__PURE__ */ new Set();
+	for (const item of related.values()) if (item.proformaObligationId) {
+		predecessors.add(item.proformaObligationId);
+		documentIds.add(item.proformaObligationId);
+		const predecessor = ledger.obligations.find((source) => source.id === item.proformaObligationId);
+		if (predecessor) related.set(predecessor.id, predecessor);
+	}
+	for (const payment of ledger.payments) for (const application of payment.applications || []) if (documentIds.has(application.obligationId) && !related.has(application.obligationId)) throw new PurchasePaymentIncomplete();
+	const groups = /* @__PURE__ */ new Map();
+	for (const item of related.values()) {
+		if (predecessors.has(item.id)) continue;
+		const balance = getObligationBalances(ledger, item.id);
+		if (![balance.paidCents, balance.reservedCents].every(Number.isFinite)) throw new PurchasePaymentIncomplete();
+		if (balance.paidCents + balance.reservedCents > 0) {
+			if (!item.currency || item.expedienteIds?.length > 1) throw new PurchasePaymentIncomplete();
+			const amounts = groups.get(item.currency) || {
+				paid: 0,
+				reserved: 0
+			};
+			amounts.paid += balance.paidCents;
+			amounts.reserved += balance.reservedCents;
+			groups.set(item.currency, amounts);
+		}
+	}
+	return Array.from(groups, ([currency, amounts]) => {
+		const total = invoices.filter((invoice) => (invoice.currency || exp.compras.currency || "") === currency).reduce((sum, invoice) => sum + Math.round(invoice.total * 100), 0);
+		if (!Number.isFinite(total)) throw new PurchasePaymentIncomplete();
+		return {
+			currency,
+			total,
+			...amounts,
+			committed: amounts.paid + amounts.reserved
+		};
+	});
+}
+function validateInvoicePaymentCoverage(state, exp, invoices) {
+	for (const { currency, total, committed } of invoicePaymentCoverage(state, exp, invoices)) if (total < committed) throw new Error(`El total de las facturas (${summaryMoney(total / 100, currency)}) no puede ser menor a los pagos aplicados y solicitudes reservadas (${summaryMoney(committed / 100, currency)}). Revisa los importes o regulariza los pagos y reservas asociados antes de guardar.`);
+}
+function purchasePaymentDifference(state, exp) {
+	if (!exp.compras.invoices?.length) return null;
+	const scope = invoicePaymentCoverage(state, exp).find((item) => item.currency === exp.compras.currency);
+	if (!scope) return null;
+	const predecessor = (state.obligations || []).find((item) => item.id === "PROFORMA-" + exp.id);
+	const previousTotal = predecessor && (predecessor.totalCents ?? Math.round(predecessor.total * 100));
+	if (scope.total >= scope.committed && (!previousTotal || previousTotal === scope.total)) return null;
+	return {
+		...scope,
+		previousTotal: previousTotal ?? null,
+		credit: Math.max(0, scope.paid - scope.total),
+		available: Math.max(0, scope.total - scope.committed),
+		reservedExcess: Math.max(0, scope.committed - Math.max(scope.total, scope.paid)),
+		key: JSON.stringify([
+			scope.currency,
+			scope.total,
+			scope.paid,
+			scope.reserved,
+			previousTotal
+		])
+	};
+}
+//#endregion
 //#region src/modules/compras/paymentReferences.js
 var advanceId = (id) => "PROFORMA-" + id;
 var advanceOrderTypes = [
@@ -45580,37 +45689,6 @@ function compareAdvanceOrders(payments, review) {
 		advanceOnly,
 		matchedOnly
 	} : null;
-}
-//#endregion
-//#region src/modules/compras/proformaData.js
-function proformaDocument(data) {
-	if (!["op", "proforma"].includes(data?.openingType) || !data.orders?.length) return null;
-	const orders = data.proformaScope === "expediente" ? data.orders : data.orders.slice(0, 1);
-	return {
-		...orders[0],
-		number: orders.map((order) => order.number).join(" · "),
-		total: orders.every((order) => Number.isFinite(Number(order.total)) && Number(order.total) > 0) ? orders.reduce((sum, order) => sum + Math.round(Number(order.total) * 100), 0) / 100 : 0,
-		documentId: orders.length === 1 ? orders[0].documentId || data.openingDocumentId : void 0,
-		documentIds: orders.map((order) => order.documentId).filter(Boolean)
-	};
-}
-function validateProformas(rows, currency) {
-	if (!Array.isArray(rows) || !rows.length) throw Error("Agrega al menos una proforma.");
-	const numbers = /* @__PURE__ */ new Set();
-	return rows.map((row, index) => {
-		const number = String(row.number || "").trim(), total = Number(row.total);
-		if (!number) throw Error(`Completa el número de proforma ${index + 1}.`);
-		if (numbers.has(number)) throw Error("Hay números de proforma repetidos; conserva un original por proforma.");
-		numbers.add(number);
-		if (!Number.isFinite(total) || total <= 0 || Math.abs(Math.round(total * 100) - total * 100) > 1e-7) throw Error("Ingresa el importe total de cada proforma, positivo y con hasta dos decimales.");
-		if (row.currency && row.currency !== currency) throw Error("Todas las proformas deben conservar la moneda común del expediente.");
-		if (!row.file?.name || !(row.file.blob instanceof Blob) || !row.file.blob.size) throw Error(`Adjunta la proforma ${number} en Documento de apertura antes de continuar.`);
-		return {
-			number,
-			total,
-			file: row.file
-		};
-	});
 }
 //#endregion
 //#region src/modules/compras/purchasePaymentRequirements.js
@@ -45710,96 +45788,6 @@ function purchasePaymentRequirements(state, exp, { advance, orders = [], invoice
 		reference,
 		missing,
 		message
-	};
-}
-//#endregion
-//#region src/modules/compras/expedienteSummary.js
-var summaryMoney = (amount, currency) => amount == null ? "Por confirmar" : `${currency || "Moneda por confirmar"} ${Number(amount).toLocaleString("en-US", {
-	minimumFractionDigits: 2,
-	maximumFractionDigits: 2
-})}`;
-//#endregion
-//#region src/modules/compras/invoicePaymentGuard.js
-function invoiceFinancialObligations(state, exp, invoice) {
-	return (state.obligations || []).filter((item) => item.id === invoice.id || invoice.documentId && item.documentId === invoice.documentId && item.expedienteIds?.includes(exp.id));
-}
-var PurchasePaymentIncomplete = class extends Error {
-	constructor() {
-		super("No se puede modificar la factura: los pagos o reservas asociados están por confirmar. Revisa las solicitudes del expediente.");
-	}
-};
-function invoicePaymentCoverage(state, exp, invoices = exp.compras.invoices || []) {
-	const ledger = {
-		...state,
-		obligations: state.obligations || [],
-		payments: state.payments || []
-	};
-	const related = /* @__PURE__ */ new Map();
-	for (const invoice of exp.compras.invoices || []) for (const item of invoiceFinancialObligations(state, exp, invoice)) related.set(item.id, item);
-	for (const item of ledger.obligations) if (item.id === `PROFORMA-${exp.id}` || item.type === "proforma" && item.expedienteIds?.includes(exp.id) && exp.compras.orders?.some((order) => order.number === item.number)) related.set(item.id, item);
-	const documentIds = new Set([
-		`PROFORMA-${exp.id}`,
-		...(exp.compras.invoices || []).map((invoice) => invoice.id),
-		...related.keys()
-	]);
-	const predecessors = /* @__PURE__ */ new Set();
-	for (const item of related.values()) if (item.proformaObligationId) {
-		predecessors.add(item.proformaObligationId);
-		documentIds.add(item.proformaObligationId);
-		const predecessor = ledger.obligations.find((source) => source.id === item.proformaObligationId);
-		if (predecessor) related.set(predecessor.id, predecessor);
-	}
-	for (const payment of ledger.payments) for (const application of payment.applications || []) if (documentIds.has(application.obligationId) && !related.has(application.obligationId)) throw new PurchasePaymentIncomplete();
-	const groups = /* @__PURE__ */ new Map();
-	for (const item of related.values()) {
-		if (predecessors.has(item.id)) continue;
-		const balance = getObligationBalances(ledger, item.id);
-		if (![balance.paidCents, balance.reservedCents].every(Number.isFinite)) throw new PurchasePaymentIncomplete();
-		if (balance.paidCents + balance.reservedCents > 0) {
-			if (!item.currency || item.expedienteIds?.length > 1) throw new PurchasePaymentIncomplete();
-			const amounts = groups.get(item.currency) || {
-				paid: 0,
-				reserved: 0
-			};
-			amounts.paid += balance.paidCents;
-			amounts.reserved += balance.reservedCents;
-			groups.set(item.currency, amounts);
-		}
-	}
-	return Array.from(groups, ([currency, amounts]) => {
-		const total = invoices.filter((invoice) => (invoice.currency || exp.compras.currency || "") === currency).reduce((sum, invoice) => sum + Math.round(invoice.total * 100), 0);
-		if (!Number.isFinite(total)) throw new PurchasePaymentIncomplete();
-		return {
-			currency,
-			total,
-			...amounts,
-			committed: amounts.paid + amounts.reserved
-		};
-	});
-}
-function validateInvoicePaymentCoverage(state, exp, invoices) {
-	for (const { currency, total, committed } of invoicePaymentCoverage(state, exp, invoices)) if (total < committed) throw new Error(`El total de las facturas (${summaryMoney(total / 100, currency)}) no puede ser menor a los pagos aplicados y solicitudes reservadas (${summaryMoney(committed / 100, currency)}). Revisa los importes o regulariza los pagos y reservas asociados antes de guardar.`);
-}
-function purchasePaymentDifference(state, exp) {
-	if (!exp.compras.invoices?.length) return null;
-	const scope = invoicePaymentCoverage(state, exp).find((item) => item.currency === exp.compras.currency);
-	if (!scope) return null;
-	const predecessor = (state.obligations || []).find((item) => item.id === "PROFORMA-" + exp.id);
-	const previousTotal = predecessor && (predecessor.totalCents ?? Math.round(predecessor.total * 100));
-	if (scope.total >= scope.committed && (!previousTotal || previousTotal === scope.total)) return null;
-	return {
-		...scope,
-		previousTotal: previousTotal ?? null,
-		credit: Math.max(0, scope.paid - scope.total),
-		available: Math.max(0, scope.total - scope.committed),
-		reservedExcess: Math.max(0, scope.committed - Math.max(scope.total, scope.paid)),
-		key: JSON.stringify([
-			scope.currency,
-			scope.total,
-			scope.paid,
-			scope.reserved,
-			previousTotal
-		])
 	};
 }
 //#endregion
@@ -45961,6 +45949,12 @@ function pauseServicePayment(state, payment, action, { fromPagos = false, observ
 //#region src/modules/pagos/paymentRequestDocuments.js
 var text$6 = (value) => String(value ?? "").trim();
 var proformaId = (expedienteId) => "PROFORMA-" + expedienteId;
+var pendingPurchaseValidation = "Falta cotejar esta factura con sus órdenes de compra de JDE. Completa el cotejo en Compras antes de solicitar el pago.";
+var hasInvoiceAmount = (invoice) => {
+	const cents = toCents(invoice.total);
+	return Number.isSafeInteger(cents) && cents > 0;
+};
+var pendingValidation = (invoice) => invoice.sourceOnly && invoice.requiresArticleDetail !== false;
 function relatedPaymentLedger(state) {
 	const byExpediente = Map.groupBy((state.obligations || []).flatMap((obligation) => (obligation.expedienteIds || []).map((id) => ({
 		id,
@@ -46052,36 +46046,44 @@ function paymentDocumentCatalog(state, { correctingDocuments, selectedIds, onDoc
 			const scoped = ledgerFor(exp);
 			if (!selectedIds || invoices.some((invoice) => selectedIds.has(invoice.id) || scoped.obligations.some((obligation) => selectedIds.has(obligation.id)))) {
 				const condition = supplierPaymentCondition(state, exp);
-				const accepted = invoices.filter((invoice) => !invoice.sourceOnly);
-				const plan = accepted.length ? purchaseInvoicePayment(scoped, {
-					...exp,
-					compras: {
-						...purchase,
-						invoices: accepted
-					}
-				}, () => false) : null;
-				const review = reviewGate && plan?.rows.length ? purchaseInvoiceReviewFacts(state, exp, void 0, condition) : null;
-				for (const row of plan?.rows || []) {
-					const invoice = accepted.find((item) => item.id === row.reference.id);
-					const reference = {
-						...invoicePaymentReference(exp, invoice),
-						...review?.ordersByInvoice[invoice.id] && { oc: review.ordersByInvoice[invoice.id] }
-					};
-					const issue = revolvingPaymentProfile(state, row.obligation) ? "Prepara la reposición desde Estados de cuenta." : plan.issue || purchasePaymentStartProblem(condition, exp, false) || matchesCondition(condition, reference) || review?.complete === false && requiresPurchaseInvoiceReview(invoice) && "Completa el cotejo antes de solicitar el pago a crédito de estas facturas.";
-					add(row.obligation, {
-						kind: "invoice",
-						origin: "Compras",
-						expedienteId: exp.id,
-						documentVersion: row.reference.documentVersion,
-						reference,
-						condition,
-						issue,
-						availableCents: Math.min(plan.availableCents ?? row.totalCents, row.availableCents),
-						...plan.availableCents != null && { budget: {
+				const withAmount = invoices.filter((invoice) => {
+					if (hasInvoiceAmount(invoice)) return true;
+					for (const obligation of invoiceFinancialObligations(scoped, exp, invoice)) known.add(obligation.id);
+					return false;
+				});
+				const byValidation = Map.groupBy(withAmount, (invoice) => Boolean(pendingValidation(invoice)));
+				const review = reviewGate && withAmount.length ? purchaseInvoiceReviewFacts(state, exp, void 0, condition) : null;
+				const byId = new Map(withAmount.map((invoice) => [invoice.id, invoice]));
+				for (const [pending, group] of byValidation) {
+					const plan = purchaseInvoicePayment(scoped, {
+						...exp,
+						compras: {
+							...purchase,
+							invoices: group
+						}
+					}, () => false);
+					for (const row of plan.rows) {
+						const invoice = byId.get(row.reference.id);
+						const reference = {
+							...invoicePaymentReference(exp, invoice),
+							...review?.ordersByInvoice[invoice.id] && { oc: review.ordersByInvoice[invoice.id] }
+						};
+						const issue = pending ? pendingPurchaseValidation : revolvingPaymentProfile(state, row.obligation) ? "Prepara la reposición desde Estados de cuenta." : plan.issue || purchasePaymentStartProblem(condition, exp, false) || matchesCondition(condition, reference) || review?.complete === false && requiresPurchaseInvoiceReview(invoice) && "Completa el cotejo antes de solicitar el pago a crédito de estas facturas.";
+						add(row.obligation, {
+							kind: "invoice",
+							origin: "Compras",
 							expedienteId: exp.id,
-							cents: plan.availableCents
-						} }
-					});
+							documentVersion: row.reference.documentVersion,
+							reference,
+							condition,
+							issue,
+							availableCents: Math.min(plan.availableCents ?? row.totalCents, row.availableCents),
+							...!pending && plan.availableCents != null && { budget: {
+								expedienteId: exp.id,
+								cents: plan.availableCents
+							} }
+						});
+					}
 				}
 			}
 		}
@@ -46315,6 +46317,8 @@ function statementPaymentRows(state, statement, ledger) {
 //#endregion
 //#region src/modules/pagos/invoicePaymentCorrection.js
 var INVOICE_SOURCE_LOCK_POLICY = "getpay-invoice-source-lock-v1";
+var REPLAY_LEGACY_PURCHASE_INVOICE_ADDITION = Symbol("replayLegacyPurchaseInvoiceAddition");
+var purchaseInvoiceAdditionCommands = new Set(["COMPRA_ADD_INVOICE", "COMPRA_UPDATE_INVOICE"]);
 var REPLAY_LEGACY_INVOICE_SOURCE_LOCK = Symbol("replayLegacyInvoiceSourceLock");
 var invoicePaymentEditCommands = new Set([
 	"COMPRA_UPDATE_INVOICE",
@@ -46362,6 +46366,15 @@ function linkedInvoiceGetPayBlock(state, ids) {
 }
 function purchaseInvoiceGetPayBlock(state, exp, invoice) {
 	return linkedInvoiceGetPayBlock(state, new Set(invoiceFinancialObligations(state, exp, invoice).map((obligation) => obligation.id)));
+}
+function purchaseInvoiceAdditionGetPayBlock(state, exp) {
+	const ids = new Set((exp?.compras?.invoices || []).flatMap((invoice) => invoiceFinancialObligations(state, exp, invoice).map((obligation) => obligation.id)));
+	return ids.size ? linkedInvoiceGetPayBlock(state, ids) : null;
+}
+function assertPurchaseInvoiceAdditionAllowed(state, exp, action) {
+	if (action[REPLAY_LEGACY_PURCHASE_INVOICE_ADDITION]) return;
+	const details = purchaseInvoiceAdditionGetPayBlock(state, exp);
+	if (details) throw invoiceEditBlocked(details);
 }
 function assertPurchaseInvoiceEditAllowed(state, exp, invoice, action) {
 	if (action[REPLAY_LEGACY_INVOICE_SOURCE_LOCK]) return;
@@ -114722,6 +114735,7 @@ function messageTo(record, type, request, body, action, edits = {}) {
 		documentId: type === "solicitud" ? request.documentId : null
 	};
 }
+var SCOPED_TRANSPORT_ANNUAL_COUNT = Symbol("scopedTransportAnnualCount");
 function reduceTransport(state, action) {
 	const p = action.payload || {}, requests = state.transportRequests || [];
 	const scopeState = {
@@ -114750,7 +114764,8 @@ function reduceTransport(state, action) {
 		if (!p.details) ensure(clean$8(p.origin) && clean$8(p.summary), "Indica el origen y los datos recibidos de la carga.");
 		const details = p.details && normalizeDetails(state, p.details);
 		if (details && p.prepare) checkReady(details);
-		const year = String(action.at).slice(0, 4), count = requests.filter((item) => item.code.startsWith("CT-" + year + "-")).length + 1;
+		const year = String(action.at).slice(0, 4);
+		const count = (state[SCOPED_TRANSPORT_ANNUAL_COUNT] ?? requests.filter((item) => item.code.startsWith("CT-" + year + "-")).length) + 1;
 		request = {
 			key: p.requestKey,
 			code: "CT-" + year + "-" + String(count).padStart(4, "0"),
@@ -116800,11 +116815,21 @@ function purchaseLineInCurrency(line, currency) {
 		currency
 	}, currency);
 }
+function sameTranslationReview(recorded, current) {
+	if (recorded === current) return true;
+	if (typeof recorded !== "string") return false;
+	const canonical = (text) => JSON.stringify(JSON.parse(text), (_key, value) => value && typeof value === "object" && !Array.isArray(value) ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, value[key]])) : value);
+	try {
+		return canonical(recorded) === canonical(current);
+	} catch {
+		return false;
+	}
+}
 function generateExpedienteTranslation(state, exp, review, action) {
 	const p = action.payload, data = exp.compras;
 	if (!review.canGenerate) throw new Error(review.reason);
 	if (p.translationFormatId && p.translationFormatId !== review.format.id) throw new Error("La traducción utiliza un único formato estándar de 16 columnas.");
-	if (p.reviewFingerprint && !sameExpedienteReviewFingerprint(p.reviewFingerprint, review.fingerprint)) throw new Error("El detalle cambió durante la generación. Vuelve a comparar y generar.");
+	if (p.reviewFingerprint && !sameTranslationReview(p.reviewFingerprint, review.fingerprint)) throw new Error("El detalle cambió durante la generación. Vuelve a comparar y generar.");
 	if (p.formatProfile) throw new Error("La traducción utiliza un único formato estándar de 16 columnas.");
 	const format = {
 		translationFormatId: review.format.id,
@@ -117507,7 +117532,7 @@ function reduceCompras(state, action) {
 		const review = prepared?.review || getExpedienteReviewState(state, exp);
 		if (data.returnPending) throw new Error("Resuelve la devolución antes de enviar a Importaciones.");
 		if (!review.canGenerate || review.delivered) throw new Error(review.reason || "Esta versión ya fue enviada a Importaciones.");
-		if (!sameExpedienteReviewFingerprint(p.reviewFingerprint, review.fingerprint)) throw new Error("El detalle cambió durante la generación. Vuelve al detalle y revisa el cotejo.");
+		if (!sameTranslationReview(p.reviewFingerprint, review.fingerprint)) throw new Error("El detalle cambió durante la generación. Vuelve al detalle y revisa el cotejo.");
 		const observations = normalizeTranslationObservations(exp, p.observations);
 		const generated = generateExpedienteTranslation(prepared?.state || state, prepared?.expediente || exp, review, {
 			...action,
@@ -117693,6 +117718,7 @@ function reduceCompras(state, action) {
 		});
 	}
 	if (action.type === "COMPRA_ADD_INVOICE") {
+		assertPurchaseInvoiceAdditionAllowed(state, exp, action);
 		const noDetail = p.requiresArticleDetail === false;
 		const number = required(p.number, "Número de factura");
 		if (noDetail && p.lines?.length) throw Error("La factura sin detalle de artículos debe guardar únicamente cargos.");
@@ -123629,6 +123655,10 @@ async function prepareEntry(action, ui, storeAttachment, after, before) {
 		...currentAction,
 		invoiceSourceLockPolicy: INVOICE_SOURCE_LOCK_POLICY
 	};
+	if (purchaseInvoiceAdditionCommands.has(action.type)) currentAction = {
+		...currentAction,
+		purchaseInvoiceAdditionLockPolicy: 1
+	};
 	const entry = {
 		version: 1,
 		action: await encodeStoredValue(currentAction, storeAttachment),
@@ -123771,6 +123801,7 @@ function applyJournalEntries(state, entries) {
 		const currentLinkPolicy = action.documentaryProformaLinkPolicy === DOCUMENTARY_PROFORMA_LINK_POLICY;
 		if (!currentLinkPolicy) action[REPLAY_LEGACY_PROFORMA_LINK] = true;
 		if (action.invoiceSourceLockPolicy !== "getpay-invoice-source-lock-v1") action[REPLAY_LEGACY_INVOICE_SOURCE_LOCK] = true;
+		if (action.purchaseInvoiceAdditionLockPolicy !== 1) action[REPLAY_LEGACY_PURCHASE_INVOICE_ADDITION] = true;
 		const working = currentLinkPolicy ? restoreDocumentaryProformaLinks(state) : state;
 		state = sessionReducer({
 			...working,
@@ -124092,12 +124123,16 @@ async function packPaymentDirectoryReaderBlocks(state, entry, storeFile, cache) 
 var webCheckpointContract = "a145841d65082708b97d57e1775bcd91f4493c497820075f10c6e8447892693e";
 var webReaderContract = "operativas-6";
 var startupRequest;
-function stateReadPath(simple, contract, after, reader = "") {
+function stateReadPath(simple, contract, after, reader = "", page) {
 	const params = new URLSearchParams();
 	if (simple) params.set("workspace", "shared");
 	if (contract) params.set("checkpoint", contract);
 	if (after !== void 0) params.set("after", after);
 	if (reader) params.set("reader", reader);
+	if (page) {
+		params.set("paging", "1");
+		if (page.target !== void 0) params.set("target", page.target);
+	}
 	return params.size ? "state?" + params : "state";
 }
 function takeSharedWebRead(url, fetchImpl) {
@@ -125237,7 +125272,7 @@ function projectTransportImporterContacts(state) {
 		email: transportImporterEmail(state.catalogs, row.label)
 	}, companyFields));
 }
-function projectTransportScreens(state, documentLookup) {
+function projectTransportScreens(state, documentLookup, requestKey) {
 	const requests = state.transportRequests || [];
 	const active = (state.expedientes || []).filter((exp) => !expedienteDeleted(exp));
 	const cases = new Map(active.map((exp) => [exp.id, transportCase(state, exp)]));
@@ -125272,8 +125307,8 @@ function projectTransportScreens(state, documentLookup) {
 				catalogs: pick$6(state.catalogs, ["buyers", "importers"])
 			}
 		},
-		projectTransportLinkDirectory(state, active, cases),
-		...requests.map((request) => {
+		...requestKey ? [] : [projectTransportLinkDirectory(state, active, cases)],
+		...requests.filter((request) => !requestKey || request.key === requestKey).map((request) => {
 			const shipment = shipmentScope(state, request.link);
 			const invoices = freightInvoices({
 				...state,
@@ -125635,7 +125670,9 @@ function statementAccountDirectory(state, entries) {
 			condition: supplierPaymentCondition(state, account)
 		};
 		const key = revolvingScopeKey(state, account);
-		const statements = (statementsByAccount.get(key) || []).toSorted((left, right) => right.period.localeCompare(left.period));
+		const byAccount = statementsByAccount.get(key) || [];
+		const companyCuts = account.id === state.projectedStatementAccount?.id ? (state.paymentStatements || []).filter((item) => item.accountScope === "supplier_company" && sameSupplierScope(item, account)) : [];
+		const statements = [...new Map([...companyCuts, ...byAccount].map((item) => [item.id, item])).values()].sort((left, right) => right.period.localeCompare(left.period) || Number(right.accountScope === "supplier_company") - Number(left.accountScope === "supplier_company"));
 		const config = currentSupplierConfig(state, account);
 		const projectedStatement = statements.find((item) => item.projections?.calculationSnapshot || item.projections?.asOf);
 		const projected = projectedStatement?.projections?.calculationSnapshot || (projectedStatement ? calculateStatementProjection(state, projectedStatement) : null);
@@ -125749,7 +125786,7 @@ var IMPORT_SERVICE_CAPTURE_SLUGS = [
 	"servicios-revision-ocr"
 ];
 var IMPORT_SERVICE_SELECTOR_SLUGS = ["seleccionar-expedientes-servicio", "servicios-ocr-seleccionar-expedientes"];
-Boolean("https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/atlas-demo-web-225") && new URLSearchParams(globalThis.location?.search).get("espacio");
+Boolean("https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/atlas-demo-web-229") && new URLSearchParams(globalThis.location?.search).get("espacio");
 new URLSearchParams(globalThis.location?.search).get("espacio");
 var ARTICLE_CONSULTATION = "articulos-factura";
 async function readAdminCatalogEditor(endpoint, catalogo, role, registro) {
@@ -130340,19 +130377,11 @@ var getPayResources = new Set([
 	"importaciones-servicios",
 	"pagos-cuenta"
 ]);
-function* sharedQueryPages(state, attachmentReference, { paymentManagement = false, openedExpedienteId, caseProjectionIds, includePurchaseOrderBaselines = true, omitOpeningPaymentDirectory = false, serviceWriteContext = false, serviceWriteCaseIds, costeoDeliveryWriteContext = false, proformaOpeningWriteContext = false, omitArticleConsultation = false, warehouseRecordIds, warehousePurchaseFacts, paymentAccountChanges } = {}) {
-	state = projectEarlyOpenings(state);
-	const belongsToProjection = (id) => openedExpedienteId ? id === openedExpedienteId : !caseProjectionIds || caseProjectionIds.has(id);
-	const affectedCases = openedExpedienteId || caseProjectionIds ? state.expedientes.filter((exp) => belongsToProjection(exp.id)) : state.expedientes;
-	const affectedState = openedExpedienteId ? {
-		...state,
-		expedientes: affectedCases
-	} : state;
-	const byDocument = /* @__PURE__ */ new Map(), byEvent = /* @__PURE__ */ new Map(), documentLookup = /* @__PURE__ */ new Map();
+function projectExpedienteBoard(state, { paymentManagement, costeoDeliveryWriteContext, proformaOpeningWriteContext }) {
 	const openingDrafts = (state.ui?.openingDrafts || []).filter((draft) => !draft.completedExpedienteId);
 	const grouped = new Set((state.costingGroups || []).flatMap((group) => group.expedienteIds));
 	const nextEvent = [...state.processedActions || [], ...(state.history || []).map((event) => event.id)].reduce((maximum, id) => Math.max(maximum, Number(/^EV-(\d+)(?::|$)/.exec(id || "")?.[1]) || 0), 0) + 1;
-	const board = {
+	return {
 		projectionVersion: paymentManagement ? 12 : 4,
 		importReleaseProjection: 1,
 		importGeneralProjection: 1,
@@ -130438,6 +130467,22 @@ function* sharedQueryPages(state, attachmentReference, { paymentManagement = fal
 			"expedienteIds"
 		]))
 	};
+}
+function* sharedQueryPages(state, attachmentReference, { paymentManagement = false, openedExpedienteId, caseProjectionIds, includePurchaseOrderBaselines = true, omitOpeningPaymentDirectory = false, serviceWriteContext = false, serviceWriteCaseIds, costeoDeliveryWriteContext = false, proformaOpeningWriteContext = false, omitArticleConsultation = false, warehouseRecordIds, warehousePurchaseFacts, paymentAccountChanges } = {}) {
+	state = projectEarlyOpenings(state);
+	const belongsToProjection = (id) => openedExpedienteId ? id === openedExpedienteId : !caseProjectionIds || caseProjectionIds.has(id);
+	const affectedCases = openedExpedienteId || caseProjectionIds ? state.expedientes.filter((exp) => belongsToProjection(exp.id)) : state.expedientes;
+	const affectedState = openedExpedienteId ? {
+		...state,
+		expedientes: affectedCases
+	} : state;
+	const byDocument = /* @__PURE__ */ new Map(), byEvent = /* @__PURE__ */ new Map(), documentLookup = /* @__PURE__ */ new Map();
+	const openingDrafts = (state.ui?.openingDrafts || []).filter((draft) => !draft.completedExpedienteId);
+	const board = projectExpedienteBoard(state, {
+		paymentManagement,
+		costeoDeliveryWriteContext,
+		proformaOpeningWriteContext
+	});
 	const sourceDocuments = openedExpedienteId ? (state.documents || []).filter((doc) => doc.expedienteIds?.includes(openedExpedienteId)) : state.documents || [];
 	for (const document of sourceDocuments) {
 		const metadata = documentMetadata(document, attachmentReference);
@@ -130949,6 +130994,21 @@ async function projectImportWorkflowChanges(before, after, action, attachmentRef
 		...stableAccounts && { paymentAccountChanges: [] }
 	});
 }
+function projectTransportDraftChanges(before, after, action, attachmentReference, options) {
+	if (!options?.paymentManagement || !before.transportRequests?.length || !["TRANSPORT_CREATE", "TRANSPORT_EDIT"].includes(action.type) || !sameRecords(before.expedientes, after.expedientes) || !sameRecords(before.costingGroups, after.costingGroups)) return null;
+	const key = action.payload?.requestKey;
+	const previous = before.transportRequests?.find((request) => request.key === key);
+	const request = after.transportRequests?.find((request) => request.key === key);
+	if (!request || previous?.link || request.link) return null;
+	const doc = after.documents?.find((document) => document.id === request.documentId);
+	if (doc?.expedienteIds?.length) return null;
+	const documents = new Map(doc ? [[doc.id, documentMetadata(doc, attachmentReference)]] : []);
+	return [{
+		resource: "expedientes",
+		key: "",
+		data: projectExpedienteBoard(projectEarlyOpenings(after), options)
+	}, ...projectTransportScreens(after, documents, key)];
+}
 var transportLinkWrites = new Set([
 	"TRANSPORT_LINK",
 	"TRANSPORT_UNLINK",
@@ -131407,10 +131467,10 @@ function attachmentPaths(value, paths) {
 	if (value[fileMarker]) paths.add(value[fileMarker]);
 	else for (const item of Object.values(value)) attachmentPaths(item, paths);
 }
-async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storage = globalThis.localStorage, fetchImpl = globalThis.fetch, notify = () => {}, onStatus = () => {}, onRetryAvailable = () => {}, checkpointContract = "", publishScreenQueries = false, paymentManagement = true, readerContract = webReaderContract }) {
+async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storage = globalThis.localStorage, fetchImpl = globalThis.fetch, notify = () => {}, onStatus = () => {}, onRetryAvailable = () => {}, checkpointContract = "", publishScreenQueries = false, paymentManagement = true, readerContract = webReaderContract, preferPagedHistory = true }) {
 	const locks = globalThis.navigator?.locks;
 	const token = shared ? "shared" : locks ? await locks.request(storageKey, () => workspaceToken(storage)) : workspaceToken(storage);
-	let activeEndpoint = endpoint;
+	let activeEndpoint = endpoint, pagedStateSupported = false;
 	const alternate = shared && alternateEndpoint && alternateEndpoint !== endpoint ? alternateEndpoint : null;
 	async function request(path, options = {}, { service = activeEndpoint, workspaceHeader = true } = {}) {
 		const headers = workspaceHeader ? {
@@ -131426,7 +131486,7 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 		const result = await response.json().catch(() => null);
 		throw Object.assign(Error(result?.message || "No se pudo acceder al guardado de la demo."), { status: response.status });
 	}
-	const readRemote = (contract = "", firstRead = false, after) => {
+	const readRemote = (contract = "", firstRead = false, after, page) => {
 		const startingEndpoint = activeEndpoint;
 		return retryTransient(async (attempt) => {
 			const service = alternate && attempt === 2 ? startingEndpoint === endpoint ? alternate : endpoint : startingEndpoint;
@@ -131434,7 +131494,7 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 			const controller = new AbortController();
 			const timeout = setTimeout(() => controller.abort(), alternate && attempt === 1 ? 2e4 : 45e3);
 			try {
-				const path = stateReadPath(simple, contract, after, shared ? readerContract : "");
+				const path = stateReadPath(simple, contract, after, shared ? readerContract : "", page);
 				const remote = await (shared && firstRead && attempt === 1 && takeSharedWebRead(service + "/" + path, fetchImpl) || request(path, { signal: controller.signal }, {
 					service,
 					workspaceHeader: !simple
@@ -131502,9 +131562,32 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 			action: loadAttachment(entry.action)
 		}));
 	}
+	async function readHistory(contract, firstRead = false) {
+		if (!shared || !preferPagedHistory || readerContract !== "operativas-6") return readRemote(contract, firstRead);
+		const base = await readRemote(contract, firstRead, void 0, {});
+		if (base.targetRevision === void 0) return base;
+		const { targetRevision } = base;
+		if (!Number.isSafeInteger(targetRevision) || !Number.isSafeInteger(base.revision) || base.revision < 0 || base.revision > targetRevision || !Array.isArray(base.actions) || base.actions.length || (base.checkpoint?.revision ?? 0) !== base.revision) throw Error("ATLAS devolvió una base de sesión incompleta.");
+		const actions = [], attachmentSizes = { ...base.attachmentSizes };
+		let cursor = base.revision;
+		while (cursor < targetRevision) {
+			const page = await readRemote("", false, cursor, { target: targetRevision });
+			if (page.targetRevision !== targetRevision || page.after !== cursor || !Number.isSafeInteger(page.revision) || page.revision <= cursor || page.revision > targetRevision || !Array.isArray(page.actions) || page.actions.length !== page.revision - cursor) throw Error("ATLAS recibió una revisión incompleta. Tu captura sigue abierta.");
+			for (const entry of page.actions) actions.push(entry);
+			Object.assign(attachmentSizes, page.attachmentSizes);
+			cursor = page.revision;
+		}
+		pagedStateSupported = true;
+		return {
+			...base,
+			revision: cursor,
+			actions,
+			attachmentSizes
+		};
+	}
 	const contract = shared ? checkpointContract : "";
-	let remote = await readRemote(contract, true);
-	if (remote.checkpoint && (!contract || remote.checkpoint.contract !== contract || !Number.isSafeInteger(remote.checkpoint.revision) || remote.checkpoint.revision < 1 || remote.checkpoint.revision + remote.actions.length !== remote.revision || typeof remote.checkpoint.payload !== "string")) remote = await readRemote();
+	let remote = await readHistory(contract, true);
+	if (remote.checkpoint && (!contract || remote.checkpoint.contract !== contract || !Number.isSafeInteger(remote.checkpoint.revision) || remote.checkpoint.revision < 1 || remote.checkpoint.revision + remote.actions.length !== remote.revision || typeof remote.checkpoint.payload !== "string")) remote = await readHistory();
 	const canReset = !shared && remote.canReset !== false;
 	const workspaceStatus = shared ? "Demo compartida" : "Demo personal";
 	const savedStatus = shared ? "Guardado en la demo compartida" : "Guardado en esta demo";
@@ -131549,7 +131632,7 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 		onStatus(pending ? "Guardando…" : sharedPending.size ? "Cambios pendientes en esta pestaña" : failed ? "Guardado anterior pendiente de confirmar" : idleStatus);
 	}
 	async function restoreFullHistory() {
-		const full = await readRemote();
+		const full = await readHistory();
 		const restored = await hydrateEntries(full.actions, full.attachmentSizes);
 		actions.splice(0, actions.length, ...restored);
 		checkpoint = void 0;
@@ -131648,7 +131731,7 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 				retained.add(saved[fileMarker]);
 				return saved;
 			};
-			if (publishScreenQueries && (usesVersionedDemoBackend(activeEndpoint) || action.type === "ADMIN_IMPORT_PAYMENT_DIRECTORY" || needsTransportReaderReplacement(action.type))) {
+			if (publishScreenQueries && (pagedStateSupported || usesVersionedDemoBackend(activeEndpoint) || action.type === "ADMIN_IMPORT_PAYMENT_DIRECTORY" || needsTransportReaderReplacement(action.type))) {
 				directoryBlocks = await packPaymentDirectoryReaderBlocks(after, entry, retainFile, paymentReaderCache);
 				entry.legacyPaymentState = {
 					encoding: paymentReaderBlockEncoding,
@@ -131770,7 +131853,7 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 				serviceWriteContext: paymentManagement,
 				pause
 			};
-			const scopedUpdates = await projectPaymentWriteChanges(before, after, action, referenceFor, projectionOptions) ?? await projectProformaOpeningChanges(before, after, action, referenceFor, projectionOptions) ?? await projectImportWorkflowChanges(before, after, action, referenceFor, {
+			const scopedUpdates = projectTransportDraftChanges(before, after, action, referenceFor, projectionOptions) ?? await projectPaymentWriteChanges(before, after, action, referenceFor, projectionOptions) ?? await projectProformaOpeningChanges(before, after, action, referenceFor, projectionOptions) ?? await projectImportWorkflowChanges(before, after, action, referenceFor, {
 				...projectionOptions,
 				confirmedDigests
 			}) ?? await projectTransportLinkChanges(before, after, action, referenceFor, {

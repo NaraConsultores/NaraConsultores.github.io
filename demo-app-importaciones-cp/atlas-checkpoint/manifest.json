@@ -16,11 +16,6 @@
     "costeoCommercialSupportProjection",
     "costeoDeliveryWriteProjection"
   ],
-  "release": "0.16.225-demo",
-  "processorSha256": "63932becff381fac1d4eef362fa2b3884e06c6f65e2d7839ca93d02aa9f39bd5",
-  "recovery": {
-    "change": "CHG-20261210-ATLAS-ARRANQUE-TRADUCCION-01",
-    "source": "f695f31529d950a575dc1b0d0374f4433aeaa6d1",
-    "publicVersion": "0.16.226-demo"
-  }
+  "release": "0.16.229-demo",
+  "processorSha256": "340caf3fab0c97f64701555143148c7163c0de9a11330cd8c8b0797bc312a046"
 }
