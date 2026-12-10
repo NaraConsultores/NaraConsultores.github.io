@@ -60,6 +60,7 @@ jobs:
         env:
           ATLAS_CHECKPOINT_PROCESSOR: ${{ inputs.prepare_screen_queries && '.github/atlas/queries-candidate' || 'demo-app-importaciones-cp/atlas-checkpoint' }}
           ATLAS_STARTUP_SCREEN_QUERIES: ${{ inputs.prepare_screen_queries && 'true' || 'false' }}
+          ATLAS_STARTUP_FORCE_SCREEN_QUERIES: ${{ github.event_name == 'push' && 'true' || 'false' }}
       - name: Preparar Estados de cuenta
         # Después de consolidar, rehace la copia de Pagos que lee Estados de cuenta si quedó pendiente.
         if: github.event_name != 'push' && !inputs.prepare_screen_queries

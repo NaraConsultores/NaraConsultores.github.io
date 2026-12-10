@@ -93,11 +93,11 @@ async function installQueryParts(endpoint, checkpoint, checkpoint_hash, pages) {
   return installBatch(batchEndpoint, JSON.stringify({ checkpoint, checkpoint_hash, part_count: parts.length }))
 }
 
-async function refreshBatch({ contract, includeQueries, endpoint, loadProcessor }) {
+async function refreshBatch({ contract, includeQueries, forceQueries, endpoint, loadProcessor }) {
   const view = await request('la consulta de revisión', endpoint, { headers: await authorization() })
   if (!view.ok) throw Error(`Checkpoint status HTTP ${view.status}`)
   const snapshot = await view.json()
-  if (!snapshot.actions && (!includeQueries || snapshot.screen_queries_ready)) {
+  if (!snapshot.actions && (!includeQueries || (snapshot.screen_queries_ready && !forceQueries))) {
     console.log(`ATLAS: arranque al día en revisión ${snapshot.checkpoint}.`)
     return
   }
@@ -133,7 +133,7 @@ async function refreshBatch({ contract, includeQueries, endpoint, loadProcessor 
   }
   // The board already certifies the current projections after a screen-aware save.
   // Intermediate revisions cannot replace a newer workspace's projections.
-  const refreshQueries = includeQueries && !snapshot.screen_queries_ready && snapshot.target === snapshot.revision
+  const refreshQueries = includeQueries && (forceQueries || !snapshot.screen_queries_ready) && snapshot.target === snapshot.revision
   const next = await buildStartupCheckpoint({ ...state, revision: snapshot.target,
     actions: state.actions.slice(0, snapshot.actions) }, readAsset,
     { includeQueries: refreshQueries })
@@ -174,7 +174,7 @@ async function refreshBatch({ contract, includeQueries, endpoint, loadProcessor 
   }
 
   // A save can arrive between the checkpoint update and the projection of its queries.
-  return snapshot.actions > 0
+  return { hadActions: snapshot.actions > 0, refreshedQueries: refreshQueries }
 }
 
 async function main() {
@@ -201,7 +201,14 @@ async function main() {
     }
     return loaded
   }
-  while (await refreshBatch({ contract, includeQueries, endpoint, loadProcessor })) {
+  // A release can add screen fields while keeping the compatible checkpoint contract.
+  let forceQueries = process.env.ATLAS_STARTUP_FORCE_SCREEN_QUERIES === 'true'
+  for (;;) {
+    const result = await refreshBatch({ contract, includeQueries, forceQueries, endpoint, loadProcessor })
+    if (!result) break
+    // A conflicting save requires another attempt within the same deadline.
+    if (result.refreshedQueries) forceQueries = false
+    if (result !== true && !result.hadActions) break
     if (Date.now() >= deadline) {
       console.log('ATLAS: la siguiente ejecución continuará desde el último lote confirmado.')
       return
