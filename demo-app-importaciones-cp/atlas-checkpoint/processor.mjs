@@ -42863,8 +42863,20 @@ function expedienteReviewManifest(state, exp, { articleEvidence = true } = {}) {
 		fingerprint: JSON.stringify(manifest)
 	};
 }
+function sameExpedienteReviewFingerprint(left, right) {
+  if (typeof left !== 'string' || typeof right !== 'string') return false
+  if (left === right) return true
+
+  // Supabase jsonb can reorder object properties when restoring a saved source.
+  const normalize = value => JSON.stringify(JSON.parse(value), (_key, item) =>
+    item && typeof item === 'object' && !Array.isArray(item)
+      ? Object.fromEntries(Object.keys(item).sort().map(key => [key, item[key]])) : item)
+  try { return normalize(left) === normalize(right) }
+  catch { return false }
+}
+
 function purchaseDeliveryMatchesTranslation(compras, translation, fingerprint) {
-	return (compras.deliveries || []).some((delivery) => delivery.expedienteTranslationVersion === translation.version && delivery.documentId === translation.documentId && delivery.expedienteFingerprint === fingerprint);
+	return (compras.deliveries || []).some((delivery) => delivery.expedienteTranslationVersion === translation.version && delivery.documentId === translation.documentId && sameExpedienteReviewFingerprint(delivery.expedienteFingerprint, fingerprint));
 }
 function getExpedienteReviewState(state, exp, { sharedOrderMatches, compareCurrent = false } = {}) {
 	if (exp) exp = {
@@ -42904,7 +42916,7 @@ function getExpedienteReviewState(state, exp, { sharedOrderMatches, compareCurre
 			invoiceNumber: invoice.number
 		})))
 	};
-	const compared = Boolean(source && (compareCurrent || data.expedienteReview?.fingerprint === fingerprint));
+	const compared = Boolean(source && (compareCurrent || sameExpedienteReviewFingerprint(data.expedienteReview?.fingerprint, fingerprint)));
 	const coverage = orderCoverage(state, exp, source), overdrawn = coverage.some((row) => row.excess);
 	const format = translationFormatFor(state, exp);
 	const formatIssues = translationFieldIssues(rows, {
@@ -42914,7 +42926,7 @@ function getExpedienteReviewState(state, exp, { sharedOrderMatches, compareCurre
 	}, format);
 	const canGenerate = compared && reviewed.complete && reviews.every((item) => item.review.compared) && !overdrawn && !formatIssues.length;
 	const translation = data.expedienteTranslations?.at(-1);
-	const currentTranslation = Boolean(canGenerate && translation?.fingerprint === fingerprint && translation.reviewPolicy === "expediente-v1");
+	const currentTranslation = Boolean(canGenerate && translation?.reviewPolicy === "expediente-v1" && sameExpedienteReviewFingerprint(translation.fingerprint, fingerprint));
 	const deliveredRevision = currentTranslation && purchaseDeliveryMatchesTranslation(data, translation, fingerprint);
 	const delivered = !exp.importaciones?.returned && deliveredRevision;
 	const canDeliver = Boolean(currentTranslation && !delivered && !data.returnPending);
@@ -116792,7 +116804,7 @@ function generateExpedienteTranslation(state, exp, review, action) {
 	const p = action.payload, data = exp.compras;
 	if (!review.canGenerate) throw new Error(review.reason);
 	if (p.translationFormatId && p.translationFormatId !== review.format.id) throw new Error("La traducción utiliza un único formato estándar de 16 columnas.");
-	if (p.reviewFingerprint && p.reviewFingerprint !== review.fingerprint) throw new Error("El detalle cambió durante la generación. Vuelve a comparar y generar.");
+	if (p.reviewFingerprint && !sameExpedienteReviewFingerprint(p.reviewFingerprint, review.fingerprint)) throw new Error("El detalle cambió durante la generación. Vuelve a comparar y generar.");
 	if (p.formatProfile) throw new Error("La traducción utiliza un único formato estándar de 16 columnas.");
 	const format = {
 		translationFormatId: review.format.id,
@@ -117495,7 +117507,7 @@ function reduceCompras(state, action) {
 		const review = prepared?.review || getExpedienteReviewState(state, exp);
 		if (data.returnPending) throw new Error("Resuelve la devolución antes de enviar a Importaciones.");
 		if (!review.canGenerate || review.delivered) throw new Error(review.reason || "Esta versión ya fue enviada a Importaciones.");
-		if (p.reviewFingerprint !== review.fingerprint) throw new Error("El detalle cambió durante la generación. Vuelve al detalle y revisa el cotejo.");
+		if (!sameExpedienteReviewFingerprint(p.reviewFingerprint, review.fingerprint)) throw new Error("El detalle cambió durante la generación. Vuelve al detalle y revisa el cotejo.");
 		const observations = normalizeTranslationObservations(exp, p.observations);
 		const generated = generateExpedienteTranslation(prepared?.state || state, prepared?.expediente || exp, review, {
 			...action,
