@@ -2711,7 +2711,7 @@ function requireStatementCompany(value, acceptedCompany) {
 	return company;
 }
 //#endregion
-//#region ../../../../atlas-transportista-20261209/atlas-gestion-compras/04_DEMO/02_app/node_modules/pdf-lib/dist/pdf-lib.esm.js
+//#region ../../../../atlas-descuentos-compras/atlas-gestion-compras/04_DEMO/02_app/node_modules/pdf-lib/dist/pdf-lib.esm.js
 /*! *****************************************************************************
 Copyright (c) Microsoft Corporation. All rights reserved.
 Licensed under the Apache License, Version 2.0 (the "License"); you may not use
@@ -40120,6 +40120,12 @@ var supplierScopeKey = (scope) => JSON.stringify([
 ]);
 var sameSupplierScope = (left, right) => ["company", "supplier"].every((field) => scopeKey(left[field]) === scopeKey(right[field])) && currencyKey$1(left.currency) === currencyKey$1(right.currency);
 var sameStatementAccount = (state, left, right) => supplierCurrencyAccount(state, right) ? paymentAccountKey(state, left) === paymentAccountKey(state, right) : sameSupplierScope(left, right);
+function statementInvoiceScope(state, statement, byCompany = statement.accountScope === "supplier_company") {
+	if (!byCompany) return (source) => sameStatementAccount(state, source, statement);
+	const company = supplierFilterText(statementBillingCompany(statement.company));
+	const supplier = paymentSupplierKey(state, statement);
+	return (source) => Boolean(company && supplier) && supplierFilterText(statementBillingCompany(source.company)) === company && paymentSupplierKey(state, source) === supplier;
+}
 function pendingPurchaseOrders(state, statement, asOf) {
 	const config = statementSupplierConfig(state, statement);
 	if (config?.openingDate === asOf && Number.isSafeInteger(config.openingEvidence?.pendingOrdersCents)) return {
@@ -46292,12 +46298,13 @@ function setCreditApplicationStatus(payment, status, date) {
 }
 //#endregion
 //#region src/modules/pagos/statementPayment.js
-function statementPaymentRows(state, statement, ledger) {
+function statementPaymentRows(state, statement, ledger, { byCompany = !ledger && statement.accountScope === "supplier_company" } = {}) {
+	const matches = statementInvoiceScope(state, statement, byCompany);
 	const condition = supplierPaymentCondition(state, statement);
 	const movements = ledger && new Map(ledger.rows.filter((row) => row.invoiceId && !row.coveredByOpening && !row.afterCutoff).map((row) => [row.invoiceId, row]));
 	const rows = [];
 	for (const source of paymentInvoiceSources(state)) {
-		if (!sameStatementAccount(state, source, statement)) continue;
+		if (!matches(source)) continue;
 		const movement = movements?.get(source.id) || movements?.get(source.invoiceId);
 		if (movements ? !movement : !validPaymentDate(source.date) || source.date > statement.period) continue;
 		const reference = recordedInvoiceReference(state, source);
@@ -46848,7 +46855,8 @@ function applyPaymentAction(state, action) {
 		if (state.payments.find((item) => item.source === "estado_cuenta" && item.statementId === statement.id && (!flexible || item.sourceKey === p.sourceKey))) return true;
 		const doc = state.documents.find((item) => item.id === statement.documentId)?.versions?.at(-1);
 		requireCondition(doc?.version === p.statementVersion && doc, "Adjunta o revisa el estado de cuenta del corte.");
-		const available = statementPaymentRows(state, statement);
+		const companyScoped = statement.accountScope === "supplier_company" || p.company !== void 0;
+		const available = statementPaymentRows(state, statement, null, { byCompany: companyScoped && flexible });
 		let rows = available;
 		if (flexible) {
 			requireCondition(p.documentSelections.length && new Set(p.documentSelections.map((row) => row.id)).size === p.documentSelections.length, "Selecciona cada documento del corte una sola vez.");
@@ -46865,6 +46873,8 @@ function applyPaymentAction(state, action) {
 			});
 		}
 		requireCondition(rows.length && rows.every((row) => !row.missing.length), "Completa las OC y OI requeridas de las facturas del corte.");
+		const currency = companyScoped && flexible ? rows[0].source.currency : statement.currency;
+		requireCondition(currency && rows.every((row) => paymentCurrencyKey(row.source.currency) === paymentCurrencyKey(currency)), "Selecciona facturas de una sola moneda para esta solicitud.");
 		const totalCents = rows.reduce((sum, row) => sum + row.amountCents, 0);
 		requireCondition(condition.version === p.conditionVersion && totalCents === p.expectedCents && (flexible || JSON.stringify(rows.map((row) => row.source.id)) === JSON.stringify(p.invoiceIds)), "El corte o la condición de pago cambiaron. Revisa la solicitud.");
 		for (const { source } of rows) if (!source.obligationId) registerPaymentObligation(state, {
@@ -46879,7 +46889,10 @@ function applyPaymentAction(state, action) {
 		}
 		const payment = paymentRecord({
 			id,
-			obligation: statement,
+			obligation: {
+				...statement,
+				currency
+			},
 			amount: fromCents(totalCents),
 			source: "estado_cuenta",
 			sourceKey: p.sourceKey,
@@ -46892,7 +46905,6 @@ function applyPaymentAction(state, action) {
 		});
 		payment.expedienteIds = [...new Set(rows.map((row) => row.reference.expedienteId))];
 		const companies = [...new Set(rows.map((row) => row.source.company))];
-		const companyScoped = statement.accountScope === "supplier_company" || p.company !== void 0;
 		const company = companyScoped ? requireStatementCompany(statement.company, p.company) : companies.length === 1 ? companies[0] : "";
 		if (companyScoped) for (const { source } of rows) requireStatementCompany(source.company, company);
 		payment.company = company;
@@ -123865,33 +123877,46 @@ async function compressPaymentReaderBlock({ source, ...metadata }) {
 		data: base64(await gzip(source))
 	};
 }
-async function describePaymentReaderBlock(part, { source, ...metadata }) {
+async function describePaymentReaderBlock(part, block, digestCache) {
+	const { source, ...metadata } = block;
 	if (metadata.field === "processedActions") return null;
 	const { before, after, unwrap } = fragmentFrame(part, metadata);
-	const bounded = new Blob([
-		before,
-		unwrap ? source.slice(1, -1) : source,
-		after
-	]);
-	const digest = await crypto.subtle.digest("SHA-256", await bounded.arrayBuffer());
+	const start = part === 0;
+	let digest = digestCache?.get(block)?.[Number(start)];
+	if (!digest) {
+		digest = new Blob([
+			before,
+			unwrap ? source.slice(1, -1) : source,
+			after
+		]).arrayBuffer().then((bytes) => crypto.subtle.digest("SHA-256", bytes)).then((bytes) => new Uint8Array(bytes).toHex?.() || Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join(""));
+		if (digestCache) {
+			const cached = digestCache.get(block) || [];
+			cached[Number(start)] = digest;
+			digestCache.set(block, cached);
+		}
+	}
 	return {
 		part,
 		...metadata,
-		digest: Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("")
+		digest: await digest
 	};
 }
-async function createPaymentReaderBlocks(state, replaceValue, { deferCompression = false, hasFiles, serializedRows } = {}) {
+async function createPaymentReaderBlocks(state, replaceValue, { deferCompression = false, hasFiles, projectFiles, serializedRows, serializedFields } = {}) {
 	const blocks = [];
 	function serialize(input) {
 		if (hasFiles && !hasFiles(input)) return JSON.stringify(input);
+		if (projectFiles) {
+			const projected = projectFiles(input);
+			if (projected) return JSON.stringify(projected.value);
+		}
 		return JSON.stringify(input, function(key, item) {
 			const original = this[key];
 			const replacement = replaceValue(original);
 			return Object.is(original, replacement) ? item : replacement;
 		});
 	}
-	async function add(field, array, first, last, json, rowPart) {
-		const source = new Blob([json]);
+	async function add(field, array, first, last, chunks, rowPart) {
+		const source = new Blob(chunks);
 		if (blocks.length >= 512 || source.size > blockSize) throw Error("La revisión de compatibilidad supera el tamaño permitido por bloque.");
 		const block = {
 			field,
@@ -123905,48 +123930,64 @@ async function createPaymentReaderBlocks(state, replaceValue, { deferCompression
 	}
 	for (const [field, fieldValue] of Object.entries(state)) {
 		const value = replaceValue(fieldValue);
+		const start = blocks.length;
+		const fields = serializedFields && value && typeof value === "object" && hasFiles && !hasFiles(value) ? serializedFields.get(value) || /* @__PURE__ */ new Map() : null;
+		const cached = fields?.get(field);
+		if (cached) {
+			if (blocks.length + cached.length > 512) throw Error("La revisión de compatibilidad supera el tamaño permitido por bloque.");
+			blocks.push(...cached);
+			continue;
+		}
 		if (!Array.isArray(value)) {
 			const json = serialize(value);
-			if (json !== void 0) await add(field, false, true, true, json);
+			if (json !== void 0) await add(field, false, true, true, [json]);
+			if (fields) {
+				fields.set(field, blocks.slice(start));
+				serializedFields.set(value, fields);
+			}
 			continue;
 		}
 		const fieldStart = blocks.length;
-		let rows = [], size = 2;
+		let chunks = ["["], size = 2;
 		async function flush() {
-			await add(field, true, blocks.length === fieldStart, false, "[" + rows.join(",") + "]");
-			rows = [];
+			chunks.push("]");
+			await add(field, true, blocks.length === fieldStart, false, chunks);
+			chunks = ["["];
 			size = 2;
 		}
 		for (const row of value) {
 			const cacheable = serializedRows && row !== null && typeof row === "object" && hasFiles && !hasFiles(row);
 			let encoded = cacheable ? serializedRows.get(row) : void 0;
 			if (!encoded) {
-				const json = serialize(row) ?? "null";
-				encoded = {
-					json,
-					length: encoder$1.encode(json).byteLength
-				};
-				if (cacheable) serializedRows.set(row, encoded);
+				encoded = encoder$1.encode(serialize(row) ?? "null");
+				if (cacheable && encoded.byteLength + 2 <= blockSize) serializedRows.set(row, encoded);
 			}
-			const { json, length } = encoded;
+			const { byteLength: length } = encoded;
 			if (length + 2 > blockSize) {
-				if (rows.length) await flush();
-				const buffer = new Uint8Array(blockSize - 2);
-				for (let offset = 0; offset < json.length;) {
-					const { read } = encoder$1.encodeInto(json.slice(offset), buffer);
-					const end = offset + read;
-					const rowPart = offset === 0 ? "start" : end === json.length ? "end" : "middle";
-					await add(field, true, blocks.length === fieldStart, false, json.slice(offset, end), rowPart);
+				if (chunks.length > 1) await flush();
+				for (let offset = 0; offset < length;) {
+					let end = Math.min(offset + blockSize - 2, length);
+					while (end < length && (encoded[end] & 192) === 128) end--;
+					const rowPart = offset === 0 ? "start" : end === length ? "end" : "middle";
+					await add(field, true, blocks.length === fieldStart, false, [encoded.subarray(offset, end)], rowPart);
 					offset = end;
 				}
 				continue;
 			}
-			if (size + length + (rows.length ? 1 : 0) > blockSize) await flush();
-			size += length + (rows.length ? 1 : 0);
-			rows.push(json);
+			if (size + length + (chunks.length > 1 ? 1 : 0) > blockSize) await flush();
+			if (chunks.length > 1) {
+				chunks.push(",");
+				size++;
+			}
+			chunks.push(encoded);
+			size += length;
 		}
-		if (rows.length || blocks.length === fieldStart) await flush();
+		if (chunks.length > 1 || blocks.length === fieldStart) await flush();
 		blocks.at(-1).last = true;
+		if (fields) {
+			fields.set(field, blocks.slice(start));
+			serializedFields.set(value, fields);
+		}
 	}
 	return blocks;
 }
@@ -123967,11 +124008,11 @@ function paymentReaderBlockBatches(blocks) {
 	if (group.length) batches.push(group);
 	return batches;
 }
-async function stagePaymentReaderBatches(blocks, revision, sendBatch, onProgress) {
+async function stagePaymentReaderBatches(blocks, revision, sendBatch, onProgress, parallel = 2) {
 	const batches = paymentReaderBlockBatches(blocks);
 	let offset = 0;
 	for (let index = 0; index < batches.length;) {
-		const window = batches.slice(index, index + (index === 0 ? 1 : 2));
+		const window = batches.slice(index, index + (index === 0 ? 1 : parallel));
 		onProgress?.(offset, blocks.length);
 		const outcomes = await Promise.allSettled(window.map(async (batch, position) => {
 			const start = position === 0 ? offset : offset + window[0].length;
@@ -123990,13 +124031,13 @@ async function stagePaymentReaderBatches(blocks, revision, sendBatch, onProgress
 	}
 	return null;
 }
-async function stagePaymentDirectoryReader(blocks, revision, { reuse, sendBatch, sendBlock, onProgress }) {
+async function stagePaymentDirectoryReader(blocks, revision, { reuse, sendBatch, sendBlock, onProgress, digestCache }) {
 	let reused = /* @__PURE__ */ new Set();
 	if (reuse && globalThis.crypto?.subtle) {
 		const manifest = [];
-		for (const [part, block] of blocks.entries()) {
-			const descriptor = await describePaymentReaderBlock(part, block);
-			if (descriptor) manifest.push(descriptor);
+		for (let offset = 0; offset < blocks.length; offset += 4) {
+			const descriptors = await Promise.all(blocks.slice(offset, offset + 4).map((block, index) => describePaymentReaderBlock(offset + index, block, digestCache)));
+			manifest.push(...descriptors.filter(Boolean));
 		}
 		try {
 			const result = await reuse(manifest);
@@ -124008,14 +124049,29 @@ async function stagePaymentDirectoryReader(blocks, revision, { reuse, sendBatch,
 			if (![404, 501].includes(error.status)) throw error;
 		}
 	}
+	const runs = [];
 	for (let start = 0; start < blocks.length;) {
 		if (reused.has(start)) {
 			start++;
 			continue;
 		}
+		let end = start + 1;
+		while (end < blocks.length && !reused.has(end)) end++;
+		runs.push({
+			start,
+			end
+		});
+		start = end;
+	}
+	const parallelRuns = reused.size > 0 && runs.length > 1 ? 2 : 1;
+	let completed = 0;
+	async function stageRun({ start, end }) {
 		const batch = [];
-		while (start + batch.length < blocks.length && !reused.has(start + batch.length)) batch.push(await compressPaymentReaderBlock(blocks[start + batch.length]));
-		const progress = (offset) => onProgress?.(start + offset, blocks.length);
+		for (let part = start; part < end; part++) batch.push(await compressPaymentReaderBlock(blocks[part]));
+		const progress = (offset) => {
+			completed = Math.max(completed, start + offset);
+			onProgress?.(completed, blocks.length);
+		};
 		let saved = false;
 		const missing = await stagePaymentReaderBatches(batch, revision, async (values, offset) => {
 			const result = await sendBatch(values, start + offset);
@@ -124024,16 +124080,22 @@ async function stagePaymentDirectoryReader(blocks, revision, { reuse, sendBatch,
 				...result,
 				start: result.start - start
 			};
-		}, progress);
-		if (saved) return;
+		}, progress, parallelRuns === 2 ? 1 : 2);
+		if (saved) return true;
 		for (let offset = missing; offset !== null && offset < batch.length; offset++) {
 			const part = start + offset;
 			progress(offset);
 			const result = await sendBlock(batch[offset], part);
-			if (result?.savedRevision === revision + 1) return;
+			if (result?.savedRevision === revision + 1) return true;
 			if (result?.revision !== revision || result?.part !== part) throw Error("Supabase no confirmó los bloques de compatibilidad del directorio.");
 		}
-		start += batch.length;
+		return false;
+	}
+	for (let index = 0; index < runs.length; index += parallelRuns) {
+		const outcomes = await Promise.allSettled(runs.slice(index, index + parallelRuns).map(stageRun));
+		if (outcomes.some((result) => result.status === "fulfilled" && result.value)) return;
+		const failed = outcomes.find((result) => result.status === "rejected");
+		if (failed) throw failed.reason;
 	}
 }
 var replacementActions = new Set([
@@ -124090,9 +124152,30 @@ async function paymentReaderFileReplacer(state, storeFile, cleanSubtrees) {
 	}
 	if (storeFile) collect(state);
 	const references = new Map(await Promise.all([...files].map(async ([file, stored]) => [file, await stored])));
+	const replace = (value) => references.has(value) ? references.get(value) : value;
+	const hasFiles = (value) => value !== null && typeof value === "object" && visited.get(value) === true;
+	function projectFiles(input) {
+		let supported = true;
+		function project(value) {
+			if (!hasFiles(value)) return value;
+			if (references.has(value)) return replace(value);
+			const prototype = Object.getPrototypeOf(value);
+			if (prototype !== Object.prototype && prototype !== Array.prototype || typeof value.toJSON === "function") {
+				supported = false;
+				return value;
+			}
+			if (Array.isArray(value)) return value.map(project);
+			const projected = { ...value };
+			for (const key of Object.keys(projected)) projected[key] = project(projected[key]);
+			return projected;
+		}
+		const value = project(input);
+		return supported ? { value } : null;
+	}
 	return {
-		replace: (value) => references.has(value) ? references.get(value) : value,
-		hasFiles: (value) => value !== null && typeof value === "object" && visited.get(value) === true
+		replace,
+		hasFiles,
+		projectFiles
 	};
 }
 async function packPaymentReaderState(state, storeFile) {
@@ -124111,11 +124194,13 @@ async function packPaymentReaderState(state, storeFile) {
 }
 async function packPaymentDirectoryReaderBlocks(state, entry, storeFile, cache) {
 	legacyPaymentReplacement(entry, state);
-	const { replace, hasFiles } = await paymentReaderFileReplacer(state, storeFile, cache?.cleanSubtrees);
+	const { replace, hasFiles, projectFiles } = await paymentReaderFileReplacer(state, storeFile, cache?.cleanSubtrees);
 	return createPaymentReaderBlocks(state, replace, {
 		deferCompression: true,
 		hasFiles,
-		serializedRows: cache?.serializedRows
+		projectFiles,
+		serializedRows: cache?.serializedRows,
+		serializedFields: cache?.serializedFields
 	});
 }
 //#endregion
@@ -125786,7 +125871,7 @@ var IMPORT_SERVICE_CAPTURE_SLUGS = [
 	"servicios-revision-ocr"
 ];
 var IMPORT_SERVICE_SELECTOR_SLUGS = ["seleccionar-expedientes-servicio", "servicios-ocr-seleccionar-expedientes"];
-Boolean("https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/atlas-demo-web-229") && new URLSearchParams(globalThis.location?.search).get("espacio");
+Boolean("https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/atlas-demo-web-232") && new URLSearchParams(globalThis.location?.search).get("espacio");
 new URLSearchParams(globalThis.location?.search).get("espacio");
 var ARTICLE_CONSULTATION = "articulos-factura";
 async function readAdminCatalogEditor(endpoint, catalogo, role, registro) {
@@ -131066,8 +131151,17 @@ async function projectPurchaseTranslationChanges(before, after, action, attachme
 		preserveConfirmedArticleDirectory: documentaryComparisonWrites.has(action.type)
 	});
 }
-var paymentRequestActions = new Set(["PAY_CREATE_STATEMENT_REQUEST", "PAY_CREATE_REVOLVING_REPLENISHMENT"]);
+var paymentRequestActions = new Set([
+	"PAY_CREATE",
+	"PAY_CREATE_STATEMENT_REQUEST",
+	"PAY_CREATE_REVOLVING_REPLENISHMENT"
+]);
 var paymentWriteCollections = {
+	PAY_CREATE: [
+		"payments",
+		"documents",
+		"obligations"
+	],
 	PAY_CREATE_STATEMENT_REQUEST: [
 		"payments",
 		"documents",
@@ -131090,6 +131184,8 @@ function onlyRecordChanged(before, after, id) {
 function paymentWriteCases(before, after, action) {
 	const collections = paymentWriteCollections[action.type];
 	const previousHistory = before.history || [], currentHistory = after.history || [];
+	const creating = action.type === "PAY_CREATE";
+	if (creating && !["documentos", "independiente"].includes(action.payload.source)) return null;
 	if (!collections || before.expedientes.length !== after.expedientes.length || !before.expedientes.every((exp, index) => exp.id === after.expedientes[index].id) || !unchangedPrefix(previousHistory, currentHistory)) return null;
 	const changed = new Set([
 		...collections,
@@ -131113,7 +131209,7 @@ function paymentWriteCases(before, after, action) {
 		let records;
 		if (paymentRequestActions.has(action.type)) {
 			const saved = after.payments.at(-1);
-			if (after.payments.length !== before.payments.length + 1 || !unchangedPrefix(before.payments, after.payments) || saved?.statementId !== statementId) return null;
+			if (after.payments.length !== before.payments.length + 1 || !unchangedPrefix(before.payments, after.payments) || (creating ? !saved?.sourceKey || saved.sourceKey !== action.payload.sourceKey : saved?.statementId !== statementId)) return null;
 			if (action.type === "PAY_CREATE_REVOLVING_REPLENISHMENT" && !sameRecords(before.paymentStatements, after.paymentStatements) && !onlyRecordChanged(before.paymentStatements || [], after.paymentStatements || [], statementId)) return null;
 			records = [saved];
 		} else {
@@ -131135,9 +131231,11 @@ async function projectPaymentWriteChanges(before, after, action, attachmentRefer
 	if (!options?.paymentManagement) return null;
 	const caseProjectionIds = paymentWriteCases(before, after, action);
 	if (!caseProjectionIds) return null;
+	const cases = (action.type === "PAY_CREATE" ? after.payments.at(-1) : null) && options.serviceWriteContext ? serviceWriteProjectionCases(before, after, caseProjectionIds) : null;
 	return scopedQueryUpdates(before, after, attachmentReference, {
 		...options,
-		caseProjectionIds,
+		caseProjectionIds: cases || caseProjectionIds,
+		...cases && { serviceWriteCaseIds: cases },
 		preserveConfirmedArticleDirectory: true
 	});
 }
@@ -131787,7 +131885,8 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 					part,
 					block
 				}, null),
-				onProgress: stagingProgress
+				onProgress: stagingProgress,
+				digestCache: paymentReaderCache?.blockDigests
 			});
 		}
 		async function commitQueries(pages, replace) {
@@ -131853,7 +131952,10 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 				serviceWriteContext: paymentManagement,
 				pause
 			};
-			const scopedUpdates = projectTransportDraftChanges(before, after, action, referenceFor, projectionOptions) ?? await projectPaymentWriteChanges(before, after, action, referenceFor, projectionOptions) ?? await projectProformaOpeningChanges(before, after, action, referenceFor, projectionOptions) ?? await projectImportWorkflowChanges(before, after, action, referenceFor, {
+			const scopedUpdates = projectTransportDraftChanges(before, after, action, referenceFor, projectionOptions) ?? await projectPaymentWriteChanges(before, after, action, referenceFor, {
+				...projectionOptions,
+				confirmedDigests
+			}) ?? await projectProformaOpeningChanges(before, after, action, referenceFor, projectionOptions) ?? await projectImportWorkflowChanges(before, after, action, referenceFor, {
 				...projectionOptions,
 				confirmedDigests
 			}) ?? await projectTransportLinkChanges(before, after, action, referenceFor, {
@@ -131924,7 +132026,9 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 		let entries = [];
 		const paymentReaderCache = shared && needsPaymentReaderReplacement(action) ? {
 			cleanSubtrees: /* @__PURE__ */ new WeakSet(),
-			serializedRows: /* @__PURE__ */ new WeakMap()
+			serializedRows: /* @__PURE__ */ new WeakMap(),
+			serializedFields: /* @__PURE__ */ new WeakMap(),
+			blockDigests: /* @__PURE__ */ new WeakMap()
 		} : void 0;
 		async function saveEntry() {
 			expectedRevision ??= revision;
