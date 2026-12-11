@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/NaraConsultores/naraflows-web",
-  "commit": "c447086e4821ce73e8ec29d1af040c713b57ddb2",
+  "commit": "75756c9b535f01ac8b8fe1a5a3a1c4cd6f2fa40b",
   "url": "https://demo.naraconsultores.com/NaraFlows/",
   "compatibilityUrl": "https://demo.naraconsultores.com/NaraBizagui/",
   "files": {
@@ -23,9 +23,9 @@
     "erd-editor.js": "2af91abc2988640872872912a13cb851aea40f39e589ff26a4aa2052536d4263",
     "erd-model.js": "4d77a9fa27e241ec11f1110565ae9cb149362fe890a3a35c945174d69d69bd02",
     "erd-search.js": "7c2431e6486c8d07109677ab2a79667bf272afc0484a4086058d09d7ecfc0c1c",
-    "index.html": "744e8fd44e690cbfe89d87eeb4a707f0079209483c4798b51afd30653ace8266",
+    "index.html": "03713a3540ee8c5dd1678e829d179c8aaa0afa7243522315917fe0cd60d67f97",
     "instant-edit.js": "a5b55f83b2dea6746c323313990cf18b91993aa770aed446d433a6d188dca1a2",
-    "manifest.json": "00e03af57e1afbe488fc6ffbd0cb3a59ad2c4171ea2157ad5c8d7b20b9a2feea",
+    "manifest.json": "5fb3e57b70dae068eeb083f14807624425ec5abaeb48809e003729ed22438093",
     "mcp-bridge.js": "ad619a8906c209066191a1ca4b92825b3019d5ed2e00d39d672cd05445ea1547",
     "mcp-editor.js": "101a876942d949a258ff7310b957f62a0fd3082450caa2c8ceaf8730abea5749",
     "microsoft-auth.html": "04d201022f497eb980020b9d2f25312b098a20d551436cc513c68cce6a8b7ba4",
@@ -33,7 +33,7 @@
     "microsoft-lifecycle.js": "f1c4da3238ccf5c67fdb71c99e8414bc1aecc7a02fdc2125296d05bfc58d78fb",
     "microsoft-ui.js": "2f7554cbf94c6fb60a7d258ae869ae6ca6f22008ceb14e6206a4389a79f1fdd9",
     "modelador.css": "b4310b0409bca8b6597c248aa0589e498fe89ab7cb1a73f994589c428068fb85",
-    "modelador.js": "12aa37b73c9602494ca4e5284b71c3fcf18f7c913095494aaef208b761e0723a",
+    "modelador.js": "74ecf2e5f6e51f81d7629e25016739161a57087b14d320dcf968c1603d84936a",
     "sheets.js": "e11495ba9093cfddba6f8cde0d0600ce71ce9b91f2b4429be0e126a725e3374e",
     "tab-ownership.js": "95d96466274e1b518df5ec69df1e4c85d11600dc9240e1c9235e6f062746526d",
     "vendor/LICENSE.txt": "5788cf8bd61481776cee1c943595525499a1355c045e9244f92e6c8092c06770",
