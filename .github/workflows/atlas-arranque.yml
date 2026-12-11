@@ -88,6 +88,21 @@ jobs:
           fi
           exit "$status"
 
+      - name: Preparar bloques compatibles de Pagos
+        if: github.event_name != 'push' && !inputs.prepare_screen_queries
+        shell: bash
+        run: |
+          log="$RUNNER_TEMP/atlas-payment-witness.log"
+          status=0
+          node --max-old-space-size=5120 .github/atlas/payment-witness-239/refresh-witness.mjs demo-app-importaciones-cp .github/atlas/payment-witness-239 2>&1 | tee "$log" || status=$?
+          if [ "$status" -ne 0 ] && grep -qE 'HTTP (409|429|5[0-9]{2})|fetch failed|TimeoutError' "$log"; then
+            echo "::warning title=ATLAS Pagos::La compatibilidad se volverá a preparar en la siguiente consolidación."
+            exit 0
+          fi
+          exit "$status"
+        env:
+          ATLAS_STARTUP_PAYMENT_WITNESS: 'true'
+
   preparar_estados_209:
     if: github.event_name == 'workflow_dispatch' && inputs.prepare_versioned_statements
     runs-on: ubuntu-latest
