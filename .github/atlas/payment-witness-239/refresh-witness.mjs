@@ -166,7 +166,7 @@ async function refreshBatch({ contract, sourceContract, includeQueries, endpoint
     const current = await response.json()
     if (current.revision > snapshot.revision) return true
     if (current.status === 'ready' && current.revision === snapshot.revision) return
-    if (snapshot.target !== snapshot.revision) {
+    if (snapshot.target !== snapshot.revision || (witnessMode && snapshot.checkpoint !== snapshot.revision)) {
       console.log('ATLAS: Estados de cuenta esperan el próximo lote consolidado.')
       return
     }

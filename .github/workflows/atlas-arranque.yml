@@ -14,6 +14,11 @@ on:
         description: Preparar solo Estados de cuenta de ATLAS .209
         type: boolean
         default: false
+      prepare_payment_witness:
+        description: Preparar las lecturas y los bloques de Pagos en la revisión consolidada
+        type: boolean
+        default: false
+
   push:
     branches: [main]
     paths:
@@ -26,12 +31,12 @@ permissions:
   id-token: write
 
 concurrency:
-  group: ${{ github.event_name == 'workflow_dispatch' && inputs.prepare_versioned_statements && 'atlas-estados-de-cuenta-209' || 'atlas-estado-arranque-compartido' }}
+  group: ${{ github.event_name == 'workflow_dispatch' && inputs.prepare_payment_witness && 'atlas-bloques-pagos' || github.event_name == 'workflow_dispatch' && inputs.prepare_versioned_statements && 'atlas-estados-de-cuenta-209' || 'atlas-estado-arranque-compartido' }}
   cancel-in-progress: false
 
 jobs:
   actualizar:
-    if: github.event_name != 'workflow_dispatch' || !inputs.prepare_versioned_statements
+    if: github.event_name != 'workflow_dispatch' || (!inputs.prepare_versioned_statements && !inputs.prepare_payment_witness)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -104,7 +109,7 @@ jobs:
           ATLAS_STARTUP_PAYMENT_WITNESS: 'true'
 
   preparar_estados_209:
-    if: github.event_name == 'workflow_dispatch' && inputs.prepare_versioned_statements
+    if: github.event_name == 'workflow_dispatch' && inputs.prepare_versioned_statements && !inputs.prepare_payment_witness
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -123,3 +128,28 @@ jobs:
           cache: npm
           cache-dependency-path: .github/atlas/statement-209/package-lock.json
       - run: node --max-old-space-size=5120 .github/atlas/statement-209/refresh-statements.mjs demo-app-importaciones-cp
+
+  preparar_lecturas_pagos:
+    if: github.event_name == 'workflow_dispatch' && inputs.prepare_payment_witness
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Validar modo de ejecución
+        if: inputs.prepare_screen_queries || inputs.prepare_versioned_statements
+        run: echo 'Selecciona una sola preparación manual.' >&2; exit 1
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/atlas/payment-witness-239
+            .github/atlas/statement-209
+            demo-app-importaciones-cp
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Preparar lecturas de Estados de cuenta
+        run: node --max-old-space-size=5120 .github/atlas/statement-209/refresh-statements.mjs demo-app-importaciones-cp
+      - name: Preparar bloques compatibles
+        env:
+          ATLAS_STARTUP_PAYMENT_WITNESS: 'true'
+        run: node --max-old-space-size=5120 .github/atlas/payment-witness-239/refresh-witness.mjs demo-app-importaciones-cp .github/atlas/payment-witness-239
