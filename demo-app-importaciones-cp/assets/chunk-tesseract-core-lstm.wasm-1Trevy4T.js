@@ -1,0 +1,1 @@
+var e=`/demo-app-importaciones-cp/assets/tesseract-core-lstm.wasm-DhgzXyTR.js`;export{e as default};

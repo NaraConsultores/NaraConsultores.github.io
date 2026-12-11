@@ -47043,7 +47043,6 @@ function applyPaymentAction(state, action) {
 				const company = requireStatementCompany(statement.company);
 				for (const { source } of rows) requireStatementCompany(source.company, company);
 			}
-			requireCondition(rows.every((row) => !row.missing.length), "Completa las OC y OI requeridas de las facturas del corte.");
 			payment.supplierCondition = paymentConditionSnapshot(condition);
 			payment.invoiceReferences = rows.map((row) => ({
 				...row.reference,

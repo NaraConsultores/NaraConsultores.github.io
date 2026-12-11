@@ -1,0 +1,1 @@
+var e=`/demo-app-importaciones-cp/assets/ocr-CYZ2qwst/eng.traineddata.gz`;export{e as default};
