@@ -31,8 +31,8 @@ permissions:
   id-token: write
 
 concurrency:
-  group: ${{ github.event_name == 'workflow_dispatch' && inputs.prepare_payment_witness && 'atlas-bloques-pagos' || github.event_name == 'workflow_dispatch' && inputs.prepare_versioned_statements && 'atlas-estados-de-cuenta-209' || 'atlas-estado-arranque-compartido' }}
-  cancel-in-progress: false
+  group: atlas-estado-arranque-compartido
+  queue: max
 
 jobs:
   actualizar:
