@@ -115943,7 +115943,9 @@ function stampExpedienteChanges(previous, next, action) {
 				updatedAt: action.at
 			};
 			let dataUnchanged = before === exp;
-			if (!dataUnchanged) {
+			const previousServices = before.importaciones?.services, services = exp.importaciones?.services;
+			const serviceCountChanged = Array.isArray(previousServices) && Array.isArray(services) && previousServices.length !== services.length;
+			if (!dataUnchanged && !serviceCountChanged) {
 				const oldData = businessData(before), newData = businessData(exp);
 				dataUnchanged = sameEntries(oldData, newData, ([key, value], [nextKey, nextValue]) => key === nextKey && samePlainData(value, nextValue)) || JSON.stringify(Object.fromEntries(oldData)) === JSON.stringify(Object.fromEntries(newData));
 			}
@@ -126360,7 +126362,7 @@ function decodeQueryBytes(base64) {
 	for (let index = 0; index < text.length; index++) bytes[index] = text.charCodeAt(index);
 	return bytes;
 }
-async function packCaseQueries(pages, pause) {
+async function packCaseQueries(pages, pause, compressJson) {
 	const packed = [];
 	for (const page of pages) {
 		const frame = pause?.();
@@ -126388,8 +126390,11 @@ async function packCaseQueries(pages, pause) {
 			} : page);
 			continue;
 		}
-		const stream = new Blob([json]).stream().pipeThrough(new CompressionStream("gzip"));
-		const workspaceGzip = encodeQueryBytes(new Uint8Array(await new Response(stream).arrayBuffer()));
+		let workspaceGzip = compressJson?.(json);
+		if (!workspaceGzip || optionalWriteContext && workspaceGzip.length > maxEncodedWriteContext) {
+			const stream = new Blob([json]).stream().pipeThrough(new CompressionStream("gzip"));
+			workspaceGzip = encodeQueryBytes(new Uint8Array(await new Response(stream).arrayBuffer()));
+		}
 		if (optionalWriteContext && workspaceGzip.length > maxEncodedWriteContext) continue;
 		packed.push({
 			...page,
@@ -129649,12 +129654,20 @@ function articleDirectory(state) {
 		}
 	};
 	const real = state.ui?.dataProfile === "REAL_LOCAL";
+	const defaults = real ? {
+		...state,
+		ui: {
+			...state.ui,
+			realBuyerActor: "",
+			realImporterActor: ""
+		}
+	} : state;
 	const actors = Object.fromEntries(Object.entries({
 		Compras: "buyers",
 		Importaciones: "importers"
 	}).map(([role, catalog]) => [role, {
-		defaultLabel: actorForRole(state, role),
-		defaultKey: articleSearchText(actorForRole(state, role)).trim(),
+		defaultLabel: actorForRole(defaults, role),
+		defaultKey: articleSearchText(actorForRole(defaults, role)).trim(),
 		catalog,
 		options: real ? (state.catalogs?.[catalog] || []).filter((item) => item.active !== false).map(({ id, label }) => ({
 			id,
@@ -129692,8 +129705,8 @@ function articleDirectory(state) {
 			dataProfile: state.ui?.dataProfile,
 			dataAsOf: state.ui?.dataAsOf,
 			scenarioDate: state.ui?.scenarioDate,
-			realBuyerActor: state.ui?.realBuyerActor,
-			realImporterActor: state.ui?.realImporterActor
+			realBuyerActor: defaults.ui?.realBuyerActor,
+			realImporterActor: defaults.ui?.realImporterActor
 		},
 		actors,
 		real
@@ -131445,6 +131458,13 @@ var translationWrites = new Set([
 ]);
 var purchaseScopeKeys = (exp) => [exp, exp.compras?.reviewIdentityContext].filter(Boolean).map(({ company, supplier }) => JSON.stringify([company || exp.company, supplier || exp.supplier]));
 var importWorkflowWrites = new Set([
+	"IMPORT18_LOAD_SOURCE",
+	"IMPORT18_SET_TARIFF_MODE",
+	"IMPORT18_SET_TARIFF_OPTIONS",
+	"IMPORT18_ADJUST_CHECK",
+	"IMPORT18_REVIEW_PREFERENCE",
+	"IMPORT18_COMPARE",
+	"IMPORT18_CONFIRM_REVIEW",
 	"IMPORT_SAVE_AGENCY",
 	"IMPORT_SET_TLC",
 	"IMPORT_SET_INSURANCE",
@@ -131708,6 +131728,27 @@ async function projectPaymentWriteChanges(before, after, action, attachmentRefer
 		preserveConfirmedArticleDirectory: true
 	});
 }
+function persistedContent(data) {
+	if (!data) return data;
+	const clean = (ui) => {
+		if (!ui || !("realBuyerActor" in ui || "realImporterActor" in ui)) return ui;
+		const copy = { ...ui };
+		delete copy.realBuyerActor;
+		delete copy.realImporterActor;
+		return copy;
+	};
+	const ui = clean(data.ui);
+	const nested = clean(data.workspace?.ui);
+	if (ui === data.ui && nested === data.workspace?.ui) return data;
+	return {
+		...data,
+		...ui !== data.ui && { ui },
+		...nested !== data.workspace?.ui && { workspace: {
+			...data.workspace,
+			ui: nested
+		} }
+	};
+}
 async function pageSignature(page, json) {
 	const { resource, key } = page;
 	return {
@@ -131722,7 +131763,7 @@ async function refreshSharedQueryDigests(previous, updates) {
 	for (const page of updates) {
 		const id = pageKey$1(page);
 		if (page.data === null) digests.delete(id);
-		else digests.set(id, await pageSignature(page, page.resource === "expedientes" ? "" : JSON.stringify(page.data)));
+		else digests.set(id, await pageSignature(page, page.resource === "expedientes" ? "" : JSON.stringify(persistedContent(page.data))));
 	}
 	return digests;
 }
@@ -131847,7 +131888,7 @@ async function scopedQueryUpdates(before, after, attachmentReference, options) {
 		if (frame) await frame;
 		const id = pageKey$1(page);
 		const original = previous.get(id);
-		if (page.resource === "expedientes" || !original || !sameProjectedJson(original.data, page.data)) updates.push(page);
+		if (page.resource === "expedientes" || !original || !sameProjectedJson(persistedContent(original.data), persistedContent(page.data))) updates.push(page);
 		previous.delete(id);
 	}
 	for (const { resource, key } of previous.values()) updates.push({
@@ -131884,8 +131925,9 @@ async function sharedQueryChanges(before, after, attachmentReference, options, c
 				continue;
 			}
 			const prior = previous.get(id);
-			const json = JSON.stringify(data);
-			const sameData = confirmedDigests ? void 0 : json === JSON.stringify(prior?.data);
+			const content = persistedContent(data);
+			const json = JSON.stringify(content);
+			const sameData = confirmedDigests ? void 0 : json === JSON.stringify(persistedContent(prior?.data));
 			pending.push(pageSignature(page, json).then((signature) => ({
 				page,
 				id,
@@ -136029,7 +136071,53 @@ var envelopeFields = new Set([
 ]);
 var envelope = (resource, data) => Object.fromEntries(Object.entries(data).filter(([key]) => !envelopeFields.has(key) && !(key === "dateCaseIds" && sortedQueueRows.has(resource + ":/rows"))));
 var packed = (data) => Array.from(envelopeFields).some((key) => Object.hasOwn(data, key));
-function scopedWriteChanges(before, after, { options, skip, includes = () => false, newReferences = [], beforeProjection }) {
+var projectedCaseResources = new Set([
+	"compras-facturas",
+	"compras-cotejo",
+	"liberacion",
+	"importaciones-general",
+	"importaciones-agencia",
+	"importaciones-servicios",
+	"importaciones-aranceles"
+]);
+var projectedCosteoFields = [
+	"status",
+	"currentVersion",
+	"draft",
+	"activeAttemptId"
+];
+function separateCaseHeader(row) {
+	const { stage, updatedAt, ...data } = row;
+	const header = {};
+	if (object(data.costeo?.followup)) {
+		const followup = { ...data.costeo.followup };
+		for (const field of projectedCosteoFields) {
+			if (Object.hasOwn(followup, field)) header[field] = followup[field];
+			delete followup[field];
+		}
+		data.costeo = {
+			...data.costeo,
+			followup
+		};
+	}
+	return {
+		stage,
+		updatedAt,
+		data,
+		header
+	};
+}
+function retainedCaseWorkspace({ resource, key, previous, current }) {
+	if (!projectedCaseResources.has(resource) || !previous?.workspace?.expediente || !current.workspace?.expediente) return null;
+	const { expediente: oldCase, ...oldWorkspace } = previous.workspace;
+	const { expediente: newCase, ...newWorkspace } = current.workspace;
+	const before = separateCaseHeader(oldCase), after = separateCaseHeader(newCase);
+	if (oldCase.id !== key || newCase.id !== key || current.expediente?.id !== key || after.stage !== current.expediente.stage || after.updatedAt !== current.expediente.updatedAt || typeof after.stage !== "string" || typeof after.updatedAt !== "string" || !equal(before.data, after.data) || !equal(oldWorkspace, newWorkspace)) return null;
+	const fields = projectedCosteoFields.filter((field) => !equal(before.header[field], after.header[field]));
+	if (fields.some((field) => !Object.hasOwn(after.header, field))) return null;
+	return Object.fromEntries(fields.map((field) => [field, after.header[field]]));
+}
+function scopedWriteChanges(before, after, { options, skip, includes = () => false, newReferences = [], beforeProjection, snapshotData }) {
 	const references = /* @__PURE__ */ new WeakMap();
 	for (const { versions } of before.documents) for (const version of versions || []) if (version.blob && version.stored) references.set(version.blob, version.stored);
 	for (const [blob, stored] of newReferences) references.set(blob, stored);
@@ -136048,7 +136136,7 @@ function scopedWriteChanges(before, after, { options, skip, includes = () => fal
 		});
 		return JSON.parse(encoded, (key, value) => key === "catalogSnapshot" && Array.isArray(value) && value[0] === catalogToken ? catalogs[value[1]] : value);
 	};
-	const snapshot = (data) => {
+	const snapshot = snapshotData ?? ((data) => {
 		const workspace = data.workspace;
 		const hasCatalog = (record) => {
 			const review = record?.importaciones?.review;
@@ -136073,7 +136161,7 @@ function scopedWriteChanges(before, after, { options, skip, includes = () => fal
 			copy.workspace.costingGroups[index].tariffReview = tariffReviews.get(tariffReview);
 		});
 		return copy;
-	};
+	});
 	const projection = {
 		...options,
 		includePurchaseOrderBaselines: false
@@ -136186,7 +136274,7 @@ function onlyCaseTrashHeader(previous, current, key) {
 	const otherFields = (expediente) => Object.fromEntries(Object.entries(expediente).filter(([field]) => field !== "lifecycle" && field !== "updatedAt"));
 	return equal(otherFields(prior), otherFields(next));
 }
-async function applyServiceWritePages(stored, changes, { allowCreate, purchaseHeader, movedPaymentId, financialServiceEdit, sequential, caseTrash, encodeGzip, decodeGzip } = {}) {
+async function applyServiceWritePages(stored, changes, { allowCreate, purchaseHeader, movedPaymentId, financialServiceEdit, sequential, caseTrash, encodeGzip, decodeGzip, keepCaseBody } = {}) {
 	const actual = new Map(stored.map((page) => [pageKey(page), page]));
 	const apply = async (change) => {
 		const { resource, key, previous, current } = change;
@@ -136239,7 +136327,25 @@ async function applyServiceWritePages(stored, changes, { allowCreate, purchaseHe
 					}
 				};
 			}
-			if (packed(current) && !equal(previous.workspace, current.workspace)) data = caseTrash && onlyCaseTrashHeader(previous.workspace, current.workspace, key) && await patchStoredCaseTrashWorkspace(data, previous.workspace.expediente, current.workspace.expediente, equal) || await replaceScreenWorkspace(data, merge(previous.workspace, current.workspace, await unpackScreenWorkspace(persisted, decodeGzip), path + "/workspace"), encodeGzip);
+			if (packed(current) && !equal(previous.workspace, current.workspace)) {
+				const header = keepCaseBody && packed(persisted) && retainedCaseWorkspace(change);
+				if (header && data.expediente?.id === key && data.expediente.stage === current.expediente.stage && data.expediente.updatedAt === current.expediente.updatedAt) {
+					const followup = {
+						...data.workspaceCosteoFollowup,
+						...header
+					};
+					return {
+						resource,
+						key,
+						data: {
+							...data,
+							workspaceCaseHeader: true,
+							...Object.keys(followup).length && { workspaceCosteoFollowup: followup }
+						}
+					};
+				}
+				data = caseTrash && onlyCaseTrashHeader(previous.workspace, current.workspace, key) && await patchStoredCaseTrashWorkspace(data, previous.workspace.expediente, current.workspace.expediente, equal) || await replaceScreenWorkspace(data, merge(previous.workspace, current.workspace, await unpackScreenWorkspace(persisted, decodeGzip), path + "/workspace"), encodeGzip);
+			}
 		}
 		if (resource === "costeo-bandeja") return markFollowupDatePage({
 			resource,
