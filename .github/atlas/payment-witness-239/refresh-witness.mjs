@@ -24,7 +24,8 @@ async function request(label, url, options, timeout = 55_000) {
       return await fetch(url, { ...options, redirect: 'error', signal: AbortSignal.timeout(timeout) })
     } catch (error) {
       const reason = error?.cause?.code || error?.name || 'error'
-      if (attempt || reason !== 'TimeoutError' && !temporaryConnectionErrors.has(reason))
+      const retryIdentity = label === 'OIDC de GitHub' && reason === 'EPIPE'
+      if (attempt || reason !== 'TimeoutError' && !temporaryConnectionErrors.has(reason) && !retryIdentity)
         throw Error(`${label}: ${reason}`, { cause: error })
       console.log(`ATLAS: se interrumpió ${label}. Reintentando (${reason}).`)
       await new Promise(resolve => setTimeout(resolve, 1000))
@@ -117,7 +118,19 @@ async function installStatementPages(endpoint, revision, queries) {
   return submit([], true)
 }
 
-async function installPaymentWitness(endpoint, revision, witness) {
+// SHA-256 over the encoded bytes is independent of order, revision and case.
+// Never replace the current header or source with a previous revision's values.
+function witnessPacket(block, known) {
+  const data = block?.fragment?.data
+  if (!known.size || typeof data !== 'string' || data.length < 4096) return block
+  const reuse = sha256(data)
+  if (!known.has(reuse)) return block
+  const fragment = { ...block.fragment }
+  delete fragment.data
+  return { ...block, fragment, reuse }
+}
+
+async function installPaymentWitness(endpoint, revision, witness, known) {
   if (witness?.encoding !== 'deflate-blocks-v1' || !Array.isArray(witness.blocks) || !witness.blocks.length)
     throw Error('Faltan los bloques compatibles de Pagos.')
   const { encoding, files, blocks } = witness
@@ -125,7 +138,13 @@ async function installPaymentWitness(endpoint, revision, witness) {
   const batchLimit = 6 * 1024 * 1024
   const batches = []
   let batch = [], start = 0, bytes = Buffer.byteLength(JSON.stringify(manifest)) + 100
-  for (const block of blocks) {
+  let reused = 0, avoided = 0
+  for (const original of blocks) {
+    const block = witnessPacket(original, known)
+    if (block !== original) {
+      reused++
+      avoided += Buffer.byteLength(original.fragment.data)
+    }
     const size = Buffer.byteLength(JSON.stringify(block)) + 1
     if (batch.length && bytes + size > batchLimit) {
       batches.push({ ...manifest, start, blocks: batch })
@@ -138,16 +157,15 @@ async function installPaymentWitness(endpoint, revision, witness) {
     if (bytes > batchLimit) throw Error('Un bloque de compatibilidad supera el límite.')
   }
   if (batch.length) batches.push({ ...manifest, start, blocks: batch })
-  for (let offset = 0; offset < batches.length; offset += 3) {
-    const responses = await Promise.all(batches.slice(offset, offset + 3).map(async payload => {
-      const response = await installBatch(endpoint, JSON.stringify(payload))
-      if (response.status === 409) return false
-      if (!response.ok) throw Error('Payment compatibility witness HTTP ' + response.status)
-      const stored = await response.json()
-      return stored.revision === revision && ['staged', 'ready'].includes(stored.status)
-    }))
-    if (!responses.every(Boolean)) return false
+  // Keep maintenance from competing with interactive saves in three workers at once.
+  for (const payload of batches) {
+    const response = await installBatch(endpoint, JSON.stringify(payload))
+    if (response.status === 409) return false
+    if (!response.ok) throw Error('Payment compatibility witness HTTP ' + response.status)
+    const stored = await response.json()
+    if (stored.revision !== revision || !['staged', 'ready'].includes(stored.status)) return false
   }
+  console.log(`ATLAS Pagos · ${reused} de ${blocks.length} bloques reutilizados · ${avoided} bytes omitidos · ${batches.length} lotes`)
   const response = await installBatch(endpoint, JSON.stringify({ ...manifest, start: null, blocks: [], complete: true }))
   if (response.status === 409) return false
   if (!response.ok) throw Error('Payment compatibility witness HTTP ' + response.status)
@@ -160,10 +178,13 @@ async function refreshBatch({ contract, sourceContract, includeQueries, endpoint
   const view = await request('la consulta de revisión', endpoint, { headers: await authorization() })
   if (!view.ok) throw Error(`Checkpoint status HTTP ${view.status}`)
   const snapshot = await view.json()
+  const known = new Set()
   if (statementEndpoint) {
     const response = await request('la revisión de Estados de cuenta', statementEndpoint, { headers: await authorization() })
     if (!response.ok) throw Error('Statement projection status HTTP ' + response.status)
     const current = await response.json()
+    if (witnessMode && current.revision === snapshot.revision && Array.isArray(current.reuseV1))
+      for (const digest of current.reuseV1) known.add(digest)
     if (current.revision > snapshot.revision) return true
     if (current.status === 'ready' && current.revision === snapshot.revision) return
     if (snapshot.target !== snapshot.revision || (witnessMode && snapshot.checkpoint !== snapshot.revision)) {
@@ -217,7 +238,7 @@ async function refreshBatch({ contract, sourceContract, includeQueries, endpoint
   if (witnessMode) {
     if (next.revision !== snapshot.target || next.contract !== contract)
       throw Error('La revisión de compatibilidad no coincide con el arranque consolidado.')
-    const installed = await installPaymentWitness(statementEndpoint, next.revision, next.witness)
+    const installed = await installPaymentWitness(statementEndpoint, next.revision, next.witness, known)
     if (installed) console.log(`ATLAS: bloques compatibles de Pagos preparados en revisión ${next.revision}.`)
     return !installed
   }
