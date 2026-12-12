@@ -16,6 +16,6 @@
     "costeoCommercialSupportProjection",
     "costeoDeliveryWriteProjection"
   ],
-  "release": "0.16.247-demo.8",
-  "processorSha256": "a55b83054733c2a0e4845fe2f4a1b9b91739bf9e4ff643e9eb9caf2fced726cc"
+  "release": "0.16.247-demo.9",
+  "processorSha256": "a14c04e8349c2ace5110a78285a3a1804c0dcf18bdc5aa2fe1766ca20ba231b5"
 }
