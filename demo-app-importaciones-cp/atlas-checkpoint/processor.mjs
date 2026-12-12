@@ -125290,6 +125290,11 @@ function purchaseOrderBaselines(sources) {
 		version.includedApplicationIds || []
 	]] : []));
 }
+function purchaseReviewOwner(listing) {
+	const owner = { ...listing };
+	delete owner.updatedAt;
+	return owner;
+}
 function projectPurchaseReview(state, exp, capture, listings, documentLookup, caseDocuments, orders, includeOrderBaselines) {
 	const compras = exp.compras || {};
 	const jdeVersions = compras.jde?.versions || [];
@@ -125331,7 +125336,7 @@ function projectPurchaseReview(state, exp, capture, listings, documentLookup, ca
 		...(compras.deliveries || []).map((item) => item.documentId),
 		...invoices.flatMap((invoice) => invoice.translations.map((item) => item.documentId))
 	])].map((id) => documentLookup.get(id)).filter(Boolean);
-	const related = [...new Set(documents.flatMap((doc) => doc.expedienteIds || []))].filter((id) => id !== exp.id && listings.has(id)).map((id) => listings.get(id));
+	const related = [...new Set(documents.flatMap((doc) => doc.expedienteIds || []))].filter((id) => id !== exp.id && listings.has(id)).map((id) => purchaseReviewOwner(listings.get(id)));
 	const orderBaselines = includeOrderBaselines && purchaseOrderBaselines(focusedSources);
 	return {
 		workspace: {
@@ -131567,6 +131572,15 @@ function projectExpedienteBoard(state, { paymentManagement, costeoDeliveryWriteC
 		]))
 	};
 }
+function withTransportLink(exp, linkedCases) {
+	return linkedCases.has(exp.id) ? {
+		...exp,
+		importaciones: {
+			...exp.importaciones,
+			transportLinked: true
+		}
+	} : exp;
+}
 function* sharedQueryPages(state, attachmentReference, { paymentManagement = false, openedExpedienteId, caseProjectionIds, includePurchaseOrderBaselines = true, omitOpeningPaymentDirectory = false, serviceWriteContext = false, serviceWriteCaseIds, costeoDeliveryWriteContext = false, proformaOpeningWriteContext = false, omitArticleConsultation = false, warehouseRecordIds, warehousePurchaseFacts, paymentAccountChanges } = {}) {
 	state = projectEarlyOpenings(state);
 	const belongsToProjection = (id) => openedExpedienteId ? id === openedExpedienteId : !caseProjectionIds || caseProjectionIds.has(id);
@@ -131590,13 +131604,7 @@ function* sharedQueryPages(state, attachmentReference, { paymentManagement = fal
 	}
 	for (const event of state.history || []) if (event.expedienteId && belongsToProjection(event.expedienteId)) appendById(byEvent, event.expedienteId, fields(event, historyFields));
 	const linkedCases = linkedTransportExpedientes(state);
-	const listings = new Map(board.expedientes.map((exp) => [exp.id, linkedCases.has(exp.id) ? {
-		...exp,
-		importaciones: {
-			...exp.importaciones,
-			transportLinked: true
-		}
-	} : exp]));
+	const listings = new Map(board.expedientes.map((exp) => [exp.id, withTransportLink(exp, linkedCases)]));
 	const cases = new Map(state.expedientes.map((exp) => [exp.id, exp]));
 	const originalDocuments = new Map(sourceDocuments.map((doc) => [doc.id, doc]));
 	const servicePayments = /* @__PURE__ */ new Map();
@@ -132172,6 +132180,23 @@ function addChangedRecordCases(affected, before, after) {
 	}
 	for (const row of previous.values()) for (const id of row.expedienteIds || []) affected.add(id);
 }
+function unchangedReviewEvidence(before, after, documents) {
+	const touched = new Set(documents.map((doc) => doc.id));
+	const sourceIds = /* @__PURE__ */ new Set();
+	for (const source of after.comprasOrderSources || []) for (const version of source.versions || []) if (touched.has(version.documentId)) sourceIds.add(version.documentId);
+	if (!sourceIds.size) return true;
+	const isSource = (doc) => sourceIds.has(doc.id);
+	const originals = before.documents.filter(isSource);
+	if (!sameRecords(originals, after.documents.filter(isSource))) return false;
+	const ids = new Set(originals.flatMap((doc) => doc.expedienteIds));
+	function owners(state) {
+		const prepared = projectEarlyOpenings(state);
+		const grouped = new Set((prepared.costingGroups || []).flatMap((group) => group.expedienteIds));
+		const linked = linkedTransportExpedientes(prepared);
+		return prepared.expedientes.filter((exp) => ids.has(exp.id)).map((exp) => purchaseReviewOwner(withTransportLink(expedienteListItem(exp, prepared, grouped), linked)));
+	}
+	return sameProjectedJson(owners(before), owners(after));
+}
 async function projectImportWorkflowChanges(before, after, action, attachmentReference, options) {
 	if (!options?.paymentManagement || before.ui?.dataProfile !== "REAL_LOCAL" || !importWorkflowWrites.has(action.type) || action.type === "IMPORT_ATTACH_DOCUMENT" && action.payload?.documentId || before.expedientes.length !== after.expedientes.length || before.expedientes.some((exp, index) => exp.id !== after.expedientes[index].id) || !unchangedPrefix(before.history, after.history) || [...new Set([...Object.keys(before), ...Object.keys(after)])].some((key) => !importWorkflowCollections.has(key) && !sameRecords(before[key], after[key]))) return null;
 	const origin = action.payload?.expedienteId;
@@ -132184,8 +132209,7 @@ async function projectImportWorkflowChanges(before, after, action, attachmentRef
 	const documents = [...before.documents, ...after.documents].filter((row) => row.expedienteIds?.some((id) => affected.has(id)));
 	for (const document of documents) for (const id of document.expedienteIds) affected.add(id);
 	const caseProjectionIds = serviceWriteProjectionCases(before, after, affected);
-	const documentIds = new Set(documents.map((row) => row.id));
-	if (after.comprasOrderSources?.some((source) => source.versions?.some((version) => documentIds.has(version.documentId)))) return null;
+	if (!unchangedReviewEvidence(before, after, documents)) return null;
 	const stableAccounts = sameRecords(before.documents, after.documents) && paymentCaseFactsUnchanged(before, after);
 	return scopedQueryUpdates(before, after, attachmentReference, {
 		...options,
