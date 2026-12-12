@@ -239,6 +239,31 @@ function deletionProblem(state, exp, { previousPolicy = false } = {}) {
 	return "Solo Administrador o las jefaturas autorizadas pueden eliminar expedientes.";
 }
 function reduceExpedienteLifecycle(state, action) {
+	if (action.type === "EXPEDIENTE_RESTORE") {
+		const exp = state.expedientes.find((item) => item.id === action.payload.expedienteId);
+		const role = action.role || state.ui.role;
+		if (!expedienteDeleted(exp) || !canReadTrash({ ui: { role } }) || !admin$1(role) && role !== exp.lifecycle.role) throw Error("Solo Administración o la jefatura que archivó el expediente puede restaurarlo.");
+		const event = {
+			id: action.id,
+			action: action.type,
+			title: "Expediente restaurado",
+			expedienteId: exp.id,
+			actor: action.actor || role,
+			role,
+			at: action.at,
+			area: "Compras",
+			result: "Expediente restaurado",
+			previousLifecycle: exp.lifecycle
+		};
+		return {
+			...state,
+			expedientes: state.expedientes.map((row) => row === exp ? {
+				...row,
+				lifecycle: null
+			} : row),
+			history: [...state.history || [], event]
+		};
+	}
 	if (action.type !== "EXPEDIENTE_SOFT_DELETE") return null;
 	const exp = state.expedientes.find((item) => item.id === action.payload?.expedienteId);
 	const effective = {
@@ -278,6 +303,185 @@ function reduceExpedienteLifecycle(state, action) {
 			reason
 		}]
 	};
+}
+//#endregion
+//#region src/modules/importaciones/serviceInvoiceIdentity.js
+var REPLAY_LEGACY_SERVICE_INVOICE = Symbol("replayLegacyServiceInvoice");
+var serviceIdentityKey = (value) => String(value ?? "").trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+var serviceInvoiceId = (expedienteId, supplier, number) => `service-${expedienteId}-${serviceIdentityKey(supplier)}-${serviceIdentityKey(number)}`;
+function serviceInvoiceExpedientes(expedientes, company, supplier, number) {
+	const vendor = serviceIdentityKey(supplier), consecutive = serviceIdentityKey(number);
+	if (!company || !vendor || !consecutive) return [];
+	return expedientes.filter((exp) => exp.company === company && !expedienteDeleted(exp) && exp.importaciones?.services?.some((service) => !service.insurancePolicy && !service.noAdditionalPayment && serviceIdentityKey(service.supplier) === vendor && serviceIdentityKey(service.number) === consecutive)).map((exp) => exp.id);
+}
+function serviceHasPaymentRequest(state, service) {
+	return Boolean(service?.paymentId || service && state.payments?.some((payment) => payment.applications?.some((row) => row.obligationId === service.id)));
+}
+//#endregion
+//#region src/modules/compras/documentIdentity.js
+var replayPreviousDocuments = Symbol("previous-document-policy");
+var documentActions = new Set([
+	"COMPRA_CREATE_EXPEDIENTE",
+	"COMPRA_ADD_INVOICE",
+	"COMPRA_UPDATE_INVOICE",
+	"IMPORT_ADD_AGENCY_INVOICE",
+	"IMPORT_SAVE_SERVICE",
+	"IMPORT_UPDATE_SERVICE",
+	"EXPEDIENTE_RESTORE"
+]);
+var checksIdentity = (type, p) => documentActions.has(type) || type === "PAY_CREATE" && p?.independentRequest === true;
+var key$9 = (value) => String(value ?? "").normalize("NFC").trim().replace(/\s+/gu, " ").toUpperCase();
+var vendor = (value) => key$9(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+var identity$3 = (row) => JSON.stringify([
+	vendor(row.supplier),
+	row.kind,
+	key$9(row.number)
+]);
+var invoice = (supplier, row) => ({
+	...row,
+	supplier,
+	kind: "Factura",
+	number: row.number
+});
+var authorizer = (type) => type.startsWith("IMPORT_") ? "JefeImportaciones" : "JefeCompras";
+var canAuthorize = (role, type) => [
+	"Admin",
+	"Administrador",
+	"Administración",
+	authorizer(type)
+].includes(role);
+function documentIndex(state) {
+	const rows = [], known = /* @__PURE__ */ new Set(), archived = /* @__PURE__ */ new Set();
+	for (const exp of state.expedientes || []) {
+		if (expedienteDeleted(exp)) {
+			archived.add(exp.id);
+			continue;
+		}
+		function add(doc, kind, service = false) {
+			if (!doc.number) return;
+			rows.push({
+				kind,
+				supplier: doc.supplier || exp.supplier,
+				number: doc.number,
+				company: exp.company,
+				origin: exp.id,
+				id: doc.id || doc.number,
+				documentId: doc.documentId || (kind === "Proforma" ? exp.compras.openingDocumentId : void 0),
+				service,
+				noCommercialValue: doc.noCommercialValue === true
+			});
+			if (doc.id) known.add(doc.id);
+		}
+		for (const doc of exp.compras?.invoices || []) add(doc, "Factura");
+		if (exp.compras?.orders?.length && (exp.compras.openingType === "op" || exp.compras.proformaDocumentOnly || !exp.compras.openingType)) for (const doc of exp.compras?.orders || []) add(doc, "Proforma");
+		for (const doc of exp.importaciones?.services || []) if (!doc.noAdditionalPayment && !doc.insurancePolicy) add(doc, "Factura", true);
+	}
+	for (const ob of state.obligations || []) {
+		if (known.has(ob.id) || ob.type === "proforma" || /^PROFORMA[-:]/i.test(ob.id) || ob.expedienteIds?.length && ob.expedienteIds.every((id) => archived.has(id))) continue;
+		rows.push({
+			kind: "Factura",
+			supplier: ob.supplier,
+			number: ob.number || ob.id,
+			origin: ob.expedienteIds?.[0] || "Pagos",
+			company: ob.company,
+			id: ob.id,
+			documentId: ob.documentId
+		});
+	}
+	return rows;
+}
+function candidates(state, type, p) {
+	if (!checksIdentity(type, p)) return [];
+	const exp = type === "COMPRA_CREATE_EXPEDIENTE" ? null : state.expedientes?.find((row) => row.id === p.expedienteId);
+	if (type === "EXPEDIENTE_RESTORE") return exp ? documentIndex({ expedientes: [{
+		...exp,
+		lifecycle: null
+	}] }) : [];
+	if (type === "PAY_CREATE") return p.obligation ? [invoice(p.obligation.supplier, p.obligation)] : [];
+	if (type.endsWith("_SERVICE")) {
+		const old = exp?.importaciones?.services?.find((row) => row.id === p.serviceId);
+		if (p.insurancePolicy || p.noAdditionalPayment || old?.insurancePolicy || old && identity$3(invoice(old.supplier, old)) === identity$3(invoice(p.supplier, p))) return [];
+		return [invoice(p.supplier, p)];
+	}
+	if (type === "COMPRA_CREATE_EXPEDIENTE") {
+		if (p.openingType === "aviso") return [];
+		if (p.openingType === "op") return (p.proformas || [{ number: p.reference }]).map((row) => ({
+			...row,
+			kind: "Proforma",
+			supplier: p.supplier
+		}));
+	}
+	return (p.invoices || [{
+		...p,
+		number: p.number || p.reference
+	}]).filter((row) => {
+		if (type !== "COMPRA_UPDATE_INVOICE") return true;
+		return !exp?.compras?.invoices?.some((item) => (row.invoiceId ? item.id === row.invoiceId : item.number === row.number) && (!row.number || key$9(row.number) === key$9(item.number)));
+	}).map((row) => invoice(exp?.supplier || p.supplier, row));
+}
+function documentConflicts(state, type, p, index) {
+	const inputs = candidates(state, type, p).filter((row) => key$9(row.number) && key$9(row.supplier));
+	if (!inputs.length) return [];
+	const groups = /* @__PURE__ */ new Map();
+	for (const input of inputs) {
+		const k = identity$3(input);
+		if (groups.has(k)) throw Error("La factura o proforma ya existe en el lote. Revisa las filas antes de continuar.");
+		groups.set(k, {
+			input,
+			matches: []
+		});
+	}
+	for (const row of index || documentIndex(state)) {
+		if (row.serviceKey) {
+			for (const group of groups.values()) if (group.input.kind === "Factura" && serviceIdentityKey(group.input.number) === row.serviceKey && !(type === "IMPORT_UPDATE_SERVICE" && row.origin === p.expedienteId)) group.matches.push({
+				...row,
+				number: group.input.number
+			});
+			continue;
+		}
+		const group = groups.get(identity$3(row));
+		if (!group || type === "IMPORT_UPDATE_SERVICE" && p.serviceId && p.serviceId === row.id) continue;
+		group.matches.push(row);
+	}
+	return [...groups.entries()].flatMap(([k, { input, matches }]) => matches.length ? [{
+		kind: input.kind,
+		number: input.number,
+		supplier: input.supplier,
+		matches,
+		token: JSON.stringify([k, matches.map((m) => [m.origin, m.service ? "servicio" : m.id]).sort()]),
+		approval: input.duplicateApproval || p.duplicateApproval,
+		blocked: type === "PAY_CREATE" && matches.some((row) => row.noCommercialValue)
+	}] : []);
+}
+var approved = (approval, conflict) => approval?.token === conflict.token && approval.confirmed === true && typeof approval.reason === "string" && Boolean(approval.reason.trim()) && approval.reason.length <= 500;
+function validateDocumentIdentity(state, action) {
+	const { type, payload: p } = action;
+	if (!checksIdentity(type, p) || action[replayPreviousDocuments]) return [];
+	const role = action.role || state.ui?.role;
+	if (type === "PAY_CREATE" && p.sourceKey && state.payments?.some((pay) => pay.sourceKey === p.sourceKey)) return [];
+	const conflicts = documentConflicts(state, type, p);
+	if (type === "EXPEDIENTE_RESTORE" && role === "JefeImportaciones" && conflicts.some((row) => row.matches.some((match) => !match.service))) throw Error("La restauración requiere que Administración resuelva la duplicidad de Compras.");
+	if (type === "PAY_CREATE" && role === "JefeCompras" && !conflicts.length) throw Error("Solo puedes autorizar una excepción de documento duplicado.");
+	return conflicts.map((row) => {
+		const origins = [...new Set(row.matches.map((m) => m.origin))];
+		if (type === "IMPORT_SAVE_SERVICE" && row.matches.some((item) => item.origin === p.expedienteId)) {
+			const ids = origins.filter((id) => id === p.expedienteId || p.expedienteIds?.includes(id));
+			throw Error("La factura de servicio " + row.number + " ya existe en " + (ids.length > 1 ? "los expedientes " : "el expediente ") + ids.join(", ") + ".");
+		}
+		if (row.blocked) throw Error("Una factura sin valor comercial no se puede pagar.");
+		const approval = p.duplicateApprovals?.find((a) => a.token === row.token) || row.approval;
+		if (!canAuthorize(role, type) || !approved(approval, row)) throw Error(row.kind + " " + row.number + " ya existe en " + origins.join(", ") + ". Se requiere autorización de jefatura con motivo.");
+		return {
+			number: row.number,
+			kind: row.kind,
+			supplier: row.supplier,
+			origins,
+			reason: approval.reason.trim(),
+			actor: action.actor || role,
+			role,
+			at: action.at
+		};
+	});
 }
 //#endregion
 //#region src/modules/administracion/catalogAccess.js
@@ -1418,6 +1622,36 @@ function applicableDocumentRequirements(state, exp) {
 	}
 	return [...families.values()];
 }
+//#endregion
+//#region src/modules/administracion/supplierFilters.js
+var supplierFilterText = (value) => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+function supplierFilterCode(state, supplier, company) {
+	const master = getSupplierMaster(state, supplier, company);
+	return String(master?.jdeCode || master?.shortCode || "").trim();
+}
+function matchesSupplierFilters(supplier, code, nameFilter, codeFilter) {
+	return supplierFilterText(supplier).includes(supplierFilterText(nameFilter)) && supplierFilterText(code).includes(supplierFilterText(codeFilter));
+}
+//#endregion
+//#region src/modules/pagos/paymentAccountCompany.js
+var unassigned = new Set([
+	"todas",
+	"todos",
+	"todas las companias",
+	"todos los proveedores",
+	"por confirmar"
+]);
+function statementBillingCompany(value) {
+	const company = String(value ?? "").trim();
+	return unassigned.has(supplierFilterText(company)) ? "" : company;
+}
+function requireStatementCompany(value, acceptedCompany) {
+	const company = statementBillingCompany(value);
+	if (!company) throw Error("Selecciona la compañía a la que corresponde el estado de cuenta.");
+	if (acceptedCompany !== void 0 && supplierFilterText(company) !== supplierFilterText(statementBillingCompany(acceptedCompany))) throw Error("La compañía del documento debe coincidir con la compañía del corte.");
+	return company;
+}
+var archivedAccountReplay = Symbol("archivedAccountReplay");
 //#endregion
 //#region src/adapters/deferredFile.js
 var deferred = /* @__PURE__ */ new WeakMap();
@@ -2681,35 +2915,6 @@ function configuredProjectionConcepts(config) {
 		label: item.label,
 		stage: config?.componentsBefore?.[item.id] ?? true ? "solo_antes" : "posterior"
 	}));
-}
-//#endregion
-//#region src/modules/administracion/supplierFilters.js
-var supplierFilterText = (value) => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-function supplierFilterCode(state, supplier, company) {
-	const master = getSupplierMaster(state, supplier, company);
-	return String(master?.jdeCode || master?.shortCode || "").trim();
-}
-function matchesSupplierFilters(supplier, code, nameFilter, codeFilter) {
-	return supplierFilterText(supplier).includes(supplierFilterText(nameFilter)) && supplierFilterText(code).includes(supplierFilterText(codeFilter));
-}
-//#endregion
-//#region src/modules/pagos/paymentAccountCompany.js
-var unassigned = new Set([
-	"todas",
-	"todos",
-	"todas las companias",
-	"todos los proveedores",
-	"por confirmar"
-]);
-function statementBillingCompany(value) {
-	const company = String(value ?? "").trim();
-	return unassigned.has(supplierFilterText(company)) ? "" : company;
-}
-function requireStatementCompany(value, acceptedCompany) {
-	const company = statementBillingCompany(value);
-	if (!company) throw Error("Selecciona la compañía a la que corresponde el estado de cuenta.");
-	if (acceptedCompany !== void 0 && supplierFilterText(company) !== supplierFilterText(statementBillingCompany(acceptedCompany))) throw Error("La compañía del documento debe coincidir con la compañía del corte.");
-	return company;
 }
 //#endregion
 //#region node_modules/pdf-lib/dist/pdf-lib.esm.js
@@ -39217,8 +39422,7 @@ function paymentAccountKey(state, scope) {
 	return JSON.stringify([paymentSupplierKey(state, scope), paymentCurrencyKey(scope.currency)]);
 }
 function supplierCurrencyAccount(state, scope) {
-	const company = normalize$5(statementBillingCompany(scope.company));
-	if (company && (scope.accountScope === "supplier_company" || state.paymentSupplierConfig?.some((item) => item.accountScope === "supplier_company" && normalize$5(item.company) === company && paymentSupplierKey(state, item) === paymentSupplierKey(state, scope)))) return false;
+	if (normalize$5(statementBillingCompany(scope.company)) && scope.accountScope !== "supplier_currency") return false;
 	if (state.localPaymentDemo || scope.accountScope === "supplier_currency" || (supplierPaymentCondition(state, scope)?.version || 0) > 0) return true;
 	return Boolean(state.paymentSupplierConfig?.some((item) => item.accountScope === "supplier_currency" && paymentAccountKey(state, item) === paymentAccountKey(state, scope)));
 }
@@ -39547,14 +39751,15 @@ function normalizeStatementRows(rows) {
 }
 function paymentInvoiceSources(state) {
 	const isProforma = (item) => /^PROFORMA[-:]/i.test(item.id) || item.type === "proforma" || item.kind === "proforma";
-	const records = (state.obligations || []).filter((item) => !isProforma(item)).map((item) => ({
+	const documentary = new Set((state.expedientes || []).flatMap((exp) => (exp.compras?.invoices || []).filter((invoice) => invoice.noCommercialValue).map((invoice) => invoice.id)));
+	const records = (state.obligations || []).filter((item) => !isProforma(item) && !item.noCommercialValue && !documentary.has(item.id)).map((item) => ({
 		...item,
 		invoiceId: item.id,
 		obligationId: item.id,
 		source: "obligation"
 	}));
 	for (const exp of state.expedientes || []) for (const invoice of exp.compras?.invoices || []) {
-		if (isProforma(invoice)) continue;
+		if (invoice.noCommercialValue || isProforma(invoice)) continue;
 		if (state.ui?.dataProfile === "REAL_LOCAL" && (invoice.sourceOnly || !present$2(invoice.total))) continue;
 		const company = invoice.company || exp.company, supplier = invoice.supplier || exp.supplier, currency = invoice.currency || exp.compras?.currency;
 		if (!company || !supplier || !currency || !Number.isFinite(Number(invoice.total))) continue;
@@ -39757,7 +39962,7 @@ function applyPaymentReviewAction(state, action) {
 		state.paymentStatements ||= [];
 		if (action.id && state.paymentStatements.some((record) => record.events.some((event) => event.id === action.id))) return true;
 		const supplier = requiredText(p.supplier, "Proveedor"), currency = requiredText(p.currency, "Moneda");
-		const canonical = p.accountScope === "supplier_currency";
+		const canonical = p.accountScope === "supplier_currency" && action[archivedAccountReplay];
 		const company = canonical ? "" : requireStatementCompany(p.company);
 		requireCondition(acceptsRecordedCurrency(state, currency), "Selecciona una moneda del catálogo.");
 		const rows = p.documentOnly === true ? [] : normalizeStatementRows(p.rows), period = requiredText(p.period, "Fecha del estado de cuenta");
@@ -39768,7 +39973,7 @@ function applyPaymentReviewAction(state, action) {
 			company,
 			supplier,
 			currency,
-			...["supplier_currency", "supplier_company"].includes(p.accountScope) && { accountScope: p.accountScope }
+			...p.accountScope && { accountScope: canonical ? "supplier_currency" : "supplier_company" }
 		};
 		if (existing) requireCondition(sameStatementAccount(state, existing, scope), canonical ? "Una nueva versión debe conservar la cuenta del proveedor." : "Una nueva versión debe conservar compañía, proveedor y moneda.");
 		const operational = currentSupplierConfig(state, scope)?.operationalRevolving;
@@ -39873,7 +40078,8 @@ function applyPaymentReviewAction(state, action) {
 			requireCondition(config?.operationalRevolving && validPaymentDate(p.period) && p.asOf === p.period, "Seleccione una cuenta operativa y su fecha de corte.");
 			statement = state.paymentStatements.find((item) => item.period === p.period && sameStatementAccount(state, item, config));
 			if (!statement) {
-				const { supplier, company, currency, accountScope } = config;
+				const { supplier, currency, accountScope } = config;
+				const company = requireStatementCompany(p.scope.company, config.company || void 0);
 				statement = {
 					id: nextStatementId(state),
 					supplier,
@@ -39977,8 +40183,14 @@ function applyPaymentReviewAction(state, action) {
 	if (action.type === "PAY_SAVE_SUPPLIER_PAYMENT_CONFIG") {
 		const statement = state.paymentStatements?.find((item) => item.id === p.statementId);
 		if (p.statementId) requireCondition(statement, "Seleccione un estado de cuenta del proveedor.");
-		const scope = statement || p.scope;
-		const canonical = scope?.accountScope === "supplier_currency";
+		const original = statement || p.scope;
+		const opening = !action[archivedAccountReplay] && (p.registerOpening || p.operationalRevolving || p.openingBalance != null);
+		const scope = opening || !action[archivedAccountReplay] && original?.accountScope === "supplier_currency" ? {
+			...original,
+			company: requireStatementCompany(original?.company),
+			accountScope: "supplier_company"
+		} : original;
+		const canonical = Boolean(action[archivedAccountReplay] && scope?.accountScope === "supplier_currency");
 		if (scope?.accountScope === "supplier_company") requireStatementCompany(scope.company);
 		requireCondition(scope?.supplier && (canonical || scope.company) && acceptsRecordedCurrency(state, scope.currency), canonical ? "Seleccione el proveedor y la moneda de la cuenta." : "Seleccione el proveedor, la compañía y la moneda del perfil.");
 		if (canonical || scope.accountScope === "supplier_company" && p.expectedVersion === 0 && !p.registerOpening) {
@@ -40006,16 +40218,18 @@ function applyPaymentReviewAction(state, action) {
 			saveRecordedAccount(state, p.recordedAccountIdentity, scope);
 		}
 		if (p.registerOpening) {
-			requireCondition((canonical || supplierRevolventApplicable(existing) === true) && !existing?.operationalRevolving && p.operationalRevolving === true && p.revolventApplicable === true, canonical ? "Seleccione una cuenta revolvente pendiente de saldo inicial." : "Seleccione un perfil revolvente pendiente de apertura.");
+			requireCondition((canonical || supplierRevolventApplicable(existing) === true || !existing && supplierPaymentCondition(state, scope)?.conditionId === "revolvente") && !existing?.operationalRevolving && p.operationalRevolving === true && p.revolventApplicable === true, canonical ? "Seleccione una cuenta revolvente pendiente de saldo inicial." : "Seleccione un perfil revolvente pendiente de apertura.");
 			requireCondition((existing?.version || 0) === p.expectedVersion && validPaymentDate(p.openingDate) && present$2(p.openingBalance), "Registre la fecha y el saldo de apertura del fondo.");
 			requiredText(p.openingObservation, "Origen y alcance del saldo inicial");
 		}
 		const values = normalizeSupplierConfig(p, existing || {});
+		if (opening && p.registerOpening) values.includeOutstandingInvoices = true;
+		else if (existing?.includeOutstandingInvoices) values.includeOutstandingInvoices = true;
 		if (existing?.openingEvidence) values.openingEvidence = existing.openingEvidence;
 		if (existing?.transitionPaymentIds) values.transitionPaymentIds = existing.transitionPaymentIds;
 		if (p.openingEvidence !== void 0) {
 			const evidence = p.openingEvidence;
-			requireCondition(p.registerOpening && canonical && evidence && /^[0-9a-f]{64}$/.test(evidence.sha256) && typeof evidence.sheet === "string" && evidence.sheet.trim() && /^[A-Z]{1,3}[1-9]\d*$/.test(evidence.balanceCell) && /^[A-Z]{1,3}[1-9]\d*$/.test(evidence.pendingOrdersCell) && Number.isSafeInteger(evidence.pendingOrdersCents) && evidence.pendingOrdersCents >= 0, "El saldo inicial debe conservar la referencia del archivo, la hoja y las celdas confirmadas.");
+			requireCondition(p.registerOpening && (canonical || scope.accountScope === "supplier_company") && evidence && /^[0-9a-f]{64}$/.test(evidence.sha256) && typeof evidence.sheet === "string" && evidence.sheet.trim() && /^[A-Z]{1,3}[1-9]\d*$/.test(evidence.balanceCell) && /^[A-Z]{1,3}[1-9]\d*$/.test(evidence.pendingOrdersCell) && Number.isSafeInteger(evidence.pendingOrdersCents) && evidence.pendingOrdersCents >= 0, "El saldo inicial debe conservar la referencia del archivo, la hoja y las celdas confirmadas.");
 			const { sha256, sheet, balanceCell, pendingOrdersCell, pendingOrdersCents } = evidence;
 			values.openingEvidence = {
 				sha256,
@@ -40172,31 +40386,51 @@ function pendingPurchaseOrders(state, statement, asOf) {
 		count: summary.count
 	};
 	const currency = currencyKey$1(statement.currency);
+	const numeric = (value) => /^\d+(?:\.\d+)?$/.test(String(value ?? "").trim());
+	const pendingColumn = PEDIDOS_HEADERS.indexOf("Cantidad pendiente");
 	const amountColumn = PEDIDOS_HEADERS.indexOf(currency === "NIO" ? "Importe pendiente" : "Impte pend MExt");
+	let unavailable = 0;
 	const sourceVersions = (state.comprasOrderSources || []).flatMap((source) => {
 		const version = source.versions?.findLast((entry) => localDateKey(entry.at) <= asOf);
-		if (!version || !isPedidoLine(version.row) || !sameStatementAccount(state, {
+		if (!version || !sameStatementAccount(state, {
 			...source,
 			currency: pedidoCurrency(version.row.orderCurrency)
 		}, statement)) return [];
+		if (statement.company && statementBillingCompany(source.company) && supplierFilterText(statement.company) !== supplierFilterText(source.company)) return [];
+		const row = version.row;
+		const amount = isPedidoLine(row) ? row.nativeJde.cells?.[amountColumn] : row.pendingAmount;
+		const pending = isPedidoLine(row) ? row.nativeJde.cells?.[pendingColumn] : row.pendingQuantity;
+		const unit = numeric(row.unitCost) ? Number(row.unitCost) : null;
+		const raw = numeric(amount) ? Number(amount) : numeric(pending) && unit !== null ? Number(pending) * unit : null;
+		if (raw === null || !Number.isFinite(raw)) {
+			unavailable++;
+			return [];
+		}
 		return [{
 			source,
-			version
+			version,
+			raw,
+			unit
 		}];
 	});
+	if (unavailable) return {
+		amount: null,
+		count: sourceVersions.length + unavailable,
+		unavailable
+	};
 	let total = 0;
-	for (const { source, version } of sourceVersions) {
-		const raw = String(version.row.nativeJde.cells?.[amountColumn] ?? "").trim();
-		if (!/^\d+(?:\.\d+)?$/.test(raw) || !Number.isFinite(Number(version.row.unitCost))) return {
-			amount: null,
-			count: sourceVersions.length
-		};
+	for (const { source, version, raw, unit } of sourceVersions) {
 		const appliedAfterExport = orderApplications(state, source).reduce((sum, entry) => {
 			const current = entry.versions?.findLast((item) => localDateKey(item.at) <= asOf);
 			const previous = entry.versions?.findLast((item) => item.at <= version.at);
 			return sum + Math.max(0, Number(current?.quantity || 0) - Number(previous?.quantity || 0));
 		}, 0);
-		total += toCents(Math.max(0, Number(raw) - appliedAfterExport * Number(version.row.unitCost)));
+		if (appliedAfterExport && unit === null) return {
+			amount: null,
+			count: sourceVersions.length,
+			unavailable: 1
+		};
+		total += toCents(Math.max(0, raw - appliedAfterExport * unit));
 	}
 	return {
 		amount: fromCents(total),
@@ -40211,6 +40445,10 @@ function signedMoney(value, label) {
 function currentSupplierConfig(state, scope) {
 	const master = scope.supplierMasterId || getSupplierMaster(state, scope.supplier, scope.company)?.id;
 	const configs = state.paymentSupplierConfig || [];
+	if (statementBillingCompany(scope.company)) return configs.find((item) => sameSupplierScope(item, scope) || master && item.supplierMasterId === master && sameSupplierScope({
+		...item,
+		supplier: scope.supplier
+	}, scope)) || null;
 	if (supplierCurrencyAccount(state, scope)) {
 		const matches = configs.filter((item) => paymentAccountKey(state, item) === paymentAccountKey(state, scope));
 		return matches.find((item) => item.accountScope === "supplier_currency") || (matches.length === 1 ? matches[0] : null);
@@ -40370,6 +40608,7 @@ function supplierCreditLedger(state, statement, { asOf = statement.projections?.
 		expedienteIds: entry.expedienteId ? [entry.expedienteId] : appliedInvoices?.get(entry.obligationId)?.expedienteIds || [],
 		invoiceNumber: entry.number,
 		date: entry.date,
+		outstandingAtOpening: Boolean(entry.automaticInvoice && config.includeOutstandingInvoices),
 		dateKind: "Aplicación confirmada",
 		at: entry.at,
 		movement: entry.automaticInvoice ? "Factura confirmada" : "Aplicación del fondo",
@@ -40446,9 +40685,9 @@ function supplierCreditLedger(state, statement, { asOf = statement.projections?.
 		row.invoice = fromCents(row.invoice);
 		row.payment = fromCents(row.payment);
 		row.delta = fromCents(row.deltaCents);
-		row.coveredByOpening = Boolean(hasOpening && (row.date ? row.date <= config.openingDate && !row.initial : config.openingIncludesUndated));
+		row.coveredByOpening = Boolean(hasOpening && (row.date ? row.date <= config.openingDate && !row.initial && !row.outstandingAtOpening : config.openingIncludesUndated));
 		row.afterCutoff = Boolean(row.date && row.date > asOf);
-		if (row.initial) row.balance = row.afterCutoff || unknown.length ? null : fromCents(toCents(config.openingBalance));
+		if (row.initial) row.balance = row.afterCutoff || balanceCents === null ? null : fromCents(balanceCents);
 		else if (row.coveredByOpening || row.afterCutoff || !row.date || balanceCents === null) row.balance = null;
 		else {
 			balanceCents += row.deltaCents;
@@ -40531,11 +40770,11 @@ function calculateStatementProjection(state, statement, { projection = statement
 	const transferCents = calculatedCents === null ? null : Math.max(0, calculatedCents);
 	const manual = present$1(projection.requestAmount) ? money$3(projection.requestAmount, { label: "Monto solicitado manual" }) : null;
 	const effectiveAdjustment = transferCents === null ? null : manual !== null ? toCents(manual) - transferCents : toCents(adjustment ?? 0);
-	const finalCents = transferCents === null ? null : transferCents + effectiveAdjustment;
-	if (effectiveAdjustment) requiredText(projection.adjustmentReason, "Motivo del ajuste de solicitud");
+	const finalCents = operational && manual !== null ? toCents(manual) : transferCents === null ? null : transferCents + effectiveAdjustment;
+	if (effectiveAdjustment && !(operational && manual !== null)) requiredText(projection.adjustmentReason, "Motivo del ajuste de solicitud");
 	requireCondition(finalCents === null || finalCents >= 0, "El ajuste dejaría un monto solicitado negativo; revise el importe.");
 	const availableBefore = ledger.balanceCents === null || components.some((item) => item.includedBefore && item.amount === null) ? null : fromCents(ledger.balanceCents - priorCents);
-	const availableAfter = finalCents === null ? null : fromCents(ledger.balanceCents + finalCents - toCents(projection.monthlyBudget) - commitmentsCents);
+	const availableAfter = !complete || finalCents === null ? null : fromCents(ledger.balanceCents + finalCents - toCents(projection.monthlyBudget) - commitmentsCents);
 	return {
 		...ledger,
 		missing: [...new Set(missing)],
@@ -40691,8 +40930,8 @@ function replenishmentConflict(state, statement) {
 	const scope = revolvingScopeKey(state, statement);
 	const requests = (state.payments || []).filter((item) => item.kind === "revolving_replenishment" && revolvingScopeKey(state, item) === scope);
 	const open = requests.find((item) => getPaymentBalances(item).reservedCents > 0);
-	if (open) return `La reposición ${open.id} sigue en trámite. Confirme o libere el remanente antes de solicitar otra.`;
-	if (requests.some((item) => item.disbursements.some((row) => row.date > statement.period))) return "Hay una reposición posterior al corte. Use un estado de cuenta que incluya ese desembolso.";
+	if (open) return `La reposición ${open.id} sigue en trámite. Revisa el importe para evitar una solicitud duplicada.`;
+	if (requests.some((item) => item.disbursements.some((row) => row.date > statement.period))) return "Hay una reposición posterior al corte. Revisa el importe antes de continuar.";
 	return "";
 }
 //#endregion
@@ -40716,7 +40955,36 @@ var getpayRegistrationLabels = {
 	registrado_getpay: "Ingresado en Getpay"
 };
 var getpayRegistrationLabel = (reference) => getpayRegistrationLabels[getpayRegistration(reference)];
-var followupPending = (payment) => payment.status !== "cubierto_nota" && !["pagado", "cancelado"].includes(payment.getpay?.status);
+({ ...getpayRegistrationLabels });
+function followupFacts(payment) {
+	return {
+		status: payment.status || "abierto",
+		hasDisbursement: Boolean(payment.disbursements?.length || payment.applications?.some((a) => (a.paidCents ?? a.paid) > 0)),
+		paused: followupPaused(payment) || payment.invoiceCorrection?.status === "pausado",
+		correctingService: payment.serviceCorrection?.status === "pendiente"
+	};
+}
+function followupState(payment) {
+	if (!payment) return "por_pagar";
+	if (payment.status === "remanente_cancelado") return "cancelado";
+	if (payment.status === "cubierto_nota" || payment.status === "pagado") return payment.status;
+	if (payment.status === "parcial") return "parcial";
+	if (payment.paused || followupPaused(payment) || payment.invoiceCorrection?.status === "pausado") return "pausado";
+	if (payment.correctingService || payment.serviceCorrection?.status === "pendiente") return "devuelto";
+	const reported = payment.getpay?.status;
+	if ([
+		"pagado",
+		"cancelado",
+		"devuelto"
+	].includes(reported)) return reported;
+	if (reported === "pagado_parcial") return "parcial";
+	return getpayRegistration(payment.getpay?.reference || payment.getpay?.id);
+}
+var followupPending = (payment) => ![
+	"pagado",
+	"cancelado",
+	"cubierto_nota"
+].includes(followupState(payment));
 var paymentDueEvent = (payment) => payment.events?.findLast((event) => event.action === "vencimiento_actualizado");
 var followupPaused = (payment) => payment.followupPause?.status === "pausado";
 function followupPauseOwner(payment) {
@@ -40758,13 +41026,43 @@ function followupHistory(payment) {
 	labels.vencimiento_actualizado = "Vencimiento actualizado";
 	labels.gestion_pausada = "Seguimiento pausado";
 	labels.gestion_reactivada = "Seguimiento reactivado";
-	return [...payment.events || []].reverse().map((event) => ({
-		...event,
-		label: event.action === "getpay_informado" ? event.data?.registrationOnly ? getpayRegistrationLabel(event.data.reference) : followupLabel(event.data?.status) : labels[event.action] || "Registro anterior",
-		observation: event.data?.observation || event.observation || "",
-		reference: event.data?.reference || event.transferReference || "",
-		documentId: event.data?.documentId || event.documentId
-	}));
+	labels.jde_informado = "Registro en JDE";
+	labels.soporte_solicitado = "Soporte solicitado";
+	labels.respuesta_recibida = "Respuesta de soporte recibida";
+	labels.soporte_revisado = "Soporte revisado";
+	const requests = new Map((payment.supportRequests || []).map((row) => [row.id, row]));
+	let reference = payment.initialGetpay?.reference || "";
+	return (payment.events || []).map((event) => {
+		const data = event.data || {};
+		const creation = [
+			"reserva",
+			"cubierto_nota",
+			"reposicion_solicitada"
+		].includes(event.action);
+		const request = requests.get(event.requestId);
+		const support = event.action === "soporte_solicitado" ? request : request?.response;
+		if (event.action === "getpay_informado") reference = data.reference ?? "";
+		const label = event.action === "getpay_informado" ? data.registrationOnly ? getpayRegistrationLabel(data.reference) : followupLabel(data.status) : labels[event.action] || event.action?.replaceAll("_", " ") || "Registro anterior";
+		const details = [];
+		if (event.action === "jde_informado") details.push(data.status, data.batch, data.document);
+		if (event.action === "soporte_solicitado") details.push(request?.area, request?.document);
+		if (event.action === "vencimiento_actualizado") details.push(event.dueDate);
+		if (event.action === "desembolso_confirmado") {
+			if (event.amountCents != null || event.amount != null) details.push([payment.currency, Number(event.amountCents == null ? event.amount : event.amountCents / 100).toLocaleString("en-US", {
+				minimumFractionDigits: 2,
+				maximumFractionDigits: 2
+			})].filter(Boolean).join(" "));
+			if (event.transferReference) details.push("Transferencia " + event.transferReference);
+		}
+		details.push(data.observation || event.observation || support?.observation || creation && payment.comments);
+		return {
+			...event,
+			label,
+			observation: details.filter(Boolean).join(" · "),
+			reference: event.getpayReference ?? data.reference ?? reference,
+			documentId: data.documentId || event.documentId || support?.documentId
+		};
+	}).reverse();
 }
 //#endregion
 //#region src/state/warehouseFields.js
@@ -45257,19 +45555,6 @@ function agencyInsuranceEmailLine(agency) {
 	return agency?.insuranceMode === "circular" ? `Seguro: Circular Técnica ${circularInsurance}` : "";
 }
 //#endregion
-//#region src/modules/importaciones/serviceInvoiceIdentity.js
-var REPLAY_LEGACY_SERVICE_INVOICE = Symbol("replayLegacyServiceInvoice");
-var serviceIdentityKey = (value) => String(value ?? "").trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
-var serviceInvoiceId = (expedienteId, supplier, number) => `service-${expedienteId}-${serviceIdentityKey(supplier)}-${serviceIdentityKey(number)}`;
-function serviceInvoiceExpedientes(expedientes, company, supplier, number) {
-	const vendor = serviceIdentityKey(supplier), consecutive = serviceIdentityKey(number);
-	if (!company || !vendor || !consecutive) return [];
-	return expedientes.filter((exp) => exp.company === company && !expedienteDeleted(exp) && exp.importaciones?.services?.some((service) => !service.insurancePolicy && !service.noAdditionalPayment && serviceIdentityKey(service.supplier) === vendor && serviceIdentityKey(service.number) === consecutive)).map((exp) => exp.id);
-}
-function serviceHasPaymentRequest(state, service) {
-	return Boolean(service?.paymentId || service && state.payments?.some((payment) => payment.applications?.some((row) => row.obligationId === service.id)));
-}
-//#endregion
 //#region src/modules/compras/purchaseReturns.js
 var PURCHASE_RETURN_WITNESS = Symbol("purchaseReturnWitness");
 function resolvedPurchaseReturn(exp, action, mode, response = "", documentId = null) {
@@ -45716,7 +46001,7 @@ function invoicePaymentCoverage(state, exp, invoices = exp.compras.invoices || [
 		}
 	}
 	return Array.from(groups, ([currency, amounts]) => {
-		const total = invoices.filter((invoice) => (invoice.currency || exp.compras.currency || "") === currency).reduce((sum, invoice) => sum + Math.round(invoice.total * 100), 0);
+		const total = invoices.filter((invoice) => !invoice.noCommercialValue && (invoice.currency || exp.compras.currency || "") === currency).reduce((sum, invoice) => sum + Math.round(invoice.total * 100), 0);
 		if (!Number.isFinite(total)) throw new PurchasePaymentIncomplete();
 		return {
 			currency,
@@ -45730,23 +46015,42 @@ function validateInvoicePaymentCoverage(state, exp, invoices) {
 	for (const { currency, total, committed } of invoicePaymentCoverage(state, exp, invoices)) if (total < committed) throw new Error(`El total de las facturas (${summaryMoney(total / 100, currency)}) no puede ser menor a los pagos aplicados y solicitudes reservadas (${summaryMoney(committed / 100, currency)}). Revisa los importes o regulariza los pagos y reservas asociados antes de guardar.`);
 }
 function purchasePaymentDifference(state, exp) {
-	if (!exp.compras.invoices?.length) return null;
+	if (!exp.compras.invoices?.some((row) => !row.noCommercialValue)) return null;
 	const scope = invoicePaymentCoverage(state, exp).find((item) => item.currency === exp.compras.currency);
 	if (!scope) return null;
 	const predecessor = (state.obligations || []).find((item) => item.id === "PROFORMA-" + exp.id);
 	const previousTotal = predecessor && (predecessor.totalCents ?? Math.round(predecessor.total * 100));
-	if (scope.total >= scope.committed && (!previousTotal || previousTotal === scope.total)) return null;
-	return {
+	return actionablePaymentDifference({
 		...scope,
-		previousTotal: previousTotal ?? null,
-		credit: Math.max(0, scope.paid - scope.total),
-		available: Math.max(0, scope.total - scope.committed),
-		reservedExcess: Math.max(0, scope.committed - Math.max(scope.total, scope.paid)),
+		previousTotal
+	});
+}
+function actionablePaymentDifference(scope) {
+	if (!scope) return null;
+	const { currency, total, paid, reserved, previousTotal = null } = scope;
+	if (![
+		total,
+		paid,
+		reserved
+	].every(Number.isSafeInteger)) throw new PurchasePaymentIncomplete();
+	const credit = Math.max(0, paid - total);
+	const reservedExcess = Math.max(0, reserved - Math.max(0, total - paid));
+	if (!credit && !reservedExcess) return null;
+	return {
+		currency,
+		total,
+		paid,
+		reserved,
+		previousTotal,
+		credit,
+		reservedExcess,
+		committed: paid + reserved,
+		available: Math.max(0, total - paid - reserved),
 		key: JSON.stringify([
-			scope.currency,
-			scope.total,
-			scope.paid,
-			scope.reserved,
+			currency,
+			total,
+			paid,
+			reserved,
 			previousTotal
 		])
 	};
@@ -45878,13 +46182,14 @@ function purchasePaymentStartProblem(condition, exp, advance, invoicePriority = 
 	if (invoicePriority && advance && exp.compras.invoices?.length) return "El expediente ya tiene factura. Solicita el seguimiento sobre la factura.";
 	if (!invoicePriority && !advance && condition.documents === "proformas") return "Esta condición de pago se tramita con las proformas del expediente.";
 	if (advance && !(proformaDocument(exp.compras)?.total > 0)) return "Confirma al menos una proforma para solicitar seguimiento de pago.";
+	if (!advance && exp.compras.invoices?.length && exp.compras.invoices.every((row) => row.noCommercialValue)) return "Las facturas sin valor comercial solo sirven como soporte.";
 	if (!advance && !exp.compras.invoices?.length) return "Confirma al menos una factura para solicitar seguimiento de pago.";
 	return "";
 }
 function purchasePaymentRequirements(state, exp, { advance, orders = [], invoicePriority = true, invoiceReview } = {}) {
 	const condition = supplierPaymentCondition(state, exp);
 	const conditionProblem = purchasePaymentStartProblem(condition, exp, advance, invoicePriority);
-	const invoices = advance ? [] : (exp.compras.invoices || []).map((invoice) => ({
+	const invoices = advance ? [] : (exp.compras.invoices || []).filter((invoice) => !invoice.noCommercialValue).map((invoice) => ({
 		id: invoice.id,
 		number: invoice.number,
 		...invoicePaymentReference(exp, invoice),
@@ -45918,7 +46223,7 @@ function purchasePaymentRequirements(state, exp, { advance, orders = [], invoice
 //#region src/modules/compras/purchaseInvoicePayment.js
 function purchaseInvoicePayment(state, exp, accountForPayment = revolvingPaymentProfile) {
 	const { currency, invoices = [] } = exp.compras;
-	const rows = invoices.map((invoice) => {
+	const rows = invoices.filter((invoice) => !invoice.noCommercialValue).map((invoice) => {
 		const document = {
 			id: invoice.id,
 			number: invoice.number,
@@ -46172,7 +46477,7 @@ function paymentDocumentCatalog(state, { correctingDocuments, selectedIds, onDoc
 			if (!selectedIds || invoices.some((invoice) => selectedIds.has(invoice.id) || scoped.obligations.some((obligation) => selectedIds.has(obligation.id)))) {
 				const condition = supplierPaymentCondition(state, exp);
 				const withAmount = invoices.filter((invoice) => {
-					if (hasInvoiceAmount(invoice)) return true;
+					if (!invoice.noCommercialValue && hasInvoiceAmount(invoice)) return true;
 					for (const obligation of invoiceFinancialObligations(scoped, exp, invoice)) known.add(obligation.id);
 					return false;
 				});
@@ -46689,8 +46994,8 @@ function nextPaymentId(state) {
 	return `PAG-${Math.max(1020, ...state.payments.map((item) => Number(item.id.replace("PAG-", "")) || 0)) + 1}`;
 }
 var revolvingPayment = (payment) => payment.kind === "revolving_replenishment";
-function registerPaymentObligation(state, input) {
-	const existing = state.obligations.find((item) => item.id === input.id || item.number === input.number && item.company === input.company && item.supplier === input.supplier && item.currency === input.currency);
+function registerPaymentObligation(state, input, separate = false) {
+	const existing = state.obligations.find((item) => item.id === input.id || !separate && item.number === input.number && item.company === input.company && item.supplier === input.supplier && item.currency === input.currency);
 	if (existing) {
 		requireCondition(existing.id === input.id && money$3(existing.total) === money$3(input.total), "Ya existe ese documento; utilice su saldo sin crear otra deuda.");
 		return;
@@ -47098,26 +47403,54 @@ function applyPaymentAction(state, action) {
 			action: "reserva",
 			at,
 			actor,
+			...payment.initialGetpay?.reference && { getpayReference: payment.initialGetpay.reference },
 			applications: clone$1(payment.applications)
 		});
 		state.payments.push(payment);
 		return true;
 	}
 	if (action.type === "PAY_CREATE_REVOLVING_REPLENISHMENT") {
-		const statement = state.paymentStatements?.find((item) => item.id === p.statementId);
-		const config = statement && revolvingAccount(state, statement);
+		const newCut = Boolean(!p.statementId && p.scope && p.projection);
+		let statement = state.paymentStatements?.find((item) => item.id === p.statementId);
+		const config = (newCut || statement) && revolvingAccount(state, newCut ? p.scope : statement);
 		requireCondition(config, "Seleccione el estado de cuenta de una cuenta revolvente activa.");
+		if (newCut) {
+			requireStatementCompany(p.scope.company, requireStatementCompany(p.company));
+			requireCondition(config.version === p.configVersion && p.projection.asOf === p.period && validPaymentDate(p.period), "Revisa la fecha y la configuración vigente del corte.");
+			statement = state.paymentStatements?.find((item) => item.period === p.period && sameStatementAccount(state, item, p.scope));
+			if (statement) {
+				if (state.payments.some((item) => revolvingPayment(item) && item.statementId === statement.id && item.status !== "remanente_cancelado" && item.company === p.company)) return true;
+				throw Error("El corte cambió. Revisa los datos antes de solicitar la reposición.");
+			}
+			applyPaymentReviewAction(state, {
+				...action,
+				id: action.id && `${action.id}:projection`,
+				type: "PAY_SAVE_STATEMENT_PROJECTION",
+				payload: {
+					...p.projection,
+					statementId: void 0,
+					period: p.period,
+					scope: p.scope,
+					reserveApplicable: void 0
+				}
+			});
+			statement = state.paymentStatements.at(-1);
+		}
+		requireCondition(statement, "Seleccione el corte de la reposición.");
 		const companyScoped = statement.accountScope === "supplier_company" || p.company !== void 0;
 		if (companyScoped) requireStatementCompany(statement.company, p.company);
 		requireCondition(statement.supplierConfig?.version === config.version, "Actualice y guarde la proyección con la configuración vigente.");
 		const scope = revolvingScopeKey(state, statement);
 		if (state.payments.filter((item) => revolvingPayment(item) && revolvingScopeKey(state, item) === scope).find((item) => item.cut === statement.period && item.status !== "remanente_cancelado")) return true;
-		const conflict = replenishmentConflict(state, statement);
-		requireCondition(!conflict, conflict);
+		const confirmedAmount = Boolean(p.projection && Number.isSafeInteger(p.expectedCents) && p.expectedCents > 0);
+		if (!confirmedAmount) {
+			const conflict = replenishmentConflict(state, statement);
+			requireCondition(!conflict, conflict);
+		}
 		const doc = state.documents.find((item) => item.id === statement.documentId)?.versions?.at(-1);
-		requireCondition(doc, "Adjunte el estado de cuenta del corte.");
-		if (p.projection) {
-			requireCondition(doc.version === p.statementVersion, "El estado de cuenta cambió. Revise la nueva versión antes de generar la solicitud.");
+		requireCondition(doc || confirmedAmount && companyScoped, "Indica el importe y la compañía de la reposición sin adjunto.");
+		if (p.projection && !newCut) {
+			requireCondition((doc?.version ?? null) === (p.statementVersion ?? null), "El estado de cuenta cambió. Revise la nueva versión antes de generar la solicitud.");
 			applyPaymentReviewAction(state, {
 				...action,
 				id: action.id && `${action.id}:projection`,
@@ -47131,7 +47464,7 @@ function applyPaymentAction(state, action) {
 		}
 		requireCondition(statement.projections?.asOf === statement.period, "Guarde la proyección y el estado de cuenta del mismo corte.");
 		const projection = calculateStatementProjection(state, statement);
-		requireCondition(projection.complete && projection.finalRequest > 0, "Complete una proyección con importe de reposición.");
+		requireCondition(projection.finalRequest > 0 && (projection.complete || confirmedAmount), "Indica un importe de transferencia mayor que cero.");
 		const requestedCents = toCents(projection.finalRequest);
 		if (p.projection) requireCondition(requestedCents === p.expectedCents, "El saldo o los pedidos cambiaron. Revise el total de la proyección antes de generar la solicitud.");
 		const id = state[SCOPED_STATEMENT_PAYMENT_ID] || nextPaymentId(state);
@@ -47145,8 +47478,8 @@ function applyPaymentAction(state, action) {
 		payment.kind = "revolving_replenishment";
 		payment.requestedCents = requestedCents;
 		if (config.supplierMasterId) payment.supplierMasterId = config.supplierMasterId;
-		payment.documentId = statement.documentId;
-		payment.statementVersion = doc.version;
+		payment.documentId = statement.documentId ?? null;
+		payment.statementVersion = doc?.version ?? null;
 		payment.cut = statement.period;
 		payment.statementId = statement.id;
 		const condition = supplierPaymentCondition(state, statement);
@@ -47202,7 +47535,8 @@ function applyPaymentAction(state, action) {
 			id: action.id || `${id}-creation`,
 			action: "reposicion_solicitada",
 			at,
-			actor
+			actor,
+			...payment.initialGetpay?.reference && { getpayReference: payment.initialGetpay.reference }
 		});
 		state.payments.push(payment);
 		return true;
@@ -47299,7 +47633,11 @@ function applyPaymentAction(state, action) {
 		if (purchaseSelections !== void 0) requireCondition(consolidated && p.useSupplierCondition && p.sourceKey && Array.isArray(purchaseSelections) && purchaseSelections.length && purchaseSelections.every((row) => typeof row?.id === "string" && row.id) && new Set(purchaseSelections.map((row) => row.id)).size === purchaseSelections.length && (p.files === void 0 || Array.isArray(p.files) && p.files.every((file) => file?.name)), "Selecciona los documentos de la solicitud de Compras.");
 		if (purchaseAdvanceForm) requireCondition(p.source === "compras" && p.expedienteId && p.useSupplierCondition && !consolidated && p.sourceKey && Array.isArray(p.allocations) && p.allocations.length === 1 && p.allocations[0]?.obligationId === "PROFORMA-" + p.expedienteId && (p.files === void 0 || Array.isArray(p.files) && p.files.every((file) => file?.name)), "Selecciona la proforma del expediente de Compras.");
 		if (serviceRequest) requireCondition(p.source === "importaciones" && p.sourceKey && p.obligation && p.allocations?.length === 1 && p.allocations[0]?.obligationId === p.obligation.id && (p.files === void 0 || Array.isArray(p.files) && p.files.every((file) => file?.name)), "Selecciona una factura de Servicios de Importaciones.");
-		if (independentRequest) requireCondition(p.source === "independiente" && (!action.role || ["Admin", "Pagos"].includes(action.role)) && p.sourceKey && p.obligation && p.obligation.expedienteIds?.length === 0 && p.allocations?.length === 1 && p.allocations[0]?.obligationId === p.obligation.id && Array.isArray(p.files) && p.files.length && p.files.every((file) => file?.name), "El seguimiento independiente requiere una referencia y su soporte.");
+		if (independentRequest) requireCondition(p.source === "independiente" && (!action.role || [
+			"Admin",
+			"Pagos",
+			"JefeCompras"
+		].includes(action.role)) && p.sourceKey && p.obligation && p.obligation.expedienteIds?.length === 0 && p.allocations?.length === 1 && p.allocations[0]?.obligationId === p.obligation.id && Array.isArray(p.files) && p.files.length && p.files.every((file) => file?.name), "El seguimiento independiente requiere una referencia y su soporte.");
 		const previous = p.sourceKey && state.payments.find((item) => item.sourceKey === p.sourceKey);
 		if (previous) {
 			if (fromBoard) requireCondition(previous.source === p.source && JSON.stringify(previous.documentRequestAmounts) === JSON.stringify(p.documentSelections.map((row) => [row.id, toCents(row.amount)])) && (previous.initialGetpay?.reference || "") === String(p.getpayReference || "").trim() && (previous.initialDueDate || "") === (p.dueDate || "") && (previous.comments || "") === String(p.comments || "").trim() && JSON.stringify(previous.documentRequestSupports || []) === JSON.stringify((p.files || []).map((file) => [
@@ -47308,7 +47646,7 @@ function applyPaymentAction(state, action) {
 				file.type
 			])), "La solicitud ya existe con otros datos. Abre la gestión registrada.");
 			requireCondition(JSON.stringify(previous.creditRequest || []) === JSON.stringify(creditRequest), "La solicitud ya existe con otras notas de crédito. Abre la gestión registrada.");
-			if (independentRequest) requireCondition(previous.source === "independiente" && previous.applications?.[0]?.obligationId === p.obligation.id && previous.company === p.obligation.company && previous.supplier === p.obligation.supplier && previous.currency === p.obligation.currency && getPaymentBalances(previous).amountCents + creditRequest.reduce((sum, [, cents]) => sum + cents, 0) === toCents(p.allocations[0].amount) && (previous.initialGetpay?.reference || "") === String(p.getpayReference || "").trim() && (previous.initialDueDate || "") === (p.dueDate || ""), "La solicitud ya existe con otros datos. Abre la gestión registrada.");
+			if (independentRequest) requireCondition(previous.source === "independiente" && (previous.applications?.[0]?.obligationId === p.obligation.id || previous.applications?.[0]?.obligationId === "IND-" + p.sourceKey && state.obligations.some((row) => row.id === "IND-" + p.sourceKey && row.number === p.obligation.number)) && previous.company === p.obligation.company && previous.supplier === p.obligation.supplier && previous.currency === p.obligation.currency && getPaymentBalances(previous).amountCents + creditRequest.reduce((sum, [, cents]) => sum + cents, 0) === toCents(p.allocations[0].amount) && (previous.initialGetpay?.reference || "") === String(p.getpayReference || "").trim() && (previous.initialDueDate || "") === (p.dueDate || ""), "La solicitud ya existe con otros datos. Abre la gestión registrada.");
 			if (purchaseAdvanceForm) requireCondition(previous.source === "compras" && previous.expedienteIds?.[0] === p.expedienteId && previous.applications?.[0]?.obligationId === p.allocations[0].obligationId && getPaymentBalances(previous).amountCents + creditRequest.reduce((sum, [, cents]) => sum + cents, 0) === toCents(p.allocations[0].amount) && JSON.stringify(previous.purchaseOrders || []) === JSON.stringify(normalizeAdvanceOrders(p.purchaseOrders)) && (previous.initialGetpay?.reference || "") === String(p.getpayReference || "").trim() && (previous.initialDueDate || "") === (p.dueDate || ""), "La solicitud ya existe con otros datos. Abre la gestión registrada.");
 			if (purchaseSelections) requireCondition(previous.expedienteIds?.[0] === p.expedienteId && JSON.stringify(previous.purchaseRequestAmounts) === JSON.stringify(purchaseSelections.map((row) => [row.id, toCents(row.amount)])) && previous.initialGetpay?.reference === String(p.getpayReference || "").trim() && (previous.initialDueDate || "") === (p.dueDate || ""), "La solicitud ya existe con otros datos. Abre la gestión registrada.");
 			else if (consolidated) requireCondition(previous.expedienteIds?.[0] === p.expedienteId && JSON.stringify(previous.invoiceReferences?.map((item) => item.id)) === JSON.stringify(p.purchaseInvoiceIds) && getPaymentBalances(previous).amountCents === toCents(money$3(p.amount, { positive: true })), "La solicitud ya existe con otros datos. Abra la gestión registrada.");
@@ -47395,7 +47733,18 @@ function applyPaymentAction(state, action) {
 				...reference
 			}));
 		}
-		if (p.obligation) registerPaymentObligation(state, p.obligation);
+		if (p.obligation) {
+			const separate = independentRequest && (action.documentApprovals?.length > 0 || state.obligations.some((row) => row.id === p.obligation.id && row.supplier !== p.obligation.supplier));
+			const input = separate ? {
+				...p.obligation,
+				id: "IND-" + p.sourceKey
+			} : p.obligation;
+			if (separate) requested = [{
+				...p.allocations[0],
+				obligationId: input.id
+			}];
+			registerPaymentObligation(state, input, separate);
+		}
 		requireCondition(Array.isArray(requested) && requested.length, "Seleccione un documento e importe para reservar.");
 		if (p.source === "agrupado") requireCondition(requested.length >= 2, "Seleccione al menos dos documentos para un seguimiento agrupado.");
 		requireCondition(new Set(requested.map((item) => item.obligationId)).size === requested.length, "No duplique un documento dentro de la misma gestión.");
@@ -47403,6 +47752,8 @@ function applyPaymentAction(state, action) {
 		const obligations = requested.map((item) => state.obligations.find((record) => record.id === item.obligationId));
 		requireCondition(obligations.every(Boolean), "Una factura seleccionada no existe.");
 		requireCondition(obligations.every((item) => !item.supersededByInvoiceId), "La proforma ya tiene factura vinculada; solicita el pago sobre la factura.");
+		const documentary = new Set(state.expedientes.flatMap((exp) => (exp.compras?.invoices || []).filter((invoice) => invoice.noCommercialValue).map((invoice) => invoice.id)));
+		requireCondition(obligations.every((row) => !row.noCommercialValue && !documentary.has(row.id)), "Las facturas sin valor comercial no admiten pagos.");
 		const first = obligations[0];
 		for (const [index, obligation] of obligations.entries()) {
 			if (!obligation.id.startsWith("PROFORMA-")) continue;
@@ -47509,6 +47860,11 @@ function applyPaymentAction(state, action) {
 		}
 		payment.responsible = p.responsible || "Área de Pagos";
 		payment.comments = String(p.comments || "").trim();
+		if (action.documentApprovals?.length) {
+			payment.documentApprovals = action.documentApprovals;
+			const creation = payment.events?.[0];
+			if (creation) creation.observation = [creation.observation, ...action.documentApprovals.map((row) => "Excepción autorizada · " + row.number + " · " + row.origins.join(", ") + " · " + row.reason)].filter(Boolean).join(" · ");
+		}
 		if (independentCondition) payment.supplierCondition = paymentConditionSnapshot(independentCondition);
 		payment.expedienteIds = [...new Set(obligations.flatMap((item) => item.expedienteIds || []))];
 		if (invoiceReferences?.length) payment.invoiceReferences = invoiceReferences;
@@ -47563,6 +47919,7 @@ function applyPaymentAction(state, action) {
 			action: creditOnly ? "cubierto_nota" : "reserva",
 			at,
 			actor,
+			...payment.initialGetpay?.reference && { getpayReference: payment.initialGetpay.reference },
 			observation: payment.comments,
 			applications: clone$1(allocations)
 		});
@@ -47704,7 +48061,7 @@ function applyPaymentAction(state, action) {
 						at
 					});
 				}
-				if (reference === (payment.getpay?.reference || "") && !observation) return true;
+				if (reference === (payment.getpay?.reference || "") && !observation && !p.file) return true;
 			}
 			let documentId = payment.getpay?.documentId;
 			if (p.file) documentId = addFinanceDocument(state, {
@@ -48625,7 +48982,11 @@ function paymentSearchContext(state, payment) {
 	};
 }
 function filterPaymentRows(state, filters = {}) {
-	return state.payments.map((payment) => paymentSearchContext(state, payment)).filter(({ payment: p, expedienteIds, invoices, proformas }) => contains(p.id, filters.management) && contains(expedienteIds.join(" "), filters.expediente) && contains(invoices.join(" "), filters.invoice) && contains(proformas.join(" "), filters.proforma) && contains(p.getpay?.reference, filters.getpay) && matchesSupplierFilters(p.supplier, supplierFilterCode(state, p.supplier, p.company), filters.supplier, filters.supplierCode) && matchesCompany(p.company, filters.company) && (!filters.status || filters.status === "todas" || filters.status === "pendientes" && followupPending(p) || filters.status === p.getpay?.status || filters.status === getpayRegistration(p.getpay?.reference)));
+	return state.payments.map((payment) => paymentSearchContext(state, payment)).filter(({ payment: p, expedienteIds, invoices, proformas }) => contains(p.id, filters.management) && contains(expedienteIds.join(" "), filters.expediente) && contains(invoices.join(" "), filters.invoice) && contains(proformas.join(" "), filters.proforma) && contains(p.getpay?.reference, filters.getpay) && matchesSupplierFilters(p.supplier, supplierFilterCode(state, p.supplier, p.company), filters.supplier, filters.supplierCode) && matchesCompany(p.company, filters.company) && (!filters.status || filters.status === "todas" || filters.status === "pendientes" && followupPending(p) || filters.status === followupState(p) || ![
+		"pagado",
+		"cancelado",
+		"devuelto"
+	].includes(filters.status) && filters.status === p.getpay?.status));
 }
 function paymentBoardRows(state, filters, mode, asOf, canGroup = true, correctingDocuments, documentOptions) {
 	const payments = mode === "documentos" ? [] : filterPaymentRows(state, filters).flatMap((row) => {
@@ -49629,6 +49990,27 @@ function reduceImportaciones(state, action) {
 		"IMPORT_SET_INSURANCE",
 		"IMPORT_NOTIFY_AGENCY"
 	].includes(action.type) || action.type === "IMPORT_ATTACH_DOCUMENT" && p.forAgency);
+	if (action.type === "IMPORT_LINK_SERVICE") {
+		const origin = state.expedientes.find((row) => row.id === p.origin);
+		const candidates = origin?.importaciones?.services?.filter((item) => p.serviceId ? item.id === p.serviceId : p.supplier && p.number && serviceIdentityKey(item.supplier) === serviceIdentityKey(p.supplier) && serviceIdentityKey(item.number) === serviceIdentityKey(p.number));
+		const service = candidates?.length === 1 ? candidates[0] : null;
+		if (!service || service.noAdditionalPayment || service.insurancePolicy || origin.company !== exp.company || !service.expedienteIds.includes(origin.id) || service.expedienteIds.includes(exp.id) || !serviceExpedienteSelectable(exp, origin.company) || group?.agencyNotice || !p.expedienteIds?.includes(origin.id) || origin.lifecycle?.status === "deleted") throw Error("Selecciona una factura vigente de la misma compañía que pueda vincularse a este expediente.");
+		if (serviceHasPaymentRequest(state, service)) throw Error("La factura ya está en seguimiento. Solicita a Pagos la revisión de sus vínculos.");
+		const update = {
+			...action,
+			type: "IMPORT_UPDATE_SERVICE",
+			payload: {
+				...service,
+				vatCalculated: Boolean(service.iva || service.taxable),
+				expedienteId: origin.id,
+				serviceId: service.id,
+				expedienteIds: [...service.expedienteIds, exp.id],
+				keepPrincipal: true
+			}
+		};
+		assertRoleCommand(state, update);
+		return reduceImportaciones(state, update);
+	}
 	const closedService = group?.agencyNotice && ["IMPORT_SAVE_SERVICE", "IMPORT_UPDATE_SERVICE"].includes(action.type);
 	if (groupAgency || closedService || group && action.type === "IMPORT_CONFIRM_RELEASE") for (const member of members) assertRoleCommand(state, {
 		...action,
@@ -110891,6 +111273,28 @@ function canEditTransportDraft(state, request) {
 //#endregion
 //#region src/state/followupLabels.js
 var followupActionLabels = {
+	PAY_CREATE: "Solicitud de pago creada",
+	PAY_CREATE_STATEMENT_REQUEST: "Solicitud de pago creada desde estado de cuenta",
+	PAY_CREATE_REVOLVING_REPLENISHMENT: "Reposición solicitada",
+	PAY_UPDATE_FOLLOWUP: "Seguimiento de pago actualizado",
+	PAY_UPDATE_JDE: "Registro en JDE actualizado",
+	PAY_RECORD_DISBURSEMENT: "Desembolso confirmado",
+	PAY_CANCEL_REMAINDER: "Remanente cancelado",
+	PAY_REQUEST_SUPPORT: "Soporte solicitado",
+	PAY_RESPOND_SUPPORT: "Respuesta de soporte recibida",
+	PAY_ACCEPT_SUPPORT: "Soporte revisado",
+	PAY_RETURN_SERVICE: "Factura de servicio devuelta a Importaciones",
+	PAY_SET_FOLLOWUP_PAUSE: "Pausa del seguimiento actualizada",
+	PAY_SET_INVOICE_CORRECTION_PAUSE: "Pausa de corrección de factura actualizada",
+	PAY_RECORD_CREDIT_NOTE: "Nota de crédito registrada",
+	PAY_RECORD_REVOLVING_CREDIT_NOTE: "Nota de crédito de cuenta revolvente registrada",
+	PAY_LINK_REVOLVING_CREDIT_NOTE: "Nota de crédito vinculada al expediente",
+	PAY_APPLY_REVOLVING_CREDIT: "Crédito del proveedor aplicado",
+	PAY_LINK_INVOICE_AND_ADVANCE: "Anticipo vinculado a factura",
+	PAY_REMOVE_STATEMENT_SUPPORT: "Soporte del estado de cuenta retirado",
+	PAY_SAVE_STATEMENT_CONTROL_VALUES: "Valores de control del corte guardados",
+	PAY_SAVE_RECORDED_ACCOUNT: "Datos del estado de cuenta guardados",
+	PAY_UPDATE_RECORDED_PROJECTION: "Proyección del estado de cuenta actualizada",
 	PAY_IMPORT_STATEMENT: "Estado de cuenta incorporado",
 	PAY_SAVE_STATEMENT_PROJECTION: "Proyección de estado de cuenta actualizada",
 	PAY_SET_DUE_DATE: "Fecha de vencimiento registrada",
@@ -113601,7 +114005,7 @@ function assertRoleCommand(state, action) {
 		const origin = state.expedientes.find((exp) => exp.id === (payload.expedienteId || payload.rows?.[0]?.expedienteId));
 		if (origin) assertCosteoSourceChange(state, action, origin);
 	}
-	if (action.type !== "COMPRA_SELECT_INVOICE" && action.type !== "EXPEDIENTE_SOFT_DELETE") {
+	if (action.type !== "COMPRA_SELECT_INVOICE" && action.type !== "EXPEDIENTE_SOFT_DELETE" && action.type !== "EXPEDIENTE_RESTORE") {
 		const p = action.payload || {};
 		const group = p.groupId && state.costingGroups?.find((item) => item.id === p.groupId);
 		if ([
@@ -113662,7 +114066,7 @@ function assertRoleCommand(state, action) {
 	].includes(type)) allowed = canConfigureCatalog(effective, "supplierMasters");
 	if (["ADMIN_SAVE_WAREHOUSE_VIEW", "ADMIN_ASSIGN_WAREHOUSE"].includes(type)) allowed = canConfigureCatalog(effective, "warehouseViews");
 	if (type === "IMPORT18_DELIVER_ACCOUNTING") allowed = ["Importaciones", "Costeo"].includes(role);
-	if (type === "EXPEDIENTE_SOFT_DELETE") allowed = canReadTrash(effective);
+	if (type === "EXPEDIENTE_SOFT_DELETE" || type === "EXPEDIENTE_RESTORE") allowed = canReadTrash(effective);
 	if (type === "COMPRA_SELECT_INVOICE") allowed = !isWarehouseRole(effective);
 	if (type === "EXPEDIENTE_UPDATE_DATES") allowed = role === "Importaciones";
 	if (type === "EXPEDIENTE_ATTACH_COMPLEMENT") allowed = role === "Compras";
@@ -113696,10 +114100,11 @@ function assertRoleCommand(state, action) {
 	];
 	for (const id of ids) {
 		const exp = state.expedientes.find((item) => item.id === id);
+		if (type === "EXPEDIENTE_RESTORE" && canReadTrash(effective)) continue;
 		require(roleOf(effective) === "Compras" && type !== "COMPRA_SELECT_INVOICE" ? buyerCanManage(effective, exp) : canReadExpediente(effective, exp), "El expediente no pertenece al alcance del rol activo.");
 	}
 	if (p.paymentId) require(canReadPayment(effective, state.payments.find((pay) => pay.id === p.paymentId)), "La gestión no pertenece al alcance del rol activo.");
-	if (type === "PAY_CREATE" && role !== "Pagos") for (const allocation of p.allocations || []) {
+	if (type === "PAY_CREATE" && role !== "Pagos" && !(isPurchaseChief(effective) && p.independentRequest === true)) for (const allocation of p.allocations || []) {
 		const ob = state.obligations.find((item) => item.id === allocation.obligationId) || p.obligation;
 		require(ob?.expedienteIds?.length && ob.expedienteIds.every((id) => canReadExpediente(effective, state.expedientes.find((exp) => exp.id === id))), "Solo puedes solicitar pagos derivados de expedientes de tu alcance.");
 	}
@@ -115508,6 +115913,7 @@ function reduceAgencyDocuments(state, action) {
 			id: invoiceId,
 			number,
 			incoterm,
+			...p.noCommercialValue === true && { noCommercialValue: true },
 			date: "",
 			documentDate: "",
 			currency: exp.compras.currency || "USD",
@@ -117199,6 +117605,7 @@ function reduceCompras(state, action) {
 				number,
 				file,
 				date: invoiceDate(header.documentDate ?? header.date),
+				...header.noCommercialValue === true && { noCommercialValue: true },
 				incoterm: validateIncoterm(state, header.incoterm)
 			};
 		});
@@ -117277,7 +117684,7 @@ function reduceCompras(state, action) {
 				if (update && header.file?.documentId === existing.documentId && header.file.documentVersion === (existing.documentVersion || state.documents.find((doc) => doc.id === existing.documentId)?.versions.at(-1)?.version)) delete payload.file;
 				if (update && !payload.file) {
 					const sameCharges = samePurchaseCharges(existing.charges, header.charges);
-					if (sameInvoiceDetail(existing.lines, header.lines) && sameCharges && (existing.incoterm || "") === (header.incoterm || "") && (existing.date || existing.documentDate || "") === (header.documentDate || "")) continue;
+					if ((header.noCommercialValue ?? Boolean(existing.noCommercialValue)) === Boolean(existing.noCommercialValue) && sameInvoiceDetail(existing.lines, header.lines) && sameCharges && (existing.incoterm || "") === (header.incoterm || "") && (existing.date || existing.documentDate || "") === (header.documentDate || "")) continue;
 				}
 				next = reduceCompras(next, {
 					...batchAction,
@@ -117397,6 +117804,7 @@ function reduceCompras(state, action) {
 			invoices: type === "factura" ? [{
 				id: invoiceId,
 				number: reference,
+				...p.noCommercialValue === true && { noCommercialValue: true },
 				incoterm: validateIncoterm(state, p.incoterm),
 				date,
 				documentDate: date,
@@ -117426,6 +117834,7 @@ function reduceCompras(state, action) {
 		if (documentaryInvoices) compras.invoices = documentaryInvoices.map((header) => ({
 			id: uniqueInvoiceId(state, id, header.number),
 			number: header.number,
+			...header.noCommercialValue && { noCommercialValue: true },
 			date: header.date,
 			documentDate: header.date,
 			incoterm: header.incoterm,
@@ -117856,7 +118265,7 @@ function reduceCompras(state, action) {
 	if (action.type === "COMPRA_RECORD_PAYMENT_DIFFERENCE") {
 		if (action.id && exp.history?.some((event) => event.id === action.id)) return state;
 		const difference = purchasePaymentDifference(state, exp);
-		if (!difference || p.key !== difference.key) throw new Error("La diferencia cambió. Revisa los importes vigentes antes de guardar la gestión.");
+		if (!difference || !difference.credit || p.key !== difference.key) throw new Error("La diferencia cambió. Revisa los importes vigentes antes de guardar la gestión.");
 		const comment = required(p.comment, "Comentario de la gestión realizada por el comprador");
 		const previous = data.paymentDifference;
 		let documentId = previous?.key === difference.key ? previous.documentId : null;
@@ -117930,6 +118339,7 @@ function reduceCompras(state, action) {
 			} : {},
 			id: uniqueInvoiceId(state, exp.id, number),
 			number,
+			...p.noCommercialValue === true && { noCommercialValue: true },
 			incoterm,
 			date,
 			documentDate: date,
@@ -118081,9 +118491,13 @@ function reduceCompras(state, action) {
 			documentId = doc.documentId;
 			documentVersion = doc.version;
 		}
+		if (p.noCommercialValue !== void 0 && Boolean(invoice.noCommercialValue) !== p.noCommercialValue) {
+			if (typeof p.noCommercialValue !== "boolean" || invoiceFinancialObligations(state, exp, invoice).length || state.revolvingApplications?.some((row) => row.invoiceId === invoice.id) || state.payments?.some((row) => row.invoiceReferences?.some((ref) => ref.id === invoice.id))) throw Error("Esta factura ya tiene movimientos financieros. Revisa el seguimiento con Pagos antes de reclasificarla.");
+		}
 		const updated = versionedInvoice(invoice, lines, reason, action, {
 			documentId,
 			documentVersion,
+			...p.noCommercialValue !== void 0 && { noCommercialValue: p.noCommercialValue },
 			...Object.hasOwn(p, "incoterm") ? { incoterm: validateIncoterm(state, p.incoterm, invoice.incoterm) } : {},
 			...Object.hasOwn(p, "documentDate") || Object.hasOwn(p, "date") ? {
 				date: invoiceDate(p.documentDate ?? p.date),
@@ -122577,7 +122991,7 @@ var invoiceSaves = new Set([
 	"COMPRA_UPDATE_INVOICE"
 ]);
 function postConfirmedRevolvingInvoices(before, after, action) {
-	const opening = action.type === "PAY_SAVE_SUPPLIER_PAYMENT_CONFIG" && action.payload?.registerOpening && action.payload.scope?.accountScope === "supplier_currency";
+	const opening = action.type === "PAY_SAVE_SUPPLIER_PAYMENT_CONFIG" && action.payload?.registerOpening && Boolean(action.payload.scope);
 	if (!opening && !invoiceSaves.has(action.type)) return after;
 	if (!after.supplierPaymentConditions?.length && !after.paymentSupplierConfig?.some((item) => item.accountScope === "supplier_currency")) return after;
 	const updated = {
@@ -122596,12 +123010,15 @@ function postConfirmedRevolvingInvoices(before, after, action) {
 		const condition = supplierPaymentCondition(after, scope);
 		if (condition?.conditionId !== "revolvente") continue;
 		const account = currentSupplierConfig(after, scope);
-		if (!isOperationalRevolving(account) || !condition.version && account.accountScope !== "supplier_currency" || opening && !sameStatementAccount(after, scope, action.payload.scope)) continue;
+		if (!isOperationalRevolving(account) || !condition.version && account.accountScope !== "supplier_currency" || opening && !sameStatementAccount(after, scope, {
+			...action.payload.scope,
+			accountScope: account.accountScope
+		})) continue;
 		for (const invoice of exp.compras?.invoices || []) {
 			const old = previous?.compras?.invoices?.find((item) => item.id === invoice.id);
-			if (!invoice.lines?.length || !invoice.documentId || !opening && invoice === old) continue;
+			if (invoice.noCommercialValue || !invoice.lines?.length && invoice.requiresArticleDetail !== false || !invoice.documentId || !opening && invoice === old) continue;
 			const registered = invoice.versions?.find((version) => version.lines?.length)?.at;
-			if (opening && (!registered || localDateKey(registered) <= account.openingDate)) continue;
+			if (opening && !account.includeOutstandingInvoices && (!registered || localDateKey(registered) <= account.openingDate)) continue;
 			const date = invoice.documentDate || invoice.date || localDateKey(registered || action.at);
 			const totalCents = toCents(invoice.total);
 			if (!date || !Number.isSafeInteger(totalCents) || totalCents <= 0) continue;
@@ -123388,6 +123805,11 @@ function reduceSession(state, action) {
 	};
 	if (state.processedActions?.includes(action.id)) return state;
 	assertRoleCommand(state, action);
+	const approvals = validateDocumentIdentity(state, action);
+	if (approvals.length || action.documentApprovals) action = {
+		...action,
+		documentApprovals: approvals
+	};
 	if (action.type.startsWith("TRANSPORT_")) return reduceTransport(state, action);
 	if (action.type === "ACCOUNT_CONFORM") {
 		const exp = state.expedientes.find((item) => item.id === action.payload?.expedienteId);
@@ -123494,6 +123916,14 @@ function reduceSession(state, action) {
 			...shipmentIds
 		]);
 		const replaced = new Set(existing);
+		if (approvals.length) {
+			const detail = approvals.map((row) => row.kind + " " + row.number + " · " + row.origins.join(", ") + " · " + row.reason).join(" / ");
+			for (let j = 0; j < events.length; j++) events[j] = {
+				...events[j],
+				documentApprovals: approvals,
+				result: [events[j].result, "Excepción autorizada · " + detail].filter(Boolean).join(" · ")
+			};
+		}
 		const eventsByExpediente = /* @__PURE__ */ new Map();
 		for (const item of events) {
 			const recorded = eventsByExpediente.get(item.expedienteId) || [];
@@ -123815,6 +124245,14 @@ async function prepareEntry(action, ui, storeAttachment, after, before) {
 		...currentAction,
 		shipmentServiceFobPolicy: SHIPMENT_SERVICE_FOB_POLICY
 	};
+	if (checksIdentity(action.type, action.payload)) currentAction = {
+		...currentAction,
+		documentPolicy: 1
+	};
+	if (["PAY_IMPORT_STATEMENT", "PAY_SAVE_SUPPLIER_PAYMENT_CONFIG"].includes(action.type)) currentAction = {
+		...currentAction,
+		companyPolicy: 1
+	};
 	if (action.type === "IMPORT_SAVE_SERVICE") currentAction = {
 		...currentAction,
 		insuranceServicePolicy: 1,
@@ -124024,6 +124462,8 @@ function applyJournalEntries(state, entries) {
 		if (action.type === "COST18_CALCULATE" && action.serviceLocationPolicy !== "DEC-20261201-ATLAS-SERVICIOS-MONEDA-FLETE-01") action[REPLAY_CAPTURED_SERVICE_LOCATION] = true;
 		if (action.type?.startsWith("COST18_") && action.shipmentServiceFobPolicy !== "DEC-20261207-ATLAS-VALIDACION-COSTEO-02") action[REPLAY_CAPTURED_SERVICE_SCOPE] = true;
 		if (action.type === "IMPORT_SAVE_SERVICE" && !action.insuranceServicePolicy) action[REPLAY_LEGACY_INSURANCE_SERVICE] = true;
+		if (!action.documentPolicy && checksIdentity(action.type, action.payload)) action[replayPreviousDocuments] = true;
+		if (!action.companyPolicy && ["PAY_IMPORT_STATEMENT", "PAY_SAVE_SUPPLIER_PAYMENT_CONFIG"].includes(action.type)) action[archivedAccountReplay] = true;
 		if (action.type === "IMPORT_SAVE_SERVICE" && !action.serviceInvoiceScopePolicy) action[REPLAY_LEGACY_SERVICE_INVOICE] = true;
 		if (action.type === "ADMIN_SAVE_CATALOG" && action.payload?.catalog === "ports" && !action.portCatalogPolicy) action[REPLAY_LEGACY_PORT_CATALOG] = true;
 		if (action.type.startsWith("TRANSPORT_") && !action.transportRolePolicy) action[REPLAY_LEGACY_TRANSPORT_ROLE] = true;
@@ -124641,6 +125081,7 @@ function projectPurchaseScreen(state, exp, { includeConditionWriteReview = false
 						"proformaNumber",
 						"status",
 						"translationRequired",
+						"noCommercialValue",
 						"requiresArticleDetail",
 						"sourceOnly",
 						"reviewBasis"
@@ -125115,6 +125556,7 @@ function paymentManagementRow(row, code, documentLookup) {
 		...payment ? {
 			payment: {
 				id,
+				...followupFacts(payment),
 				kind: payment.kind,
 				fictitious: payment.fictitious,
 				dueDate: payment.dueDate,
@@ -125772,7 +126214,7 @@ function indexStatementAccountMovements(state, { accountFor = (scope) => revolvi
 		});
 	}
 	function invoice(record, scope, context) {
-		if (!record.id || record.sourceOnly || record.noAdditionalPayment || record.total == null && record.totalCents == null) return;
+		if (!record.id || record.noCommercialValue || record.sourceOnly || record.noAdditionalPayment || record.total == null && record.totalCents == null) return;
 		const deltaCents = -(record.totalCents ?? toCents(record.total));
 		if (!Number.isSafeInteger(deltaCents) || deltaCents >= 0 || !scope.supplier || !(scope.currency || defaultCurrency)) return;
 		const number = record.number || record.id;
@@ -125991,7 +126433,7 @@ function statementAccountEntries(state, recorded = state.recordedPaymentAccounts
 		}
 		for (const exp of state.expedientes || []) {
 			if (expedienteDeleted(exp)) continue;
-			for (const invoice of exp.compras?.invoices || []) if (!invoice.sourceOnly) addScope({
+			for (const invoice of exp.compras?.invoices || []) if (!invoice.sourceOnly && !invoice.noCommercialValue) addScope({
 				...invoice,
 				supplier: invoice.supplier || exp.supplier,
 				company: invoice.company || exp.company,
@@ -126193,7 +126635,7 @@ var IMPORT_SERVICE_CAPTURE_SLUGS = [
 	"servicios-revision-ocr"
 ];
 var IMPORT_SERVICE_SELECTOR_SLUGS = ["seleccionar-expedientes-servicio", "servicios-ocr-seleccionar-expedientes"];
-Boolean("https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/atlas-demo-web-249") && new URLSearchParams(globalThis.location?.search).get("espacio");
+Boolean("https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/atlas-demo-web-251") && new URLSearchParams(globalThis.location?.search).get("espacio");
 new URLSearchParams(globalThis.location?.search).get("espacio");
 var ARTICLE_CONSULTATION = "articulos-factura";
 async function readAdminCatalogEditor(endpoint, catalogo, role, registro) {
@@ -126738,6 +127180,7 @@ function serviceWriteState(endpoint, contexts, configuration, ui, fetchImpl, mis
 //#region src/adapters/web/statementAccountProjection.js
 var pick$5 = (record, keys) => Object.fromEntries(keys.filter((key) => record?.[key] !== void 0).map((key) => [key, record[key]]));
 var invoiceFields = [
+	"confirmedOrderTypes",
 	"id",
 	"number",
 	"company",
@@ -126757,6 +127200,7 @@ var invoiceFields = [
 	"proformaDocumentId",
 	"proformaNumber",
 	"orderedReferences",
+	"noCommercialValue",
 	"requiresArticleDetail",
 	"exchangeRate",
 	"usdExchangeRate",
@@ -126779,7 +127223,11 @@ var sourceFields = [
 	"supplierMasterId",
 	"accountScope"
 ];
-var pendingColumns = ["Importe pendiente", "Impte pend MExt"].map((heading) => PEDIDOS_HEADERS.indexOf(heading));
+var pendingColumns = [
+	"Importe pendiente",
+	"Impte pend MExt",
+	"Cantidad pendiente"
+].map((heading) => PEDIDOS_HEADERS.indexOf(heading));
 function indexStatementReportOpenings(state) {
 	const openings = /* @__PURE__ */ new Map();
 	for (const item of state.recordedPaymentAccounts || []) {
@@ -127010,7 +127458,10 @@ function projectStatementAccount(state, account, documentFor, orderSources, grou
 		if (projected?.compras.invoices.length && condition?.requirements?.invoiceMatch && exp.compras?.expedienteReview) projected.compras.paymentReviewComplete = purchaseInvoiceReviewFacts(state, exp, void 0, condition)?.complete === true;
 		return projected;
 	}).filter(Boolean);
-	const sources = !groupedScope && !account.supplierOnly && (config?.operationalRevolving === true || statements.some((statement) => statementSupplierConfig(state, statement)?.operationalRevolving === true)) ? (orderSources ?? indexStatementOrderSources(state))(account, key, config) : [];
+	const sources = !account.supplierOnly && (configs.some((item) => item.operationalRevolving === true) || statements.some((statement) => statementSupplierConfig(state, statement)?.operationalRevolving === true)) ? (orderSources ?? indexStatementOrderSources(state))(account, groupedScope ? revolvingScopeKey(state, account) : key, config).filter((source) => !groupedScope || inScope({
+		...source,
+		currency: source.versions.at(-1)?.row?.orderCurrency
+	})) : [];
 	const orderUses = [...new Set(sources.flatMap((source) => orderApplications(state, source)))];
 	const documentIds = statementAccountDocumentIds({
 		obligations,
@@ -127042,7 +127493,12 @@ function projectStatementAccount(state, account, documentFor, orderSources, grou
 			versions: source.versions.map((version) => ({
 				at: version.at,
 				row: {
-					...pick$5(version.row, ["orderCurrency", "unitCost"]),
+					...pick$5(version.row, [
+						"orderCurrency",
+						"unitCost",
+						"pendingQuantity",
+						"pendingAmount"
+					]),
 					nativeJde: {
 						format: version.row?.nativeJde?.format,
 						cells: Object.fromEntries(pendingColumns.map((column) => [column, version.row?.nativeJde?.cells?.[column]]))
@@ -130108,6 +130564,7 @@ function invoiceForReport(invoice, currency) {
 		"proformaNumber",
 		"status",
 		"translationRequired",
+		"noCommercialValue",
 		"requiresArticleDetail",
 		"sourceOnly",
 		"documentType",
@@ -130663,7 +131120,8 @@ function expedienteListItem(exp, state, grouped) {
 					"documentId",
 					"currency",
 					"company",
-					"supplier"
+					"supplier",
+					"noCommercialValue"
 				]),
 				lines: [...new Map((invoice.lines || []).map((line) => [JSON.stringify([line.orderType, line.order]), fields(line, ["order", "orderType"])])).values()]
 			})),
@@ -133781,7 +134239,7 @@ async function preparePrivateSession(dataset, options = {}) {
 	if (dataset.articleMaster) state.articleMaster = preparePrivateArticleMaster(dataset.articleMaster);
 	if (dataset.translationFormats) state.translationFormats = validateTranslationFormats(publicMetadata(dataset.translationFormats));
 	if (dataset.paymentExamples?.length) {
-		const [{ installPaymentExamples }, { generateFile }] = await Promise.all([import("./chunk-paymentExamples-CF-A64S6.mjs"), Promise.resolve().then(() => files_exports)]);
+		const [{ installPaymentExamples }, { generateFile }] = await Promise.all([import("./chunk-paymentExamples-llCl7gGW.mjs"), Promise.resolve().then(() => files_exports)]);
 		await installPaymentExamples(state, dataset.paymentExamples, generateFile);
 	}
 	return initializeTimeGoals(initializeExpedienteTimestamps(state));
@@ -134476,7 +134934,7 @@ async function installPublishedPaymentData(state, fetchImpl = globalThis.fetch) 
 	const { accounts, examples } = await response.json();
 	if (!Array.isArray(accounts) || !Array.isArray(examples)) throw Error("Los datos publicados de Pagos no son válidos.");
 	if (examples.length) {
-		const [{ installPaymentExamples }, { generateFile }] = await Promise.all([import("./chunk-paymentExamples-CF-A64S6.mjs"), Promise.resolve().then(() => files_exports)]);
+		const [{ installPaymentExamples }, { generateFile }] = await Promise.all([import("./chunk-paymentExamples-llCl7gGW.mjs"), Promise.resolve().then(() => files_exports)]);
 		await installPaymentExamples(state, examples, generateFile);
 	}
 	return {
@@ -134520,7 +134978,7 @@ async function prepareStartupSession({ mode = "auto", localEnabled = false, fetc
 			} : event)
 		};
 		if (local?.localPaymentOpenings) {
-			const { prepareRevolvingOpenings } = await import("./chunk-prepare-revolving-opening-CdGV9NYD.mjs");
+			const { prepareRevolvingOpenings } = await import("./chunk-prepare-revolving-opening-BQlumhrR.mjs");
 			state = prepareRevolvingOpenings({
 				...state,
 				localPaymentDemo: true,
@@ -134567,6 +135025,227 @@ new Intl.NumberFormat("en-US", {
 	minimumFractionDigits: 2,
 	maximumFractionDigits: 4
 });
+var heartbeatMs = 25e3;
+var coalesceMs = 250;
+function realtimeSocketUrl(endpoint, key) {
+	const match = typeof endpoint === "string" && /^https:\/\/([a-z0-9]+)\.(?:supabase\.co\/functions\/v1|functions\.supabase\.co)\//.exec(endpoint);
+	if (!match || !key) return null;
+	return `wss://${match[1]}.supabase.co/realtime/v1/websocket?` + new URLSearchParams({
+		apikey: key,
+		vsn: "1.0.0"
+	});
+}
+function createSharedChangeSignal({ url, WebSocketImpl = globalThis.WebSocket, setTimer = setTimeout, clearTimer = clearTimeout, setRepeat = setInterval, clearRepeat = clearInterval } = {}) {
+	const listeners = /* @__PURE__ */ new Set();
+	let socket, heartbeat, retry, notice, ref = 0, attempts = 0, live = false, revision;
+	const send = (topic, event, payload = {}) => {
+		if (socket?.readyState === 1) socket.send(JSON.stringify({
+			topic,
+			event,
+			payload,
+			ref: String(++ref)
+		}));
+	};
+	const notify = () => {
+		if (notice) return;
+		notice = setTimer(() => {
+			notice = void 0;
+			for (const listener of [...listeners]) try {
+				listener(revision);
+			} catch {}
+		}, coalesceMs);
+	};
+	function stop() {
+		live = false;
+		clearRepeat(heartbeat);
+		heartbeat = void 0;
+		clearTimer(retry);
+		retry = void 0;
+		if (socket) {
+			const closing = socket;
+			socket = void 0;
+			closing.onopen = closing.onmessage = closing.onclose = closing.onerror = null;
+			try {
+				closing.close();
+			} catch {}
+		}
+	}
+	function connect() {
+		if (!url || !WebSocketImpl || socket || !listeners.size) return;
+		const current = socket = new WebSocketImpl(url);
+		current.onopen = () => {
+			send("realtime:atlas-demo-revision", "phx_join", { config: {
+				broadcast: {
+					self: false,
+					ack: false
+				},
+				presence: { key: "" },
+				private: false
+			} });
+			heartbeat = setRepeat(() => send("phoenix", "heartbeat"), heartbeatMs);
+		};
+		current.onmessage = (message) => {
+			let data;
+			try {
+				data = JSON.parse(message.data);
+			} catch {
+				return;
+			}
+			if (data.event === "phx_reply" && data.topic === "realtime:atlas-demo-revision" && data.payload?.status === "ok" && !live) {
+				live = true;
+				attempts = 0;
+				notify();
+			} else if (data.event === "broadcast" && data.payload?.event === "revision") {
+				const next = data.payload.payload?.revision;
+				if (Number.isSafeInteger(next)) revision = Math.max(revision || 0, next);
+				notify();
+			} else if (data.event === "phx_error" || data.event === "phx_close") current.close();
+		};
+		current.onerror = () => current.close();
+		current.onclose = () => {
+			if (socket !== current) return;
+			const wasLive = live;
+			socket = void 0;
+			live = false;
+			clearRepeat(heartbeat);
+			heartbeat = void 0;
+			if (wasLive) notify();
+			if (!listeners.size) return;
+			retry = setTimer(() => {
+				retry = void 0;
+				connect();
+			}, Math.min(3e4, 1e3 * 2 ** Math.min(attempts++, 5)));
+		};
+	}
+	return {
+		subscribe(listener) {
+			listeners.add(listener);
+			connect();
+			return () => {
+				listeners.delete(listener);
+				if (!listeners.size) stop();
+			};
+		},
+		live: () => live,
+		pollGate(now = Date.now) {
+			let last = now();
+			return {
+				due() {
+					const time = now();
+					if (live && time - last < 6e4) return false;
+					last = time;
+					return true;
+				},
+				touch() {
+					last = now();
+				}
+			};
+		}
+	};
+}
+var signals = /* @__PURE__ */ new Map();
+var realtimeKey = () => "";
+function sharedChangeSignal(endpoint, key = realtimeKey()) {
+	const url = realtimeSocketUrl(endpoint, key);
+	const id = url || "disabled";
+	if (!signals.has(id)) signals.set(id, createSharedChangeSignal({ url }));
+	return signals.get(id);
+}
+//#endregion
+//#region src/adapters/web/useSharedPageQuery.js
+function useSharedPageQuery(endpoint, resource, params, { seed = null, enabled = true } = {}) {
+	const [result, setResult] = useState(null);
+	const [attempt, retry] = useState(0);
+	const key = JSON.stringify(params);
+	useEffect(() => {
+		if (!endpoint || !enabled) return;
+		const controller = new AbortController();
+		let busy = false, again = false, pendingPage = false, loaded = !attempt && seed?.status === "ready" ? seed : null;
+		let stamp = loaded?.screenStamp;
+		async function refresh() {
+			if (document.visibilityState === "hidden") return;
+			if (busy) {
+				again = true;
+				return;
+			}
+			busy = true;
+			try {
+				const observed = loaded && await querySharedScreenStamp(endpoint, controller.signal);
+				if (observed && observed === stamp) return;
+				const next = await querySharedScreen(endpoint, resource, null, {
+					params: JSON.parse(key),
+					signal: controller.signal
+				});
+				if (!controller.signal.aborted) {
+					pendingPage = next.status === "pending";
+					if (loaded && (next.revision < loaded.revision || next.status === "pending")) return;
+					loaded = next.status === "ready" ? next : null;
+					stamp = loaded && screenStampAtRead(loaded, observed);
+					setResult((current) => current?.key === key && current.page?.revision > next.revision ? current : {
+						key,
+						page: next
+					});
+				}
+			} catch (error) {
+				if (!controller.signal.aborted) setResult((current) => current?.key === key && current.page?.status === "ready" || loaded ? current : {
+					key,
+					error: error.message
+				});
+			} finally {
+				busy = false;
+				if (again && !controller.signal.aborted) {
+					again = false;
+					setTimeout(refresh, 0);
+				}
+			}
+		}
+		const start = seed && !attempt ? null : setTimeout(refresh, 160);
+		const signal = sharedChangeSignal(endpoint), gate = signal.pollGate();
+		const timer = setInterval(() => {
+			if (pendingPage || gate.due()) refresh();
+		}, 15e3);
+		const stopSignal = signal.subscribe(() => {
+			gate.touch();
+			refresh();
+		});
+		window.addEventListener("focus", refresh);
+		window.addEventListener("online", refresh);
+		document.addEventListener("visibilitychange", refresh);
+		return () => {
+			clearTimeout(start);
+			clearInterval(timer);
+			stopSignal();
+			window.removeEventListener("focus", refresh);
+			window.removeEventListener("online", refresh);
+			document.removeEventListener("visibilitychange", refresh);
+			controller.abort();
+		};
+	}, [
+		endpoint,
+		resource,
+		enabled,
+		key,
+		attempt,
+		seed
+	]);
+	const current = result?.key === key ? result : null;
+	const pageData = current?.page || seed;
+	return {
+		data: pageData?.status === "ready" ? pageData.data : null,
+		revision: pageData?.revision,
+		filters: pageData?.data?.filters || result?.page?.data?.filters || seed?.data?.filters,
+		error: current?.error || (pageData?.status === "missing" ? "El registro ya no está disponible para este perfil." : null),
+		pending: pageData?.status === "pending",
+		parameterWrite: pageData?.parameterWrite === 1,
+		accept(page) {
+			setResult((current) => current?.key === key && current.page?.revision > page.revision ? current : {
+				key,
+				page
+			});
+		},
+		retry: () => retry((value) => value + 1)
+	};
+}
 //#endregion
 //#region src/components/searchableOptions.js
 var searchText = (value) => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es").trim();
@@ -134839,7 +135518,7 @@ function saveSupplierCatalogRecord(endpoint, api, catalog, expected, onSaved) {
 		return true;
 	};
 }
-lazy(() => import("./chunk-SupplierCatalog-CB2_5gCg.mjs"));
+lazy(() => import("./chunk-SupplierCatalog-5jd2-X6w.mjs"));
 async function openServiceSupplierDialog(api, item, onSaved) {
 	if (!canConfigureCatalog(api.state, "serviceSuppliers")) return;
 	const endpoint = api.adminEndpoint || api.serviceCaptureEndpoint;
@@ -134883,227 +135562,6 @@ async function openServiceSupplierDialog(api, item, onSaved) {
 	"entrega-registrada",
 	"devolucion-recibida-compras"
 ], ...V18_COMPRAS_SLUGS])];
-var heartbeatMs = 25e3;
-var coalesceMs = 250;
-function realtimeSocketUrl(endpoint, key) {
-	const match = typeof endpoint === "string" && /^https:\/\/([a-z0-9]+)\.(?:supabase\.co\/functions\/v1|functions\.supabase\.co)\//.exec(endpoint);
-	if (!match || !key) return null;
-	return `wss://${match[1]}.supabase.co/realtime/v1/websocket?` + new URLSearchParams({
-		apikey: key,
-		vsn: "1.0.0"
-	});
-}
-function createSharedChangeSignal({ url, WebSocketImpl = globalThis.WebSocket, setTimer = setTimeout, clearTimer = clearTimeout, setRepeat = setInterval, clearRepeat = clearInterval } = {}) {
-	const listeners = /* @__PURE__ */ new Set();
-	let socket, heartbeat, retry, notice, ref = 0, attempts = 0, live = false, revision;
-	const send = (topic, event, payload = {}) => {
-		if (socket?.readyState === 1) socket.send(JSON.stringify({
-			topic,
-			event,
-			payload,
-			ref: String(++ref)
-		}));
-	};
-	const notify = () => {
-		if (notice) return;
-		notice = setTimer(() => {
-			notice = void 0;
-			for (const listener of [...listeners]) try {
-				listener(revision);
-			} catch {}
-		}, coalesceMs);
-	};
-	function stop() {
-		live = false;
-		clearRepeat(heartbeat);
-		heartbeat = void 0;
-		clearTimer(retry);
-		retry = void 0;
-		if (socket) {
-			const closing = socket;
-			socket = void 0;
-			closing.onopen = closing.onmessage = closing.onclose = closing.onerror = null;
-			try {
-				closing.close();
-			} catch {}
-		}
-	}
-	function connect() {
-		if (!url || !WebSocketImpl || socket || !listeners.size) return;
-		const current = socket = new WebSocketImpl(url);
-		current.onopen = () => {
-			send("realtime:atlas-demo-revision", "phx_join", { config: {
-				broadcast: {
-					self: false,
-					ack: false
-				},
-				presence: { key: "" },
-				private: false
-			} });
-			heartbeat = setRepeat(() => send("phoenix", "heartbeat"), heartbeatMs);
-		};
-		current.onmessage = (message) => {
-			let data;
-			try {
-				data = JSON.parse(message.data);
-			} catch {
-				return;
-			}
-			if (data.event === "phx_reply" && data.topic === "realtime:atlas-demo-revision" && data.payload?.status === "ok" && !live) {
-				live = true;
-				attempts = 0;
-				notify();
-			} else if (data.event === "broadcast" && data.payload?.event === "revision") {
-				const next = data.payload.payload?.revision;
-				if (Number.isSafeInteger(next)) revision = Math.max(revision || 0, next);
-				notify();
-			} else if (data.event === "phx_error" || data.event === "phx_close") current.close();
-		};
-		current.onerror = () => current.close();
-		current.onclose = () => {
-			if (socket !== current) return;
-			const wasLive = live;
-			socket = void 0;
-			live = false;
-			clearRepeat(heartbeat);
-			heartbeat = void 0;
-			if (wasLive) notify();
-			if (!listeners.size) return;
-			retry = setTimer(() => {
-				retry = void 0;
-				connect();
-			}, Math.min(3e4, 1e3 * 2 ** Math.min(attempts++, 5)));
-		};
-	}
-	return {
-		subscribe(listener) {
-			listeners.add(listener);
-			connect();
-			return () => {
-				listeners.delete(listener);
-				if (!listeners.size) stop();
-			};
-		},
-		live: () => live,
-		pollGate(now = Date.now) {
-			let last = now();
-			return {
-				due() {
-					const time = now();
-					if (live && time - last < 6e4) return false;
-					last = time;
-					return true;
-				},
-				touch() {
-					last = now();
-				}
-			};
-		}
-	};
-}
-var signals = /* @__PURE__ */ new Map();
-var realtimeKey = () => "";
-function sharedChangeSignal(endpoint, key = realtimeKey()) {
-	const url = realtimeSocketUrl(endpoint, key);
-	const id = url || "disabled";
-	if (!signals.has(id)) signals.set(id, createSharedChangeSignal({ url }));
-	return signals.get(id);
-}
-//#endregion
-//#region src/adapters/web/useSharedPageQuery.js
-function useSharedPageQuery(endpoint, resource, params, { seed = null, enabled = true } = {}) {
-	const [result, setResult] = useState(null);
-	const [attempt, retry] = useState(0);
-	const key = JSON.stringify(params);
-	useEffect(() => {
-		if (!endpoint || !enabled) return;
-		const controller = new AbortController();
-		let busy = false, again = false, pendingPage = false, loaded = !attempt && seed?.status === "ready" ? seed : null;
-		let stamp = loaded?.screenStamp;
-		async function refresh() {
-			if (document.visibilityState === "hidden") return;
-			if (busy) {
-				again = true;
-				return;
-			}
-			busy = true;
-			try {
-				const observed = loaded && await querySharedScreenStamp(endpoint, controller.signal);
-				if (observed && observed === stamp) return;
-				const next = await querySharedScreen(endpoint, resource, null, {
-					params: JSON.parse(key),
-					signal: controller.signal
-				});
-				if (!controller.signal.aborted) {
-					pendingPage = next.status === "pending";
-					if (loaded && (next.revision < loaded.revision || next.status === "pending")) return;
-					loaded = next.status === "ready" ? next : null;
-					stamp = loaded && screenStampAtRead(loaded, observed);
-					setResult((current) => current?.key === key && current.page?.revision > next.revision ? current : {
-						key,
-						page: next
-					});
-				}
-			} catch (error) {
-				if (!controller.signal.aborted) setResult((current) => current?.key === key && current.page?.status === "ready" || loaded ? current : {
-					key,
-					error: error.message
-				});
-			} finally {
-				busy = false;
-				if (again && !controller.signal.aborted) {
-					again = false;
-					setTimeout(refresh, 0);
-				}
-			}
-		}
-		const start = seed && !attempt ? null : setTimeout(refresh, 160);
-		const signal = sharedChangeSignal(endpoint), gate = signal.pollGate();
-		const timer = setInterval(() => {
-			if (pendingPage || gate.due()) refresh();
-		}, 15e3);
-		const stopSignal = signal.subscribe(() => {
-			gate.touch();
-			refresh();
-		});
-		window.addEventListener("focus", refresh);
-		window.addEventListener("online", refresh);
-		document.addEventListener("visibilitychange", refresh);
-		return () => {
-			clearTimeout(start);
-			clearInterval(timer);
-			stopSignal();
-			window.removeEventListener("focus", refresh);
-			window.removeEventListener("online", refresh);
-			document.removeEventListener("visibilitychange", refresh);
-			controller.abort();
-		};
-	}, [
-		endpoint,
-		resource,
-		enabled,
-		key,
-		attempt,
-		seed
-	]);
-	const current = result?.key === key ? result : null;
-	const pageData = current?.page || seed;
-	return {
-		data: pageData?.status === "ready" ? pageData.data : null,
-		revision: pageData?.revision,
-		filters: pageData?.data?.filters || result?.page?.data?.filters || seed?.data?.filters,
-		error: current?.error || (pageData?.status === "missing" ? "El registro ya no está disponible para este perfil." : null),
-		pending: pageData?.status === "pending",
-		parameterWrite: pageData?.parameterWrite === 1,
-		accept(page) {
-			setResult((current) => current?.key === key && current.page?.revision > page.revision ? current : {
-				key,
-				page
-			});
-		},
-		retry: () => retry((value) => value + 1)
-	};
-}
 //#endregion
 //#region src/components/Pagination.js
 function Pagination({ label, page, pages, onPage, summary, disabled = false, children }) {
@@ -135161,6 +135619,7 @@ var purchaseCaptureFields = [
 		"lines",
 		"charges",
 		"currency",
+		"noCommercialValue",
 		"requiresArticleDetail",
 		"file",
 		"reason"
@@ -135586,7 +136045,10 @@ function paymentForCommand(state, { type, payload }) {
 	if (type === "IMPORT_REQUEST_SERVICE_PAYMENT") return state.payments.find((item) => item.source === "importaciones" && item.sourceKey === payload.followup.sourceKey);
 	if (type === "PAY_CREATE_STATEMENT_REQUEST") return state.payments.find((item) => item.source === "estado_cuenta" && item.statementId === payload.statementId && item.sourceKey === payload.sourceKey);
 	if (type === "PAY_CREATE_REVOLVING_REPLENISHMENT") {
-		const statement = state.paymentStatements.find((item) => item.id === payload.statementId);
+		const statement = payload.statementId ? state.paymentStatements.find((item) => item.id === payload.statementId) : payload.scope && {
+			...payload.scope,
+			period: payload.period
+		};
 		const scope = statement && revolvingScopeKey(state, statement);
 		return state.payments.find((item) => item.kind === "revolving_replenishment" && item.cut === statement?.period && item.status !== "remanente_cancelado" && revolvingScopeKey(state, item) === scope);
 	}
@@ -136808,4 +137270,4 @@ async function buildStartupCheckpoint(state, readPublishedAsset, { includeQuerie
 	};
 }
 //#endregion
-export { fromCents as C, isOfficialSupplierSource as D, toCents as E, localDateKey as O, addFinanceDocument as S, requireCondition as T, currentSupplierConfig as _, SearchableSelect as a, supplierPaymentCondition as b, buildStartupCheckpoint, querySharedScreen as c, checkpointAssetBase, checkpointProcessorContract, createPublishedOperationalService, roleOf as d, reduceFinance as f, AVAILABLE_CREDIT_PROJECTION as g, supplierTypeLabels as h, saveSupplierCatalogRecord as i, canConfigureCatalog as k, readAdminCatalogEditor as l, supplierDirectory as m, useSharedPageQuery as n, usesVersionedDemoBackend as o, openSupplierCatalogRecord as p, openServiceSupplierDialog as r, openSharedAdminParameters as s, Pagination as t, normalizeAdminText as u, sameStatementAccount as v, paymentRecord as w, matchesSupplierFilters as x, validPaymentDate as y };
+export { canConfigureCatalog as A, paymentRecord as C, matchesSupplierFilters as D, requireStatementCompany as E, isOfficialSupplierSource as O, fromCents as S, toCents as T, currentSupplierConfig as _, useSharedPageQuery as a, supplierPaymentCondition as b, buildStartupCheckpoint, querySharedScreen as c, checkpointAssetBase, checkpointProcessorContract, createPublishedOperationalService, sessionReducer as d, roleOf as f, AVAILABLE_CREDIT_PROJECTION as g, supplierTypeLabels as h, SearchableSelect as i, localDateKey as k, readAdminCatalogEditor as l, supplierDirectory as m, openServiceSupplierDialog as n, usesVersionedDemoBackend as o, openSupplierCatalogRecord as p, saveSupplierCatalogRecord as r, openSharedAdminParameters as s, Pagination as t, normalizeAdminText as u, sameStatementAccount as v, requireCondition as w, addFinanceDocument as x, validPaymentDate as y };
