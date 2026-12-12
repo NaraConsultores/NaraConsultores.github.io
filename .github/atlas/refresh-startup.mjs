@@ -24,7 +24,8 @@ async function request(label, url, options, timeout = 55_000) {
       return await fetch(url, { ...options, redirect: 'error', signal: AbortSignal.timeout(timeout) })
     } catch (error) {
       const reason = error?.cause?.code || error?.name || 'error'
-      if (attempt || reason !== 'TimeoutError' && !temporaryConnectionErrors.has(reason))
+      const retryIdentity = label === 'OIDC de GitHub' && reason === 'EPIPE'
+      if (attempt || reason !== 'TimeoutError' && !temporaryConnectionErrors.has(reason) && !retryIdentity)
         throw Error(`${label}: ${reason}`, { cause: error })
       console.log(`ATLAS: se interrumpió ${label}. Reintentando (${reason}).`)
       await new Promise(resolve => setTimeout(resolve, 1000))
