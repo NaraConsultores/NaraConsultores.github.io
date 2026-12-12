@@ -129802,12 +129802,61 @@ function projectOpeningDraft(draft, attachmentReference) {
 	};
 }
 //#endregion
+//#region scripts/atlas-supabase/web/serviceAdditions.mjs
+function withServiceAdditions(workspace, source) {
+	if (!source?.serviceAdditionsJson) return workspace;
+	return applyAddition(workspace, JSON.parse(source.serviceAdditionsJson));
+}
+function applyAddition(workspace, delta) {
+	const exp = workspace.expediente;
+	if (!delta.id || delta.id !== exp.id || !Array.isArray(delta.services) || !Array.isArray(delta.documents)) throw Error("El soporte no corresponde al expediente.");
+	const documents = workspace.documents.slice();
+	for (const [index, doc] of delta.documents) {
+		if (!Number.isSafeInteger(index) || index < 0 || index > documents.length) throw Error("Posición de soporte inválida.");
+		documents.splice(index, 0, doc);
+	}
+	if (delta.order) {
+		const order = new Map(delta.order.map((id, index) => [id, index]));
+		if (documents.every((doc) => order.has(doc.id)) && documents.length === order.size) documents.sort((a, b) => order.get(a.id) - order.get(b.id));
+	}
+	const expediente = {
+		...exp,
+		...delta.header && {
+			stage: delta.header.stage,
+			updatedAt: delta.header.updatedAt
+		},
+		...delta.references && { documents: [...exp.documents, ...delta.references] },
+		...delta.costeo && { costeo: delta.costeo },
+		importaciones: {
+			...exp.importaciones,
+			services: [...exp.importaciones.services, ...delta.services]
+		}
+	};
+	return {
+		...workspace,
+		expediente,
+		documents
+	};
+}
+//#endregion
 //#region scripts/atlas-supabase/web/paymentFollowupPages.mjs
 async function gzipJson(value) {
 	const stream = new Blob([JSON.stringify(value)]).stream().pipeThrough(new CompressionStream("gzip"));
 	return encodeQueryBytes(new Uint8Array(await new Response(stream).arrayBuffer()));
 }
 async function unpackScreenWorkspace(data, decodeGzip) {
+	if (data.serviceAdditionsJson) {
+		const { workspaceGzip, workspaceJson, workspace, ...overrides } = data;
+		const base = await unpackCaseQuery({
+			workspaceGzip,
+			workspaceJson,
+			workspace
+		}, decodeGzip);
+		data = {
+			...overrides,
+			workspace: withServiceAdditions(base, data)
+		};
+	}
 	const current = await unpackCaseQuery(data, decodeGzip) ?? data;
 	const documentCatalog = data.catalogOverrides?.documentCatalog;
 	const revolvingConcepts = data.catalogOverrides?.revolvingConcepts;
@@ -129837,6 +129886,7 @@ async function unpackScreenWorkspace(data, decodeGzip) {
 }
 async function replaceScreenWorkspace(data, workspace, encodeGzip = gzipJson) {
 	const updated = { ...data };
+	delete updated.serviceAdditionsJson;
 	delete updated.workspaceCaseHeader;
 	delete updated.workspaceCosteoFollowup;
 	if (data.workspaceGzip) return {
@@ -131967,6 +132017,8 @@ var fileReferences = /* @__PURE__ */ new WeakMap();
 var queryPartBytes = 4 * 1024 * 1024;
 var singleCommitBytes = 6 * 1024 * 1024;
 var writesCosteoContext = new Set([
+	"IMPORT_SAVE_SERVICE",
+	"IMPORT_UPDATE_SERVICE",
 	"IMPORT18_LOAD_SOURCE",
 	"IMPORT18_SET_TARIFF_MODE",
 	"IMPORT18_COMPARE",
@@ -136312,6 +136364,7 @@ async function applyServiceWritePages(stored, changes, { allowCreate, purchaseHe
 			data = merge(envelope(resource, previous), envelope(resource, current), persisted, path);
 			if (page.workspaceRetained === true) {
 				if (!change.retainWorkspace || packed(persisted)) mismatch(path);
+				if (change.addService) data = change.addService(data);
 				const followup = {
 					...data.workspaceCosteoFollowup,
 					...change.retainWorkspace
