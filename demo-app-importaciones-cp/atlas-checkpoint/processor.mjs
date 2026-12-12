@@ -126640,7 +126640,7 @@ var IMPORT_SERVICE_CAPTURE_SLUGS = [
 	"servicios-revision-ocr"
 ];
 var IMPORT_SERVICE_SELECTOR_SLUGS = ["seleccionar-expedientes-servicio", "servicios-ocr-seleccionar-expedientes"];
-Boolean("https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/atlas-demo-web-253") && new URLSearchParams(globalThis.location?.search).get("espacio");
+Boolean("https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/atlas-demo-web-254") && new URLSearchParams(globalThis.location?.search).get("espacio");
 new URLSearchParams(globalThis.location?.search).get("espacio");
 var ARTICLE_CONSULTATION = "articulos-factura";
 async function readAdminCatalogEditor(endpoint, catalogo, role, registro) {
@@ -132614,7 +132614,7 @@ var headerResources = new Set([
 	"importaciones-servicios",
 	"importaciones-aranceles"
 ]);
-function caseHeaderUpdate(prior, page) {
+function caseHeaderUpdate(prior, page, headerPages) {
 	const { resource, key, data } = page;
 	if (!headerResources.has(resource) || prior?.resource !== resource || prior.key !== key || !prior.data?.workspace?.expediente || !data?.workspace?.expediente) return page;
 	const previous = prior.data.expediente, current = data.expediente;
@@ -132649,7 +132649,7 @@ function caseHeaderUpdate(prior, page) {
 			}
 		}
 	}), persistedContent(data))) return page;
-	return {
+	const update = {
 		resource,
 		key,
 		reuseCaseHeader: {
@@ -132661,6 +132661,8 @@ function caseHeaderUpdate(prior, page) {
 			...header
 		} }
 	};
+	headerPages?.set(update, page);
+	return update;
 }
 async function scopedQueryUpdates(before, after, attachmentReference, options) {
 	const directoryConfirmed = options.preserveConfirmedArticleDirectory && options.confirmedDigests?.has(pageKey$1({
@@ -132692,7 +132694,7 @@ async function scopedQueryUpdates(before, after, attachmentReference, options) {
 		if (frame) await frame;
 		const id = pageKey$1(page);
 		const original = previous.get(id);
-		if (page.resource === "expedientes" || !original || !sameProjectedJson(persistedContent(original.data), persistedContent(page.data))) updates.push(options.reuseCaseHeaders ? caseHeaderUpdate(original, page) : page);
+		if (page.resource === "expedientes" || !original || !sameProjectedJson(persistedContent(original.data), persistedContent(page.data))) updates.push(options.reuseCaseHeaders ? caseHeaderUpdate(original, page, options.headerPages) : page);
 		previous.delete(id);
 	}
 	for (const { resource, key } of previous.values()) updates.push({
@@ -132742,7 +132744,7 @@ async function sharedQueryChanges(before, after, attachmentReference, options, c
 		const batch = await Promise.all(pending);
 		for (const { page, id, signature, changed } of batch) {
 			digests.set(id, signature);
-			if (changed) updates.push(options?.reuseCaseHeaders && !confirmedDigests ? caseHeaderUpdate(previous.get(id), page) : page);
+			if (changed) updates.push(options?.reuseCaseHeaders && !confirmedDigests ? caseHeaderUpdate(previous.get(id), page, options.headerPages) : page);
 		}
 	}
 	for (const [id, { resource, key }] of previous) if (!digests.has(id)) updates.push({
@@ -132934,7 +132936,10 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 		});
 		if (response.ok) return response;
 		const result = await response.json().catch(() => null);
-		throw Object.assign(Error(result?.message || "No se pudo acceder al guardado de la demo."), { status: response.status });
+		throw Object.assign(Error(result?.message || "No se pudo acceder al guardado de la demo."), {
+			status: response.status,
+			...result?.retryWithFullProjection === true && { retryWithFullProjection: true }
+		});
 	}
 	const readRemote = (contract = "", firstRead = false, after, page) => {
 		const startingEndpoint = activeEndpoint;
@@ -133251,6 +133256,7 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 		async function packQueries(pages) {
 			return packCaseQueries([...pages, ...costeoContexts], pause);
 		}
+		const headerPages = /* @__PURE__ */ new WeakMap();
 		async function commitQueries(packed, replace) {
 			const chunks = ["["];
 			for (const page of packed) {
@@ -133272,6 +133278,25 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 					replace
 				});
 			} catch (error) {
+				if (error.status === 412 && !replace && !error.retryWithFullProjection && expectedRevision > 0) {
+					const headers = packed.filter((page) => page.reuseCaseHeader);
+					if (headers.length && headers.every((page) => headerPages.has(page))) {
+						const expanded = await packCaseQueries(headers.map((page) => headerPages.get(page)), pause);
+						if (expanded.length !== headers.length) throw error;
+						const complete = new Map(headers.map((page, i) => [page, expanded[i]]));
+						const value = {
+							...commit,
+							pages: packed.map((page) => complete.get(page) ?? page),
+							replace: false
+						};
+						if (new Blob([JSON.stringify(value)]).size > singleCommitBytes) throw error;
+						try {
+							return await send("commit-screen-queries", value);
+						} catch (retry) {
+							throw retry.status === 413 ? error : retry;
+						}
+					}
+				}
 				if (error.status !== 413) throw error;
 			}
 			const parts = Math.ceil(snapshot.size / queryPartBytes);
@@ -133319,6 +133344,7 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 				paymentManagement,
 				serviceWriteContext: paymentManagement,
 				pause,
+				headerPages,
 				reuseCaseHeaders: demoBackendRelease(activeEndpoint) >= 252
 			};
 			async function project() {
@@ -133997,7 +134023,7 @@ async function restorePublishedJournal(initial, entries, options) {
 //#region src/state/startupCheckpoint.js
 var marker = "$atlasCheckpoint";
 var own = Object.hasOwn;
-var invalid = () => /* @__PURE__ */ new Error("El estado consolidado de ATLAS requiere reconstruir la sesión.");
+var invalid$1 = () => /* @__PURE__ */ new Error("El estado consolidado de ATLAS requiere reconstruir la sesión.");
 function seedAttachments(initial) {
 	const paths = /* @__PURE__ */ new WeakMap();
 	const visited = /* @__PURE__ */ new WeakSet();
@@ -134048,9 +134074,9 @@ function encodeStartupCheckpoint(initial, restored, attachmentReference) {
 			if (seed.has(original)) return tag("seed-file", seed.get(original));
 			const reference = attachmentReference(original);
 			if (reference) return tag("attachment", reference);
-			throw invalid();
+			throw invalid$1();
 		}
-		if (typeof original === "function" || typeof original === "symbol" || original && typeof original === "object" && (!Array.isArray(original) && Object.getPrototypeOf(original) !== Object.prototype || own(original, marker) || Object.getOwnPropertySymbols(original).length)) throw invalid();
+		if (typeof original === "function" || typeof original === "symbol" || original && typeof original === "object" && (!Array.isArray(original) && Object.getPrototypeOf(original) !== Object.prototype || own(original, marker) || Object.getOwnPropertySymbols(original).length)) throw invalid$1();
 		return result;
 	});
 	const keys = Object.keys(restored).filter((key) => key !== "articleMaster");
@@ -134068,9 +134094,9 @@ function encodeStartupCheckpoint(initial, restored, attachmentReference) {
 	]);
 }
 function decodeStartupCheckpoint(initial, data, openAttachment) {
-	if (!Array.isArray(data)) throw invalid();
+	if (!Array.isArray(data)) throw invalid$1();
 	const [keys, changes, dictionary] = data;
-	if (!Array.isArray(keys) || !changes || Object.getPrototypeOf(changes) !== Object.prototype || !Array.isArray(dictionary) || new Set(keys).size !== keys.length || !keys.every((key) => typeof key === "string" && key !== "articleMaster" && (own(initial, key) || own(changes, key))) || !keys.includes("expedientes") || !keys.includes("documents") || !keys.includes("processedActions") || !keys.includes("ui")) throw invalid();
+	if (!Array.isArray(keys) || !changes || Object.getPrototypeOf(changes) !== Object.prototype || !Array.isArray(dictionary) || new Set(keys).size !== keys.length || !keys.every((key) => typeof key === "string" && key !== "articleMaster" && (own(initial, key) || own(changes, key))) || !keys.includes("expedientes") || !keys.includes("documents") || !keys.includes("processedActions") || !keys.includes("ui")) throw invalid$1();
 	function decode(value, limit = dictionary.length, copy = false) {
 		if (!value || typeof value !== "object") return value;
 		if (own(value, marker)) {
@@ -134096,7 +134122,7 @@ function decodeStartupCheckpoint(initial, data, openAttachment) {
 					if (Number.isSafeInteger(payload) && payload >= 0 && payload < limit) return decode(dictionary[payload], payload, true);
 					break;
 			}
-			throw invalid();
+			throw invalid$1();
 		}
 		const array = Array.isArray(value);
 		const decoded = copy ? array ? new Array(value.length) : { ...value } : value;
@@ -134105,7 +134131,7 @@ function decodeStartupCheckpoint(initial, data, openAttachment) {
 		return decoded;
 	}
 	const restored = Object.fromEntries(keys.map((key) => [key, own(changes, key) ? decode(changes[key]) : initial[key]]));
-	if (!Array.isArray(restored.expedientes) || !Array.isArray(restored.documents) || !Array.isArray(restored.processedActions) || !restored.ui) throw invalid();
+	if (!Array.isArray(restored.expedientes) || !Array.isArray(restored.documents) || !Array.isArray(restored.processedActions) || !restored.ui) throw invalid$1();
 	return restoreJournalUI(initial, restored, { pendingReplay: true });
 }
 //#endregion
@@ -135293,6 +135319,131 @@ async function prepareStartupSession({ mode = "auto", localEnabled = false, fetc
 	}
 	if (mode === "real") throw new Error("No hay un conjunto de casos reales disponible en este equipo.");
 	return prepareFictitiousSession(options);
+}
+//#endregion
+//#region scripts/atlas-supabase/web/privatePurchaseReferences.mjs
+var PURCHASE_REFERENCE_CASE = "costeo-contexto-entrega-huellas-v1";
+var tag = "__atlasPurchaseTranslationV1";
+var object$1 = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+var invalid = () => {
+	throw Error("El contexto privado de Compras no es válido.");
+};
+async function packCheckpointQueries(pages, privatePurchaseResource) {
+	const packed = await packCaseQueries(pages);
+	if (privatePurchaseResource !== "costeo-contexto-entrega-huellas-v1") return packed;
+	const available = new Set(packed.filter((page) => page.resource === "costeo-contexto-entrega" || page.resource === "costeo-contexto-entrega-huellas-v1").map((page) => page.key));
+	for (const page of pages) {
+		if (page.resource !== "costeo-contexto-entrega" || available.has(page.key) || !page.data?.workspace || !(page.data.sourceCapture || page.data.awaitingComparison || page.data.awaitingConfirmation || page.data.canDeliver)) continue;
+		const alternate = await packPrivatePurchaseReferences(page);
+		if (alternate) {
+			packed.push(alternate);
+			available.add(page.key);
+		}
+	}
+	return packed;
+}
+async function preparePrivatePurchaseReferences(state, attachmentReference, caseIds, privatePurchaseResource) {
+	if (privatePurchaseResource !== "costeo-contexto-entrega-huellas-v1" || !Array.isArray(caseIds) || !caseIds.length || caseIds.some((id) => typeof id !== "string" || !/^[A-Z0-9-]{1,48}$/.test(id))) invalid();
+	const wanted = new Set(caseIds);
+	const projected = [];
+	for (const page of projectCosteoDeliveryWriteContexts(state, attachmentReference, void 0, wanted)) if (page.resource === "costeo-contexto-entrega" && wanted.has(page.key)) projected.push(page);
+	const packed = await packCheckpointQueries(projected, privatePurchaseResource);
+	return {
+		eligible: projected.length,
+		ordinary: packed.filter((page) => page.resource === COSTEO_DELIVERY_CASE).length,
+		queries: packed.filter((page) => page.resource === PURCHASE_REFERENCE_CASE)
+	};
+}
+function transform(workspace, restoring) {
+	const expediente = workspace.expediente;
+	const purchase = expediente?.compras;
+	const translations = purchase?.expedienteTranslations;
+	if (!Array.isArray(translations) || !translations.length) return null;
+	const manifests = /* @__PURE__ */ new Map();
+	let references = 0;
+	let reservedField = false;
+	const sameTranslation = (row, source) => source && (row.documentId === void 0 || source.documentId === row.documentId) && (row.version === void 0 || source.version === row.version) && (row.expedienteTranslationVersion === void 0 || source.version === row.expedienteTranslationVersion);
+	function fields(row, key, includeManifest) {
+		if (!object$1(row)) return row;
+		const value = row[key];
+		const manifest = includeManifest && row.manifest;
+		if (restoring) {
+			const marker = object$1(value) && Object.hasOwn(value, tag);
+			const linked = object$1(manifest) && Object.hasOwn(manifest, tag);
+			if (!marker && !linked) return row;
+			const index = value?.[tag];
+			if (!marker || !Number.isSafeInteger(index) || index < 0 || index >= translations.length || Object.keys(value).length !== 1 || linked && (manifest[tag] !== index || Object.keys(manifest).length !== 1)) invalid();
+			const source = translations[index];
+			if (!sameTranslation(row, source) || typeof source.fingerprint !== "string" || !source.fingerprint || linked && (!object$1(source.manifest) || Object.hasOwn(source.manifest, tag))) invalid();
+			references++;
+			return {
+				...row,
+				[key]: source.fingerprint,
+				...linked && { manifest: source.manifest }
+			};
+		}
+		if (object$1(value) && Object.hasOwn(value, tag) || object$1(manifest) && Object.hasOwn(manifest, tag)) {
+			reservedField = true;
+			return row;
+		}
+		if (typeof value !== "string" || !value) return row;
+		const index = translations.findIndex((source) => source?.fingerprint === value && sameTranslation(row, source));
+		if (index < 0) return row;
+		const source = translations[index].manifest;
+		let sameManifest = false;
+		if (object$1(manifest) && object$1(source) && !Object.hasOwn(source, tag)) {
+			if (!manifests.has(index)) manifests.set(index, JSON.stringify(source));
+			sameManifest = source === manifest || manifests.get(index) === JSON.stringify(manifest);
+		}
+		references++;
+		return {
+			...row,
+			[key]: { [tag]: index },
+			...sameManifest && { manifest: { [tag]: index } }
+		};
+	}
+	const review = (row) => fields(row, "fingerprint", true);
+	const updated = { ...purchase };
+	if (purchase.expedienteReview) updated.expedienteReview = review(purchase.expedienteReview);
+	if (purchase.articleDetail) updated.articleDetail = fields(purchase.articleDetail, "fingerprint", false);
+	if (Array.isArray(purchase.invoices)) updated.invoices = purchase.invoices.map((invoice) => Array.isArray(invoice?.translations) ? {
+		...invoice,
+		translations: invoice.translations.map(review)
+	} : invoice);
+	if (Array.isArray(purchase.deliveries)) updated.deliveries = purchase.deliveries.map((delivery) => fields(delivery, "expedienteFingerprint", false));
+	return references && !reservedField ? {
+		...workspace,
+		expediente: {
+			...expediente,
+			compras: updated
+		}
+	} : null;
+}
+async function packPrivatePurchaseReferences(page) {
+	if (page.resource !== "costeo-contexto-entrega") return null;
+	const { workspace, ...headers } = page.data;
+	if (!workspace || typeof page.key !== "string" || !page.key || headers.expediente?.id !== page.key || workspace.expediente?.id !== page.key || !Array.isArray(headers.dependsOn) || [
+		"workspaceJson",
+		"workspaceGzip",
+		"privateBody",
+		"serviceAdditionsJson"
+	].some((key) => Object.hasOwn(headers, key))) return null;
+	const reduced = transform(workspace, false);
+	if (!reduced) return null;
+	const [packed] = await packCaseQueries([{
+		...page,
+		data: { workspace: reduced }
+	}], void 0, (json) => encodeQueryBytes(gzipSync(json, { level: 1 })));
+	if (!packed) return null;
+	const privateBody = packed.data.workspaceGzip ?? encodeQueryBytes(gzipSync(packed.data.workspaceJson, { level: 1 }));
+	return {
+		resource: PURCHASE_REFERENCE_CASE,
+		key: page.key,
+		data: {
+			...headers,
+			privateBody
+		}
+	};
 }
 //#endregion
 //#region src/modules/compras/v18Data.js
@@ -136951,6 +137102,19 @@ function retainedCaseWorkspace({ resource, key, previous, current }) {
 	if (fields.some((field) => !Object.hasOwn(after.header, field))) return null;
 	return Object.fromEntries(fields.map((field) => [field, after.header[field]]));
 }
+function sameProjection(left, right) {
+	if (Object.is(left, right)) return true;
+	if (!left || !right || typeof left !== "object" || typeof right !== "object" || typeof left.toJSON === "function" || typeof right.toJSON === "function") return false;
+	if (Array.isArray(left)) {
+		if (!Array.isArray(right) || left.length !== right.length) return false;
+		for (let index = 0; index < left.length; index++) if (!sameProjection(left[index], right[index])) return false;
+		return true;
+	}
+	const a = Object.getPrototypeOf(left);
+	if (a !== Object.getPrototypeOf(right) || a !== Object.prototype && a !== null) return false;
+	const keys = Object.keys(left);
+	return keys.length === Object.keys(right).length && keys.every((key) => Object.prototype.propertyIsEnumerable.call(right, key) && sameProjection(left[key], right[key]));
+}
 function scopedWriteChanges(before, after, { options, skip, includes = () => false, newReferences = [], beforeProjection, snapshotData }) {
 	const references = /* @__PURE__ */ new WeakMap();
 	for (const { versions } of before.documents) for (const version of versions || []) if (version.blob && version.stored) references.set(version.blob, version.stored);
@@ -137000,9 +137164,11 @@ function scopedWriteChanges(before, after, { options, skip, includes = () => fal
 		...options,
 		includePurchaseOrderBaselines: false
 	};
-	const storedBefore = remembered?.pages || new Map(buildSharedQueries(before, (blob) => references.get(blob), projection).map((page) => [pageKey(page), snapshot(page.data)]));
+	const rawBefore = remembered?.rawBefore || new Map(buildSharedQueries(before, (blob) => references.get(blob), projection).map((page) => [pageKey(page), page.data]));
+	const storedBefore = remembered?.pages || /* @__PURE__ */ new Map();
 	if (beforeProjection && !remembered) Object.assign(beforeProjection, {
 		state: before,
+		rawBefore,
 		pages: storedBefore,
 		tariffReviews,
 		tariffCatalogs
@@ -137010,8 +137176,12 @@ function scopedWriteChanges(before, after, { options, skip, includes = () => fal
 	const changes = [];
 	for (const page of buildSharedQueries(after, (blob) => references.get(blob), projection)) {
 		if (skip.has(page.resource)) continue;
-		const previous = storedBefore.get(pageKey(page)), current = snapshot(page.data);
-		if (includes(page) || !equal(previous, current)) changes.push({
+		const key = pageKey(page);
+		const forced = includes(page);
+		if (!forced && sameProjection(rawBefore.get(key), page.data)) continue;
+		if (rawBefore.has(key) && !storedBefore.has(key)) storedBefore.set(key, snapshot(rawBefore.get(key)));
+		const previous = storedBefore.get(key), current = snapshot(page.data);
+		if (forced || !equal(previous, current)) changes.push({
 			resource: page.resource,
 			key: page.key,
 			previous,
@@ -137522,7 +137692,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 		}
 	});
 }
-async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false, queryScope, canonicalContextIds } = {}) {
+async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false, queryScope, canonicalContextIds, privatePurchaseResource, privatePurchaseCaseIds } = {}) {
 	const prior = state.checkpoint;
 	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "a145841d65082708b97d57e1775bcd91f4493c497820075f10c6e8447892693e" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
@@ -137544,6 +137714,14 @@ async function buildStartupCheckpoint(state, readPublishedAsset, { includeQuerie
 		loadArticleFields: preparePublishedReplayMaster,
 		loadFullMaster: async () => preparePrivateArticleMaster((await readPublishedDataset({ fetchImpl: readPublishedAsset })).articleMaster)
 	});
+	if (includeQueries && queryScope === "costeo-contexto-entrega-huellas-v1") {
+		const result = await preparePrivatePurchaseReferences(restored, checkpointAttachmentReference, privatePurchaseCaseIds, privatePurchaseResource);
+		return {
+			contract: webCheckpointContract,
+			revision: state.revision,
+			...result
+		};
+	}
 	if (includeQueries && queryScope === "case-trash") {
 		if (!Array.isArray(canonicalContextIds)) throw Error("Falta el inventario confirmado de contextos de Papelera.");
 		const { pages, eligible } = await prepareCaseTrashContexts({
@@ -137579,14 +137757,14 @@ async function buildStartupCheckpoint(state, readPublishedAsset, { includeQuerie
 		contract: webCheckpointContract,
 		revision: state.revision,
 		payload,
-		...includeQueries && { queries: await packCaseQueries(buildSharedQueries(restored, checkpointAttachmentReference, {
+		...includeQueries && { queries: await packCheckpointQueries(buildSharedQueries(restored, checkpointAttachmentReference, {
 			paymentManagement: true,
 			paymentConditionWriteIndex: true,
 			paymentConditionWriteRevision: state.revision,
 			serviceWriteContext: true,
 			costeoDeliveryWriteContext: true,
 			proformaOpeningWriteContext: true
-		})) }
+		}), privatePurchaseResource) }
 	};
 }
 //#endregion
