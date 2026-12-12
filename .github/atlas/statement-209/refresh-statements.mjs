@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { resolve, sep } from 'node:path'
 import process from 'node:process'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const expectedContract = '6370f43f0104810f0fbaae6861518899aeab15ed547226b21a8a52ca48cfef3f'
 const functions = 'https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/'
@@ -23,12 +23,11 @@ assert.equal(candidate.contract, expectedContract)
 assert.equal(candidate.entry, 'processor.mjs')
 assert.equal(inventory.candidateContract, candidate.contract)
 assert.match(previous.contract, /^[a-f0-9]{64}$/)
-for (const { path, bytes, sha256 } of inventory.processorFiles) {
-  assert.match(path, /^[A-Za-z0-9_.-]+$/)
-  const content = await readFile(resolve(workerDirectory, path))
-  assert.equal(content.length, bytes)
-  assert.equal(hash(content), sha256)
-}
+// Keep the staging endpoint contract while projecting the same records as the deployed application.
+const processorRoot = resolve(published, 'atlas-checkpoint')
+assert.equal(previous.entry, 'processor.mjs')
+const entry = resolve(processorRoot, previous.entry)
+assert.equal(hash(await readFile(entry)), previous.processorSha256)
 const publicAssets = new Map(inventory.publicAssets.map(entry => [entry.path, entry]))
 const usedAssets = new Set()
 const endpoint = functions + 'atlas-startup-refresh?contract=' + previous.contract
@@ -59,9 +58,9 @@ async function project(state) {
   assert.equal(state.checkpoint?.contract, previous.contract)
   assert.ok(Number.isInteger(state.revision) && state.revision > 0)
   assert.equal(state.checkpoint.revision + state.actions.length, state.revision)
-  const processor = await import('./processor.mjs')
-  assert.equal(processor.checkpointProcessorContract, candidate.contract)
-  const next = await processor.buildStartupCheckpoint({ ...state, checkpoint: { ...state.checkpoint, contract: candidate.contract } }, async url => {
+  const processor = await import(pathToFileURL(entry).href)
+  assert.equal(processor.checkpointProcessorContract, previous.contract)
+  const next = await processor.buildStartupCheckpoint(state, async url => {
     assert.ok(url.startsWith(processor.checkpointAssetBase), 'Recurso fuera del paquete público')
     const key = url.slice(processor.checkpointAssetBase.length)
     const entry = publicAssets.get(key)
@@ -74,7 +73,7 @@ async function project(state) {
     return new Response(content)
   }, { includeQueries: true, queryScope: 'statements' })
   assert.equal(next.revision, state.revision)
-  assert.equal(next.contract, candidate.contract)
+  assert.equal(next.contract, previous.contract)
   assert.ok(next.queries.length > 0 && next.queries.length <= 50000)
   assert.equal(next.queries.filter(page => page.resource === 'pagos-cuentas' && page.key === '').length, 1)
   assert.ok(next.queries.every(page => page.resource === 'pagos-cuentas' && page.key === '' || page.resource === 'pagos-cuenta' && page.key))
@@ -120,7 +119,7 @@ async function installConfirmed() {
   assert.equal(process.env.GITHUB_REF, 'refs/heads/main')
   assert.equal(process.env.GITHUB_REPOSITORY?.toLowerCase(), 'naraconsultores/naraconsultores.github.io')
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('ACTIONS_ID_TOKEN_')))
-  execFileSync('npm', ['ci', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: workerDirectory, env, stdio: 'ignore' })
+  execFileSync('npm', ['ci', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: processorRoot, env, stdio: 'ignore' })
   for (let attempt = 0; attempt < 3; attempt++) {
     const headers = await authorization()
     const [status, projected] = await Promise.all([jsonRead(endpoint, headers), jsonRead(stageEndpoint, headers)])
