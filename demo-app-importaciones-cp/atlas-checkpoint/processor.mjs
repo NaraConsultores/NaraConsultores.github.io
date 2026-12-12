@@ -126635,7 +126635,7 @@ var IMPORT_SERVICE_CAPTURE_SLUGS = [
 	"servicios-revision-ocr"
 ];
 var IMPORT_SERVICE_SELECTOR_SLUGS = ["seleccionar-expedientes-servicio", "servicios-ocr-seleccionar-expedientes"];
-Boolean("https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/atlas-demo-web-252") && new URLSearchParams(globalThis.location?.search).get("espacio");
+Boolean("https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/atlas-demo-web-253") && new URLSearchParams(globalThis.location?.search).get("espacio");
 new URLSearchParams(globalThis.location?.search).get("espacio");
 var ARTICLE_CONSULTATION = "articulos-factura";
 async function readAdminCatalogEditor(endpoint, catalogo, role, registro) {
@@ -127090,6 +127090,13 @@ function scopedDocuments(endpoint, documents, fetchImpl) {
 			}, () => querySharedFile(endpoint, version.stored, { fetchImpl })) }
 		}))
 	}));
+}
+//#endregion
+//#region src/adapters/web/versionedDemoBackend.js
+var usesVersionedDemoBackend = (endpoint) => typeof endpoint === "string" && /\/atlas-demo-web-(?:209|212|213|214|215|216|217)$/.test(endpoint);
+function demoBackendRelease(endpoint) {
+	const release = typeof endpoint === "string" && /(?:^|\/)atlas-demo-web-(\d+)$/.exec(endpoint);
+	return release ? Number(release[1]) : 0;
 }
 //#endregion
 //#region src/adapters/web/sharedServiceEdit.js
@@ -131949,8 +131956,16 @@ function hasNewInvoiceApplications(before, after, expediente) {
 async function projectProformaOpeningChanges(before, after, action, attachmentReference, options) {
 	const openingType = action.payload?.openingType;
 	const aviso = options?.scopedOpening && openingType === "aviso";
-	const factura = options?.scopedOpening && openingType === "factura";
+	const factura = openingType === "factura";
+	const legacyInvoice = factura && !options?.scopedOpening;
 	if (!options?.paymentManagement || action.type !== "COMPRA_CREATE_EXPEDIENTE" || !aviso && !factura && openingType !== "op") return null;
+	if (legacyInvoice && [before, after].some((state) => state?.ui?.dataProfile !== "REAL_LOCAL" || [
+		"expedientes",
+		"documents",
+		"history",
+		"obligations",
+		"payments"
+	].some((key) => !Array.isArray(state[key])))) return null;
 	const newCase = after.expedientes.at(-1);
 	const shipment = newCase?.importaciones?.shipment;
 	if (!newCase || newCase.warehouse || newCase.compras?.openingType !== openingType || newCase.stage !== (aviso || action.payload.invoiceDocumentOnly ? "Apertura" : "Compras") || openingType === "op" && (!newCase.compras.proformaDocumentOnly || shipment?.reference || shipment?.bl || shipment?.awb) || newCase !== after.expedientes[before.expedientes.length] || after.ui.selectedExpedienteId !== newCase.id || !unchangedPrefix(before.expedientes, after.expedientes) || !unchangedPrefix(before.documents, after.documents) || !unchangedPrefix(before.history, after.history)) return null;
@@ -131958,6 +131973,7 @@ async function projectProformaOpeningChanges(before, after, action, attachmentRe
 	const financialOpening = factura && hasNewInvoiceApplications(before, after, newCase);
 	for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
 		if (financialOpening && ["obligations", "revolvingApplications"].includes(key)) continue;
+		if (legacyInvoice && key === "revolvingApplications" && sameRecords(before[key] ?? [], after[key] ?? [])) continue;
 		if (!openingChanges.has(key) && !sameRecords(before[key], after[key])) return null;
 	}
 	const oldDrafts = before.ui?.openingDrafts || [], newDrafts = after.ui?.openingDrafts || [];
@@ -131965,6 +131981,52 @@ async function projectProformaOpeningChanges(before, after, action, attachmentRe
 		const next = newDrafts[index];
 		return draft !== next && (draft.id !== action.payload.draftId || draft.completedExpedienteId || next?.id !== draft.id || next.completedExpedienteId !== newCase.id);
 	})) return null;
+	if (legacyInvoice) {
+		const id = newCase.id;
+		if (!id || shipment?.reference || shipment?.bl || shipment?.awb || [
+			"dataProfile",
+			"dataAsOf",
+			"scenarioDate",
+			"realBuyerActor",
+			"realImporterActor"
+		].some((key) => before.ui[key] !== after.ui[key]) || after.history.slice(before.history.length).some((event) => event.expedienteId !== id)) return null;
+		const caseProjectionIds = serviceWriteProjectionCases(before, after, new Set([id]));
+		if (caseProjectionIds.size !== 1) return null;
+		const invoices = newCase.compras.invoices;
+		const invoiceIds = new Set(invoices.map((invoice) => invoice.id));
+		const documents = after.documents.slice(before.documents.length);
+		const oldDocuments = statementAccountDocumentIds(before);
+		if (invoiceIds.size !== invoices.length || invoices.some((invoice) => !invoice.id || !documents.some((document) => document.id === invoice.documentId)) || documents.some((doc) => oldDocuments.has(doc.id)) || before.documents.some((doc) => doc.expedienteIds?.includes(id) || documents.some((item) => item.id === doc.id)) || before.expedientes.some((exp) => exp.id === id || exp.compras?.invoices?.some((invoice) => invoiceIds.has(invoice.id))) || before.obligations.some((row) => row.expedienteIds?.includes(id) || [
+			row.id,
+			row.proformaObligationId,
+			row.supersededByInvoiceId
+		].some((value) => invoiceIds.has(value))) || before.payments.some((row) => row.expedienteIds?.includes(id) || row.applications?.some((item) => invoiceIds.has(item.obligationId))) || before.advanceLinks?.some((row) => invoiceIds.has(row.sourceObligationId) || invoiceIds.has(row.targetObligationId)) || before.revolvingApplications?.some((row) => row.expedienteId === id || invoiceIds.has(row.obligationId))) return null;
+		const scopes = invoices.map((invoice) => ({
+			...invoice,
+			supplier: invoice.supplier || newCase.supplier,
+			company: invoice.company || newCase.company,
+			currency: invoice.currency || newCase.compras.currency
+		}));
+		if (financialOpening) {
+			const keys = new Set(scopes.map((scope) => revolvingScopeKey(after, scope)));
+			const linked = (scope) => keys.has(revolvingScopeKey(after, scope));
+			if (before.expedientes.some((exp) => linked({
+				...exp,
+				currency: exp.compras?.currency
+			}) || exp.compras?.invoices?.some((invoice) => linked({
+				...invoice,
+				supplier: invoice.supplier || exp.supplier,
+				company: invoice.company || exp.company,
+				currency: invoice.currency || exp.compras.currency
+			})) || exp.importaciones?.services?.some(linked))) return null;
+		}
+		return scopedQueryUpdates(before, after, attachmentReference, {
+			...options,
+			caseProjectionIds,
+			serviceWriteCaseIds: options.serviceWriteContext ? caseProjectionIds : void 0,
+			paymentAccountChanges: [...scopes, ...after.obligations.slice(before.obligations.length)]
+		});
+	}
 	const updated = await collectQueries(after, attachmentReference, {
 		...options,
 		openedExpedienteId: newCase.id,
@@ -132057,6 +132119,8 @@ var translationWrites = new Set([
 ]);
 var purchaseScopeKeys = (exp) => [exp, exp.compras?.reviewIdentityContext].filter(Boolean).map(({ company, supplier }) => JSON.stringify([company || exp.company, supplier || exp.supplier]));
 var importWorkflowWrites = new Set([
+	"IMPORT_SAVE_GENERAL",
+	"IMPORT_SAVE_AGENCY_TRANSLATION",
 	"IMPORT18_LOAD_SOURCE",
 	"IMPORT18_SET_TARIFF_MODE",
 	"IMPORT18_SET_TARIFF_OPTIONS",
@@ -132130,20 +132194,71 @@ async function projectImportWorkflowChanges(before, after, action, attachmentRef
 		...stableAccounts && { paymentAccountChanges: [] }
 	});
 }
+var independentTransportActions = new Set([
+	"TRANSPORT_CREATE",
+	"TRANSPORT_EDIT",
+	"TRANSPORT_INVITE",
+	"TRANSPORT_OFFER",
+	"TRANSPORT_COMPARE",
+	"TRANSPORT_SELECT",
+	"TRANSPORT_NOTIFY",
+	"TRANSPORT_CANCEL"
+]);
+var independentTransportFields = new Set([
+	"transportRequests",
+	"documents",
+	"processedActions",
+	"history"
+]);
+function transportDocuments(before, after, request, action, attachmentReference) {
+	const file = action.payload.file;
+	const expectedId = action.type === "TRANSPORT_OFFER" ? request.offers.at(-1)?.documentId : request.documentId;
+	if (!unchangedPrefix(before.documents, after.documents) || after.documents.length !== before.documents.length + (file ? 1 : 0) || file && after.documents.at(-1)?.id !== expectedId) return null;
+	const ids = new Set([
+		request.documentId,
+		...request.offers.map((row) => row.documentId),
+		...request.mail.map((row) => row.documentId)
+	].filter(Boolean));
+	const documents = /* @__PURE__ */ new Map();
+	for (const [index, doc] of after.documents.entries()) {
+		if (!ids.has(doc.id)) {
+			if (index >= before.documents.length) return null;
+			continue;
+		}
+		if (documents.has(doc.id) || doc.expedienteIds?.length || doc.paymentId || doc.retiredAt || !["transportista-carga", "transportista-oferta"].includes(doc.type) || !doc.versions?.length || doc.versions.some((version) => version.metadata?.requestKey !== request.key)) return null;
+		documents.set(doc.id, documentMetadata(doc, attachmentReference));
+	}
+	return documents.size === ids.size ? documents : null;
+}
 function projectTransportDraftChanges(before, after, action, attachmentReference, options) {
-	if (!options?.paymentManagement || !before.transportRequests?.length || !["TRANSPORT_CREATE", "TRANSPORT_EDIT"].includes(action.type) || !sameRecords(before.expedientes, after.expedientes) || !sameRecords(before.costingGroups, after.costingGroups)) return null;
+	if (!options?.paymentManagement || !before.transportRequests?.length || !independentTransportActions.has(action.type)) return null;
+	if ([...new Set([...Object.keys(before), ...Object.keys(after)])].some((key) => !independentTransportFields.has(key) && !sameRecords(before[key], after[key]))) return null;
 	const key = action.payload?.requestKey;
-	const previous = before.transportRequests?.find((request) => request.key === key);
-	const request = after.transportRequests?.find((request) => request.key === key);
-	if (!request || previous?.link || request.link) return null;
-	const doc = after.documents?.find((document) => document.id === request.documentId);
-	if (doc?.expedienteIds?.length) return null;
-	const documents = new Map(doc ? [[doc.id, documentMetadata(doc, attachmentReference)]] : []);
+	const previous = before.transportRequests.find((row) => row.key === key);
+	const request = after.transportRequests?.at(-1);
+	const creating = action.type === "TRANSPORT_CREATE";
+	if (!key || request?.key !== key || (creating ? previous : !previous) || !Array.isArray(request.offers) || !Array.isArray(request.mail) || previous?.link || request.link || previous?.invoices?.length || request.invoices?.length) return null;
+	const others = before.transportRequests.filter((row) => row.key !== key);
+	if (others.length !== before.transportRequests.length - (creating ? 0 : 1) || after.transportRequests.length !== others.length + 1 || !unchangedPrefix(others, after.transportRequests) || others.some((row) => row.code === request.code)) return null;
+	const event = request.events?.at(-1);
+	if (!action.id || event?.id !== action.id || event.action !== action.type || event.expedienteId || !unchangedPrefix(previous?.events, request.events) || request.events.length !== (previous?.events?.length || 0) + 1 || !unchangedPrefix(before.history, after.history) || after.history.length !== before.history.length + 1 || after.history.at(-1) !== event || !unchangedPrefix(before.processedActions, after.processedActions) || after.processedActions.length !== (before.processedActions?.length || 0) + 1 || after.processedActions.at(-1) !== action.id || !unchangedPrefix(previous?.offers, request.offers) || !unchangedPrefix(previous?.mail, request.mail)) return null;
+	const documents = transportDocuments(before, after, request, action, attachmentReference);
+	if (!documents) return null;
+	const state = projectEarlyOpenings(after);
+	const sameList = previous && sameProjectedJson(transportListRow(before, previous), transportListRow(state, request));
+	const screens = projectTransportScreens(sameList ? {
+		...state,
+		expedientes: [],
+		transportRequests: [request]
+	} : others.some((row) => row.link) ? state : {
+		...state,
+		expedientes: []
+	}, documents, key);
 	return [{
 		resource: "expedientes",
 		key: "",
-		data: projectExpedienteBoard(projectEarlyOpenings(after), options)
-	}, ...projectTransportScreens(after, documents, key)];
+		data: projectExpedienteBoard(state, options)
+	}, ...screens.filter((page) => !sameList || page.resource !== "transportista")];
 }
 var transportLinkWrites = new Set([
 	"TRANSPORT_LINK",
@@ -132618,13 +132733,6 @@ async function sharedQueryChanges(before, after, attachmentReference, options, c
 	};
 }
 //#endregion
-//#region src/adapters/web/versionedDemoBackend.js
-var usesVersionedDemoBackend = (endpoint) => typeof endpoint === "string" && /\/atlas-demo-web-(?:209|212|213|214|215|216|217)$/.test(endpoint);
-function demoBackendRelease(endpoint) {
-	const release = typeof endpoint === "string" && /(?:^|\/)atlas-demo-web-(\d+)$/.exec(endpoint);
-	return release ? Number(release[1]) : 0;
-}
-//#endregion
 //#region src/adapters/web/webDemo.js
 var storageKey = "atlas-demo.workspace.v1";
 var fileMarker = "__atlasWebFile";
@@ -132632,6 +132740,12 @@ var fileReferences = /* @__PURE__ */ new WeakMap();
 var queryPartBytes = 4 * 1024 * 1024;
 var singleCommitBytes = 6 * 1024 * 1024;
 var writesCosteoContext = new Set([
+	"COMPRA_SEND_EXPEDIENTE_TRANSLATION",
+	"IMPORT_SAVE_GENERAL",
+	"IMPORT_SAVE_AGENCY_TRANSLATION",
+	"IMPORT_SAVE_AGENCY",
+	"IMPORT_ATTACH_DOCUMENT",
+	"IMPORT_NOTIFY_AGENCY",
 	"IMPORT_SAVE_SERVICE",
 	"IMPORT_UPDATE_SERVICE",
 	"IMPORT18_LOAD_SOURCE",
