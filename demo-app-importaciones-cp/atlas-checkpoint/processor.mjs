@@ -126635,7 +126635,7 @@ var IMPORT_SERVICE_CAPTURE_SLUGS = [
 	"servicios-revision-ocr"
 ];
 var IMPORT_SERVICE_SELECTOR_SLUGS = ["seleccionar-expedientes-servicio", "servicios-ocr-seleccionar-expedientes"];
-Boolean("https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/atlas-demo-web-251") && new URLSearchParams(globalThis.location?.search).get("espacio");
+Boolean("https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/atlas-demo-web-252") && new URLSearchParams(globalThis.location?.search).get("espacio");
 new URLSearchParams(globalThis.location?.search).get("espacio");
 var ARTICLE_CONSULTATION = "articulos-factura";
 async function readAdminCatalogEditor(endpoint, catalogo, role, registro) {
@@ -126790,6 +126790,89 @@ var optionalWriteContexts = new Set([
 ]);
 var maxWriteContextCharacters = 24 * 1024 * 1024;
 var maxEncodedWriteContext = 4 * 1024 * 1024;
+var tariffPageResources = new Set([
+	"importaciones-aranceles",
+	"resumen",
+	"costeo-contexto-entrega",
+	"servicios-contexto-guardado"
+]);
+var tariffSourceKinds = new Set([
+	"oi",
+	"sia",
+	"preliquidacion",
+	"result",
+	"boletin"
+]);
+function compactTariffWorkspace(resource, workspace) {
+	if (!tariffPageResources.has(resource)) return workspace;
+	const row = (item) => Array.isArray(item) ? item[1] : item;
+	const review = workspace.expediente?.importaciones?.review;
+	const groups = workspace.costingGroups || [];
+	if (!review?.versions?.length && !groups.some((item) => row(item)?.tariffReview?.versions?.length)) return workspace;
+	const documents = new Map((workspace.documents || []).map((item) => [row(item)?.id, row(item)]));
+	const backed = /* @__PURE__ */ new Set();
+	function compactReview(original) {
+		if (!original?.versions?.length) return original;
+		let changed = false;
+		const versions = original.versions.map((version) => {
+			if (!tariffSourceKinds.has(version?.kind) || !version.documentId || !Number.isSafeInteger(version.version) || version.version < 1) return version;
+			const saved = documents.get(version.documentId)?.versions?.find((item) => item.version === version.version);
+			const path = saved?.stored?.__atlasWebFile;
+			if (typeof path !== "string" || !/^[a-f0-9-]{36}\/(?:0|[1-9]\d*)$/.test(path) || !Number.isSafeInteger(saved.stored.size) || saved.stored.size <= 0) return version;
+			backed.add(saved);
+			if (!Object.hasOwn(version, "rawCells")) return version;
+			changed = true;
+			const item = { ...version };
+			delete item.rawCells;
+			return item;
+		});
+		return changed ? {
+			...original,
+			versions
+		} : original;
+	}
+	const compact = compactReview(review);
+	const costingGroups = groups.map((item) => {
+		const group = row(item);
+		const tariffReview = compactReview(group?.tariffReview);
+		if (tariffReview === group?.tariffReview) return item;
+		const updated = {
+			...group,
+			tariffReview
+		};
+		return Array.isArray(item) ? [item[0], updated] : updated;
+	});
+	if (!backed.size) return workspace;
+	const result = { ...workspace };
+	if (compact !== review) result.expediente = {
+		...workspace.expediente,
+		importaciones: {
+			...workspace.expediente.importaciones,
+			review: compact
+		}
+	};
+	if (costingGroups.some((item, i) => item !== groups[i])) result.costingGroups = costingGroups;
+	if (optionalWriteContexts.has(resource)) result.documents = workspace.documents.map((item) => {
+		const doc = row(item);
+		if (!doc.versions?.some((version) => backed.has(version))) return item;
+		const versions = doc.versions.map((version) => {
+			if (!backed.has(version)) return version;
+			const copy = { ...version };
+			delete copy.rows;
+			if (copy.metadata && Object.hasOwn(copy.metadata, "rawCells")) {
+				copy.metadata = { ...copy.metadata };
+				delete copy.metadata.rawCells;
+			}
+			return copy;
+		});
+		const updated = {
+			...doc,
+			versions
+		};
+		return Array.isArray(item) ? [item[0], updated] : updated;
+	});
+	return result;
+}
 function encodeQueryBytes(bytes) {
 	if (bytes.toBase64) return bytes.toBase64();
 	if (globalThis.Buffer?.from) return globalThis.Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("base64");
@@ -126809,11 +126892,12 @@ async function packCaseQueries(pages, pause, compressJson) {
 	for (const page of pages) {
 		const frame = pause?.();
 		if (frame) await frame;
-		const { workspace, ...data } = page.data || {};
-		if (!workspace) {
+		const { workspace: original, ...data } = page.data || {};
+		if (!original) {
 			packed.push(page);
 			continue;
 		}
+		const workspace = compactTariffWorkspace(page.resource, original);
 		const json = JSON.stringify(workspace);
 		const optionalWriteContext = optionalWriteContexts.has(page.resource);
 		if (optionalWriteContext && json.length > maxWriteContextCharacters) continue;
@@ -126829,7 +126913,13 @@ async function packCaseQueries(pages, pause, compressJson) {
 					...data,
 					workspaceJson: json
 				}
-			} : page);
+			} : workspace === original ? page : {
+				...page,
+				data: {
+					...data,
+					workspace
+				}
+			});
 			continue;
 		}
 		let workspaceGzip = compressJson?.(json);
@@ -126857,6 +126947,7 @@ async function unpackCaseQuery(data, decodeGzip = decodeGzipJson) {
 			stage,
 			updatedAt
 		};
+		if (data.expediente.followupDates && expediente.followupDates) expediente.followupDates = data.expediente.followupDates;
 		if (data.workspaceCosteoFollowup) {
 			const costeo = expediente.costeo || {};
 			expediente.costeo = {
@@ -132141,11 +132232,12 @@ var paymentWriteCollections = {
 function onlyRecordChanged(before, after, id) {
 	return before.length === after.length && before.some((item, index) => item.id === id && item !== after[index]) && before.every((item, index) => item === after[index] || item.id === id && after[index]?.id === id);
 }
-function paymentWriteCases(before, after, action) {
+function paymentWriteScope(before, after, action) {
 	const collections = paymentWriteCollections[action.type];
 	const previousHistory = before.history || [], currentHistory = after.history || [];
 	const creating = action.type === "PAY_CREATE";
-	if (creating && !["documentos", "independiente"].includes(action.payload.source)) return null;
+	const purchase = creating && action.payload.source === "compras";
+	if (creating && !purchase && !["documentos", "independiente"].includes(action.payload.source)) return null;
 	if (!collections || before.expedientes.length !== after.expedientes.length || !before.expedientes.every((exp, index) => exp.id === after.expedientes[index].id) || !unchangedPrefix(previousHistory, currentHistory)) return null;
 	const changed = new Set([
 		...collections,
@@ -132162,6 +132254,7 @@ function paymentWriteCases(before, after, action) {
 		if (!unchangedPrefix(before.documents, after.documents) || !unchangedPrefix(before.revolvingCreditNotes || [], after.revolvingCreditNotes || [])) return null;
 		for (const document of after.documents.slice(before.documents.length)) for (const id of document.expedienteIds || []) affected.add(id);
 	}
+	let paymentAccountChanges;
 	if (collections.includes("payments")) {
 		if (!unchangedPrefix(before.documents, after.documents) || !unchangedPrefix(before.obligations, after.obligations)) return null;
 		for (const document of after.documents.slice(before.documents.length)) for (const id of document.expedienteIds || []) affected.add(id);
@@ -132170,6 +132263,7 @@ function paymentWriteCases(before, after, action) {
 		if (paymentRequestActions.has(action.type)) {
 			const saved = after.payments.at(-1);
 			if (after.payments.length !== before.payments.length + 1 || !unchangedPrefix(before.payments, after.payments) || (creating ? !saved?.sourceKey || saved.sourceKey !== action.payload.sourceKey : saved?.statementId !== statementId)) return null;
+			if (purchase && (saved.source !== "compras" || !saved.applications?.length || saved.disbursements?.length || saved.applications.some((row) => !row.obligationId || row.paid || row.paidCents))) return null;
 			if (action.type === "PAY_CREATE_REVOLVING_REPLENISHMENT" && !sameRecords(before.paymentStatements, after.paymentStatements) && !onlyRecordChanged(before.paymentStatements || [], after.paymentStatements || [], statementId)) return null;
 			records = [saved];
 		} else {
@@ -132177,6 +132271,9 @@ function paymentWriteCases(before, after, action) {
 			records = [before, after].map((state) => state.payments.find((item) => item.id === paymentId));
 		}
 		const obligationIds = new Set(records.flatMap((payment) => (payment.applications || []).map((row) => row.obligationId)));
+		for (const row of after.obligations.slice(before.obligations?.length || 0)) obligationIds.add(row.id);
+		if (obligationIds.size) includeLinkedObligations(after, obligationIds);
+		if (purchase || action.type === "PAY_CREATE_STATEMENT_REQUEST") paymentAccountChanges = statementRequestAccountChanges(before, after, records[0], obligationIds);
 		for (const id of records.flatMap((payment) => payment.expedienteIds || [])) affected.add(id);
 		for (const obligation of after.obligations) {
 			if (!obligationIds.has(obligation.id)) continue;
@@ -132185,11 +132282,12 @@ function paymentWriteCases(before, after, action) {
 		for (const exp of after.expedientes) if (obligationIds.has("PROFORMA-" + exp.id) || exp.compras?.invoices?.some((row) => obligationIds.has(row.id)) || exp.importaciones?.services?.some((row) => paymentId && row.paymentId === paymentId || obligationIds.has(row.id))) affected.add(exp.id);
 	}
 	for (const group of after.costingGroups || []) if (group.expedienteIds.some((id) => affected.has(id))) for (const id of group.expedienteIds) affected.add(id);
-	return affected;
+	return {
+		caseProjectionIds: affected,
+		paymentAccountChanges
+	};
 }
-function statementRequestAccountChanges(before, after, request) {
-	if (!request || request.creditNoteApplications?.length || !before.expedientes.every((record, index) => record === after.expedientes[index]) || !sameRecords(before.documents, after.documents)) return void 0;
-	const ids = new Set((request.applications || []).map((row) => row.obligationId));
+function includeLinkedObligations(after, ids) {
 	const links = /* @__PURE__ */ new Map();
 	function link(left, right) {
 		if (!right) return;
@@ -132204,7 +132302,10 @@ function statementRequestAccountChanges(before, after, request) {
 	}
 	for (const row of after.advanceLinks || []) link(row.sourceObligationId, row.targetObligationId);
 	for (const id of ids) for (const related of links.get(id) || []) ids.add(related);
-	const obligations = (after.obligations || []).filter((row, index) => ids.has(row.id) || index >= (before.obligations || []).length);
+}
+function statementRequestAccountChanges(before, after, request, ids) {
+	if (!request || request.creditNoteApplications?.length || !sameRecords(before.documents, after.documents) || !sameRecords(before.expedientes, after.expedientes) && !paymentCaseFactsUnchanged(before, after)) return void 0;
+	const obligations = after.obligations.filter((row) => ids.has(row.id));
 	const referenced = new Set([
 		request.documentId,
 		...obligations.map((row) => row.documentId),
@@ -132223,11 +132324,10 @@ function statementRequestAccountChanges(before, after, request) {
 }
 async function projectPaymentWriteChanges(before, after, action, attachmentReference, options) {
 	if (!options?.paymentManagement) return null;
-	const caseProjectionIds = paymentWriteCases(before, after, action);
-	if (!caseProjectionIds) return null;
-	const payment = action.type === "PAY_CREATE" ? after.payments.at(-1) : null;
-	const paymentAccountChanges = action.type === "PAY_CREATE_STATEMENT_REQUEST" ? statementRequestAccountChanges(before, after, after.payments.at(-1)) : void 0;
-	const cases = payment && options.serviceWriteContext ? serviceWriteProjectionCases(before, after, caseProjectionIds) : null;
+	const scope = paymentWriteScope(before, after, action);
+	if (!scope) return null;
+	const { caseProjectionIds, paymentAccountChanges } = scope;
+	const cases = (action.type === "PAY_CREATE" ? after.payments.at(-1) : null) && options.serviceWriteContext ? serviceWriteProjectionCases(before, after, caseProjectionIds) : null;
 	return scopedQueryUpdates(before, after, attachmentReference, {
 		...options,
 		caseProjectionIds: cases || caseProjectionIds,
@@ -132366,6 +132466,63 @@ function sameProjectedJson(before, after) {
 	const nextKeys = Object.keys(after).filter((key) => after[key] !== void 0);
 	return keys.length === nextKeys.length && keys.every((key, index) => key === nextKeys[index] && sameProjectedJson(before[key], after[key]));
 }
+var headerResources = new Set([
+	"compras-facturas",
+	"compras-cotejo",
+	"liberacion",
+	"importaciones-general",
+	"importaciones-agencia",
+	"importaciones-servicios",
+	"importaciones-aranceles"
+]);
+function caseHeaderUpdate(prior, page) {
+	const { resource, key, data } = page;
+	if (!headerResources.has(resource) || prior?.resource !== resource || prior.key !== key || !prior.data?.workspace?.expediente || !data?.workspace?.expediente) return page;
+	const previous = prior.data.expediente, current = data.expediente;
+	if (!previous || !current || current.id !== key || previous.id !== key || current.stage === previous.stage && current.updatedAt === previous.updatedAt) return page;
+	for (const entry of [prior.data, data]) {
+		const { stage, updatedAt } = entry.expediente;
+		const inner = entry.workspace.expediente;
+		if (inner.id !== key || inner.stage !== stage || inner.updatedAt !== updatedAt || typeof stage !== "string" || typeof updatedAt !== "string") return page;
+	}
+	const header = {
+		stage: current.stage,
+		updatedAt: current.updatedAt
+	};
+	if (previous.followupDates?.tariffReview !== current.followupDates?.tariffReview) {
+		if (typeof current.followupDates?.tariffReview !== "string" || !previous.followupDates || !sameProjectedJson({
+			...previous.followupDates,
+			tariffReview: current.followupDates.tariffReview
+		}, current.followupDates) || !sameProjectedJson(prior.data.workspace.expediente.followupDates, previous.followupDates)) return page;
+		header.followupDates = current.followupDates;
+	}
+	if (!sameProjectedJson(persistedContent({
+		...prior.data,
+		expediente: {
+			...previous,
+			...header
+		},
+		workspace: {
+			...prior.data.workspace,
+			expediente: {
+				...prior.data.workspace.expediente,
+				...header
+			}
+		}
+	}), persistedContent(data))) return page;
+	return {
+		resource,
+		key,
+		reuseCaseHeader: {
+			stage: previous.stage,
+			updatedAt: previous.updatedAt
+		},
+		data: { expediente: {
+			id: key,
+			...header
+		} }
+	};
+}
 async function scopedQueryUpdates(before, after, attachmentReference, options) {
 	const directoryConfirmed = options.preserveConfirmedArticleDirectory && options.confirmedDigests?.has(pageKey$1({
 		resource: "articulos-factura",
@@ -132396,7 +132553,7 @@ async function scopedQueryUpdates(before, after, attachmentReference, options) {
 		if (frame) await frame;
 		const id = pageKey$1(page);
 		const original = previous.get(id);
-		if (page.resource === "expedientes" || !original || !sameProjectedJson(persistedContent(original.data), persistedContent(page.data))) updates.push(page);
+		if (page.resource === "expedientes" || !original || !sameProjectedJson(persistedContent(original.data), persistedContent(page.data))) updates.push(options.reuseCaseHeaders ? caseHeaderUpdate(original, page) : page);
 		previous.delete(id);
 	}
 	for (const { resource, key } of previous.values()) updates.push({
@@ -132446,7 +132603,7 @@ async function sharedQueryChanges(before, after, attachmentReference, options, c
 		const batch = await Promise.all(pending);
 		for (const { page, id, signature, changed } of batch) {
 			digests.set(id, signature);
-			if (changed) updates.push(page);
+			if (changed) updates.push(options?.reuseCaseHeaders && !confirmedDigests ? caseHeaderUpdate(previous.get(id), page) : page);
 		}
 	}
 	for (const [id, { resource, key }] of previous) if (!digests.has(id)) updates.push({
@@ -133023,7 +133180,8 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 			const projectionOptions = {
 				paymentManagement,
 				serviceWriteContext: paymentManagement,
-				pause
+				pause,
+				reuseCaseHeaders: demoBackendRelease(activeEndpoint) >= 252
 			};
 			async function project() {
 				const scopedUpdates = projectTransportDraftChanges(before, after, action, referenceFor, projectionOptions) ?? await projectPaymentWriteChanges(before, after, action, referenceFor, {
@@ -136577,6 +136735,30 @@ function merge(before, after, current, path) {
 	}
 	return Object.fromEntries(values);
 }
+function mergeWorkspace(resource, before, after, stored, path) {
+	if (!before || !after || !stored) return merge(before, after, stored, path);
+	const previous = compactTariffWorkspace(resource, before);
+	const current = compactTariffWorkspace(resource, stored);
+	if (previous !== before || current !== stored) {
+		const row = (item) => Array.isArray(item) ? item[1] : item;
+		const reference = (workspace, entry) => row(workspace.documents?.find((item) => row(item).id === entry.documentId))?.versions?.find((item) => item.version === entry.version)?.stored;
+		const check = (prior, next, saved) => {
+			if (!prior?.versions || prior.versions.length === next?.versions?.length || !saved?.versions) return;
+			for (const [index, entry] of prior.versions.entries()) {
+				const actual = saved.versions[index];
+				if (!entry || !actual || entry.documentId !== actual.documentId || entry.version !== actual.version || !equal(reference(before, entry), reference(stored, actual)) || Object.hasOwn(entry, "rawCells") && Object.hasOwn(actual, "rawCells") && !equal(entry.rawCells, actual.rawCells)) mismatch(path + "/versions");
+			}
+			if (!equal(prior.sources, saved.sources)) mismatch(path + "/sources");
+		};
+		check(before.expediente?.importaciones?.review, after.expediente?.importaciones?.review, stored.expediente?.importaciones?.review);
+		for (const item of before.costingGroups || []) {
+			const group = row(item);
+			const review = (workspace) => row(workspace.costingGroups?.find((member) => row(member).id === group.id))?.tariffReview;
+			check(group.tariffReview, review(after), review(stored));
+		}
+	}
+	return merge(previous, compactTariffWorkspace(resource, after), current, path);
+}
 var json = (value) => JSON.parse(JSON.stringify(value));
 var envelopeFields = new Set([
 	"workspace",
@@ -136859,7 +137041,7 @@ async function applyServiceWritePages(stored, changes, { allowCreate, purchaseHe
 						}
 					};
 				}
-				data = caseTrash && onlyCaseTrashHeader(previous.workspace, current.workspace, key) && await patchStoredCaseTrashWorkspace(data, previous.workspace.expediente, current.workspace.expediente, equal) || await replaceScreenWorkspace(data, merge(previous.workspace, current.workspace, await unpackScreenWorkspace(persisted, decodeGzip), path + "/workspace"), encodeGzip);
+				data = caseTrash && onlyCaseTrashHeader(previous.workspace, current.workspace, key) && await patchStoredCaseTrashWorkspace(data, previous.workspace.expediente, current.workspace.expediente, equal) || await replaceScreenWorkspace(data, mergeWorkspace(resource, previous.workspace, current.workspace, await unpackScreenWorkspace(persisted, decodeGzip), path + "/workspace"), encodeGzip);
 			}
 		}
 		if (resource === "costeo-bandeja") return markFollowupDatePage({
