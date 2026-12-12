@@ -39138,15 +39138,7 @@ var byId = new Map(paymentConditions.map((item) => [item.id, item]));
 var normalize$5 = (value) => String(value ?? "").trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").toUpperCase();
 var observedTerms = new Map([
 	...paymentConditions.map((item) => [normalize$5(item.label), item.id]),
-	["ANTICIPO 100%", "anticipo_proforma"],
-	["ANTICIPO 100 %", "anticipo_proforma"],
 	["ANTICIPO SOBRE PROFORMA", "anticipo_proforma"],
-	["ANTICIPO 100% CONTRA PROFORMA", "anticipo_proforma"],
-	["ANTICIPO PARCIAL (50-50) CONTRA PROFORMA", "anticipo_proforma"],
-	["ANTICIPO PARCIAL (30-70) CONTRA PROFORMA", "anticipo_proforma"],
-	["ANTICIPO PARCIAL (20-80) CONTRA PROFORMA", "anticipo_proforma"],
-	["ANTICIPO 30%, CONTRA FACTURA 70%", "anticipo_factura"],
-	["ANTICIPO 20%, CONTRA FACTURA 80%", "anticipo_factura"],
 	["ANTICIPO CONTRA FACTURA", "anticipo_factura"],
 	["ESTADO DE CUENTA", "estado_cuenta"],
 	["REVOLVENTE", "revolvente"],
@@ -39233,6 +39225,46 @@ function supplierCurrencyAccount(state, scope) {
 function matchingPaymentSuppliers(state, supplierKey) {
 	return supplierIndex(state.supplierMasters || []).groups.get(supplierKey) || [];
 }
+var usesProforma = (id) => id === "anticipo_proforma" || id === "anticipo_factura";
+var requiresInvoiceMatch = (condition) => condition?.requirements?.invoiceMatch ?? condition?.conditionId === "credito";
+function directoryAdvance(term) {
+	const value = normalize$5(term);
+	if (/^ANTICIPO 100 ?%( CONTRA PROFORMA)?$/.test(value)) return {
+		conditionId: "anticipo_proforma",
+		maxBps: 1e4
+	};
+	const partial = /^ANTICIPO PARCIAL \((\d+)-(\d+)\) CONTRA PROFORMA$/.exec(value);
+	const pair = partial || /^ANTICIPO (\d+)%, CONTRA FACTURA (\d+)%$/.exec(value);
+	if (!pair || +pair[1] + +pair[2] !== 100 || !+pair[1] || !+pair[2]) return null;
+	return {
+		conditionId: partial ? "anticipo_proforma" : "anticipo_factura",
+		maxBps: +pair[1] * 100
+	};
+}
+function checkedRequirements(id, input) {
+	const { oc, oi, invoiceMatch, advance } = input || defaultPaymentRequirements(id);
+	if (typeof oc !== "boolean" || typeof oi !== "boolean" || invoiceMatch !== void 0 && typeof invoiceMatch !== "boolean") throw Error("Indica qué referencias se requieren para el pago.");
+	const result = {
+		oc,
+		oi,
+		...invoiceMatch !== void 0 && { invoiceMatch }
+	};
+	if (advance !== void 0) {
+		const { mode, maxBps, single, wait } = advance || {};
+		if (!usesProforma(id) || ![
+			"block",
+			"warn",
+			"none"
+		].includes(mode) || typeof single !== "boolean" || typeof wait !== "boolean" || mode !== "none" && (!Number.isSafeInteger(maxBps) || maxBps < 1 || maxBps > (id === "anticipo_factura" ? 9999 : 1e4))) throw Error("Revisa el porcentaje y los requisitos del anticipo.");
+		result.advance = {
+			mode,
+			maxBps: mode === "none" ? null : maxBps,
+			single,
+			wait
+		};
+	}
+	return result;
+}
 function defaultPaymentRequirements(conditionId) {
 	return {
 		oc: true,
@@ -39249,7 +39281,7 @@ function supplierPaymentCondition(state, scope) {
 	};
 	const suppliers = matchingPaymentSuppliers(state, supplierKey);
 	const terms = new Set(suppliers.map((row) => normalize$5(row.paymentTerm)).filter(Boolean));
-	const ids = new Set([...terms].map((term) => observedTerms.get(term) || (state.localPaymentDemo && term === "CREDITO / ESTADO DE CUENTA" ? "estado_cuenta" : void 0)));
+	const ids = new Set([...terms].map((term) => observedTerms.get(term) || directoryAdvance(term)?.conditionId || (state.localPaymentDemo && term === "CREDITO / ESTADO DE CUENTA" ? "estado_cuenta" : void 0)));
 	const id = ids.size === 1 ? ids.values().next().value : state.localPaymentDemo && suppliers.length && !terms.size ? "contado" : "";
 	if (!id) return null;
 	return {
@@ -39280,20 +39312,20 @@ function reduceSupplierPaymentCondition(state, action) {
 	].includes(action.role || state.ui?.role || "Admin")) throw Error("Solo Administración puede cambiar la condición de pago.");
 	const { supplierKey, conditionId, requirements, expectedVersion } = action.payload;
 	if (!matchingPaymentSuppliers(state, supplierKey).length || !byId.has(conditionId)) throw Error("Selecciona un proveedor y una condición de pago vigentes.");
-	if (requirements && (typeof requirements.oc !== "boolean" || typeof requirements.oi !== "boolean")) throw Error("Indica qué referencias se requieren para el pago.");
 	const list = state.supplierPaymentConditions || [];
 	const previous = list.find((item) => item.supplierKey === supplierKey);
 	if ((previous?.version || 0) !== expectedVersion) throw Error("La condición de pago cambió. Vuelve a abrir la ficha.");
 	const reason = String(action.payload.reason || "").trim();
+	const checked = checkedRequirements(conditionId, previous?.conditionId === conditionId && requirements ? {
+		...previous.requirements,
+		...requirements
+	} : requirements);
 	if (previous && !reason) throw Error("Indica el motivo del cambio.");
 	const record = {
 		supplierKey,
 		conditionId,
 		label: byId.get(conditionId).label,
-		requirements: requirements ? {
-			oc: requirements.oc,
-			oi: requirements.oi
-		} : defaultPaymentRequirements(conditionId),
+		requirements: checked,
 		version: (previous?.version || 0) + 1,
 		reason,
 		at: action.at,
@@ -45565,6 +45597,71 @@ function validateProformas(rows, currency) {
 	});
 }
 //#endregion
+//#region src/modules/compras/advanceSchedule.js
+var awaitingAdvance = "El anticipo anterior sigue pendiente de desembolso.";
+function advanceWarning(advisory, amount) {
+	return advisory && amount > advisory.remaining ? "Superas el anticipo configurado del " + advisory.percent + ". Revisa el importe antes de continuar." : "";
+}
+function advanceSchedule(condition, total, balances) {
+	const base = Math.round(total * 100);
+	if (!Number.isSafeInteger(base) || base <= 0) return null;
+	const rule = condition?.requirements?.advance;
+	const paid = balances?.paidCents ?? 0, reserved = balances?.reservedCents ?? 0;
+	const available = Math.max(0, balances?.availableCents ?? base - paid - reserved);
+	const used = paid + reserved;
+	const limit = rule?.mode !== "none" && rule?.maxBps ? Math.round(base * rule.maxBps / 1e4) : null;
+	const againstInvoice = condition?.conditionId === "anticipo_factura";
+	const covered = limit !== null && used >= limit;
+	const pending = Boolean(rule?.wait && reserved > 0);
+	const next = limit !== null && !againstInvoice && limit < base && (covered || rule.single && used > 0);
+	const reached = next && pending;
+	const remaining = limit === null || next ? available : Math.min(available, Math.max(0, limit - used));
+	const percent = limit === null ? "" : (rule.maxBps / 100).toLocaleString("es-NI") + " %";
+	const singleUsed = rule?.single && used > 0 && !next;
+	const block = rule?.mode === "block";
+	const match = againstInvoice && condition?.requirements?.invoiceMatch;
+	const reason = covered && againstInvoice && block ? "Ya se cubrió el anticipo máximo del " + percent + ". Para solicitar el saldo, completa los requisitos pendientes." : singleUsed ? "El proveedor permite una sola solicitud de anticipo." : reached ? awaitingAdvance : "";
+	const advisory = rule?.mode === "warn" && remaining < available ? {
+		remaining,
+		percent
+	} : null;
+	return {
+		allowedCents: reason ? 0 : block ? remaining : available,
+		advisory,
+		reason,
+		limit,
+		percent,
+		covered,
+		pending,
+		paid,
+		reserved,
+		againstInvoice,
+		match,
+		describe(amount, money) {
+			return {
+				summary: "Desembolsado " + money(paid) + " · Reservado " + money(reserved) + ". " + (percent ? "Anticipo " + percent + ". " : "") + "Esta solicitud representa " + (100 * amount / base).toLocaleString("es-NI", { maximumFractionDigits: 2 }) + " % de la proforma.",
+				warning: advanceWarning(advisory, amount)
+			};
+		}
+	};
+}
+function purchaseAdvance(state, exp, condition) {
+	const total = proformaDocument(exp.compras)?.total;
+	if (!total) return null;
+	const id = "PROFORMA-" + exp.id;
+	const obligation = state.obligations?.find((row) => row.id === id);
+	return advanceSchedule(condition, total, obligation ? getObligationBalances(state, id) : null);
+}
+function settlementProblem(state, exp, condition) {
+	if (!condition?.requirements?.advance?.wait) return "";
+	return purchaseAdvance(state, exp, condition)?.pending ? awaitingAdvance : "";
+}
+function validateAdvance(state, exp, condition, amount) {
+	const plan = purchaseAdvance(state, exp, condition);
+	if (plan?.reason) throw Error(plan.reason);
+	if (plan && toCents(amount) > plan.allowedCents) throw Error("El importe supera el saldo disponible para el anticipo.");
+}
+//#endregion
 //#region src/modules/compras/expedienteSummary.js
 var summaryMoney = (amount, currency) => amount == null ? "Por confirmar" : `${currency || "Moneda por confirmar"} ${Number(amount).toLocaleString("en-US", {
 	minimumFractionDigits: 2,
@@ -45758,11 +45855,11 @@ function missingPaymentReferences(requirements, { oc, oi }) {
 var INVOICE_PRIORITY_POLICY = "invoice-priority";
 var CREDIT_INVOICE_REVIEW_POLICY = "credit-invoice-review-v1";
 var pendingInvoiceOrderReview = "Para solicitar el pago, primero confirma el cotejo de las órdenes de compra vinculadas a las facturas de este expediente.";
-var pendingCreditInvoiceReview = "Completa el cotejo antes de solicitar el pago a crédito de estas facturas.";
+var pendingCreditInvoiceReview = "Para solicitar el pago, coteja las facturas con las órdenes de compra de JDE en Compras.";
 var requiresPurchaseInvoiceReview = (invoice) => invoice && !invoice.sourceOnly && invoice.requiresArticleDetail !== false && Boolean(invoice.lines?.length || invoice.requiresArticleDetail === true);
 function purchaseInvoiceReviewFacts(state, exp, review, condition = supplierPaymentCondition(state, exp)) {
 	const data = exp.compras;
-	if (condition?.conditionId !== "credito" || !data?.invoices?.some(requiresPurchaseInvoiceReview)) return null;
+	if (!requiresInvoiceMatch(condition) || !data?.invoices?.some(requiresPurchaseInvoiceReview)) return null;
 	if (review === void 0 && data.expedienteReview && data.jde?.versions?.length) review = getExpedienteReviewState(state, exp);
 	const complete = Boolean(review?.compared && review.reviewed.complete && !review.coverage.some((row) => row.excess));
 	const matched = complete ? review.reviewed.rows.filter((row) => row.matched) : [];
@@ -45808,7 +45905,7 @@ function purchasePaymentRequirements(state, exp, { advance, orders = [], invoice
 	};
 	const missing = missingPaymentReferences(condition?.requirements, reference);
 	const referenceMessage = [missing.includes("OC") ? advance ? "Agrega al menos una OC con tipo y número." : pendingInvoiceOrderReview : "", missing.includes("OI") && "Completa OI antes de enviar la solicitud."].filter(Boolean).join(" ");
-	const message = conditionProblem || orderProblem || referenceMessage;
+	const message = conditionProblem || !advance && settlementProblem(state, exp, condition) || orderProblem || referenceMessage;
 	return {
 		condition,
 		snapshot: paymentConditionSnapshot(condition),
@@ -46060,6 +46157,7 @@ function paymentDocumentCatalog(state, { correctingDocuments, selectedIds, onDoc
 					oc: detail.reference.oc,
 					oi: detail.reference.oi
 				},
+				...detail.advisory && { advanceAdvisory: detail.advisory },
 				...detail.budget && { budget: detail.budget },
 				...unavailable && { issue: unavailable }
 			}
@@ -46079,7 +46177,8 @@ function paymentDocumentCatalog(state, { correctingDocuments, selectedIds, onDoc
 					return false;
 				});
 				const byValidation = Map.groupBy(withAmount, (invoice) => Boolean(pendingValidation(invoice)));
-				const review = reviewGate && withAmount.length ? purchaseInvoiceReviewFacts(state, exp, void 0, condition) : null;
+				const review = (reviewGate || condition?.requirements?.invoiceMatch) && withAmount.length ? purchaseInvoiceReviewFacts(state, exp, void 0, condition) : null;
+				const pendingAdvance = settlementProblem(scoped, exp, condition);
 				const byId = new Map(withAmount.map((invoice) => [invoice.id, invoice]));
 				for (const [pending, group] of byValidation) {
 					const plan = purchaseInvoicePayment(scoped, {
@@ -46095,7 +46194,7 @@ function paymentDocumentCatalog(state, { correctingDocuments, selectedIds, onDoc
 							...invoicePaymentReference(exp, invoice),
 							...review?.ordersByInvoice[invoice.id] && { oc: review.ordersByInvoice[invoice.id] }
 						};
-						const issue = pending ? pendingPurchaseValidation : revolvingPaymentProfile(state, row.obligation) ? "Prepara la reposición desde Estados de cuenta." : plan.issue || purchasePaymentStartProblem(condition, exp, false) || matchesCondition(condition, reference) || review?.complete === false && requiresPurchaseInvoiceReview(invoice) && "Completa el cotejo antes de solicitar el pago a crédito de estas facturas.";
+						const issue = pending ? pendingPurchaseValidation : revolvingPaymentProfile(state, row.obligation) ? "Prepara la reposición desde Estados de cuenta." : plan.issue || pendingAdvance || purchasePaymentStartProblem(condition, exp, false) || matchesCondition(condition, reference) || review?.complete === false && requiresPurchaseInvoiceReview(invoice) && "Para solicitar el pago, coteja las facturas con las órdenes de compra de JDE en Compras.";
 						add(row.obligation, {
 							kind: "invoice",
 							origin: "Compras",
@@ -46128,13 +46227,18 @@ function paymentDocumentCatalog(state, { correctingDocuments, selectedIds, onDoc
 				currency: purchase.currency,
 				expedienteIds: [exp.id]
 			};
+			const schedule = condition?.requirements?.advance && purchaseAdvance(ledgerFor(exp), exp, condition);
 			add(stored.get(id) || document, {
+				...schedule && {
+					availableCents: schedule.allowedCents,
+					advisory: schedule.advisory
+				},
 				kind: "proforma",
 				origin: "Compras",
 				expedienteId: exp.id,
 				reference,
 				condition,
-				issue: purchasePaymentStartProblem(condition, exp, true) || (condition?.requirements?.oc ? "Registra las OC en la solicitud de proforma del expediente." : matchesCondition(condition, reference))
+				issue: purchasePaymentStartProblem(condition, exp, true) || schedule?.reason || (condition?.requirements?.oc ? "Registra las OC en la solicitud de proforma del expediente." : matchesCondition(condition, reference))
 			});
 		}
 		for (const service of exp.importaciones?.services || []) {
@@ -46324,6 +46428,8 @@ function statementPaymentRows(state, statement, ledger, { byCompany = !ledger &&
 	const condition = supplierPaymentCondition(state, statement);
 	const movements = ledger && new Map(ledger.rows.filter((row) => row.invoiceId && !row.coveredByOpening && !row.afterCutoff).map((row) => [row.invoiceId, row]));
 	const rows = [];
+	const cases = condition?.requirements?.invoiceMatch && new Map((state.expedientes || []).map((exp) => [exp.id, exp]));
+	const reviews = /* @__PURE__ */ new Map();
 	for (const source of paymentInvoiceSources(state)) {
 		if (!matches(source)) continue;
 		const movement = movements?.get(source.id) || movements?.get(source.invoiceId);
@@ -46333,11 +46439,18 @@ function statementPaymentRows(state, statement, ledger, { byCompany = !ledger &&
 		const available = source.obligationId ? getObligationBalances(state, source.obligationId).availableCents : source.totalCents ?? toCents(source.total);
 		const amountCents = movement ? toCents(movement.invoice) : available;
 		if (!(amountCents > 0)) continue;
+		const missing = missingPaymentReferences(condition?.requirements, reference);
+		const exp = cases && cases.get(reference.expedienteId);
+		const invoice = exp?.compras?.invoices?.find((row) => row.id === (source.invoiceId || source.id));
+		if (requiresPurchaseInvoiceReview(invoice)) {
+			if (!reviews.has(exp.id)) reviews.set(exp.id, exp.compras.paymentReviewComplete ?? purchaseInvoiceReviewFacts(state, exp, void 0, condition)?.complete);
+			if (!reviews.get(exp.id)) missing.push("cotejo de factura");
+		}
 		rows.push({
 			source,
 			reference,
 			amountCents,
-			missing: missingPaymentReferences(condition?.requirements, reference)
+			missing
 		});
 	}
 	return rows;
@@ -46894,6 +47007,7 @@ function applyPaymentAction(state, action) {
 				};
 			});
 		}
+		requireCondition(!rows.some((row) => row.missing.includes("cotejo de factura")), pendingCreditInvoiceReview);
 		requireCondition(rows.length && rows.every((row) => !row.missing.length), "Completa las OC y OI requeridas de las facturas del corte.");
 		const currency = companyScoped && flexible ? rows[0].source.currency : statement.currency;
 		requireCondition(currency && rows.every((row) => paymentCurrencyKey(row.source.currency) === paymentCurrencyKey(currency)), "Selecciona facturas de una sola moneda para esta solicitud.");
@@ -47224,7 +47338,8 @@ function applyPaymentAction(state, action) {
 				});
 			}
 			const selectedIncludesArticles = !purchaseSelections || exp.compras.invoices.some((invoice) => requiresPurchaseInvoiceReview(invoice) && purchaseSelections.some((row) => row.id === invoice.id));
-			const invoiceReview = reviewGate && !advance && selectedIncludesArticles ? purchaseInvoiceReviewFacts(state, exp) : null;
+			const policy = supplierPaymentCondition(state, exp);
+			const invoiceReview = !advance && selectedIncludesArticles && (reviewGate || policy?.requirements?.invoiceMatch) ? purchaseInvoiceReviewFacts(state, exp, void 0, policy) : null;
 			purchaseContext = purchasePaymentRequirements(state, exp, {
 				advance,
 				orders: p.purchaseOrders,
@@ -47289,6 +47404,13 @@ function applyPaymentAction(state, action) {
 		requireCondition(obligations.every(Boolean), "Una factura seleccionada no existe.");
 		requireCondition(obligations.every((item) => !item.supersededByInvoiceId), "La proforma ya tiene factura vinculada; solicita el pago sobre la factura.");
 		const first = obligations[0];
+		for (const [index, obligation] of obligations.entries()) {
+			if (!obligation.id.startsWith("PROFORMA-")) continue;
+			const origin = state.expedientes.find((item) => item.id === obligation.id.slice(9));
+			if (!origin?.compras) continue;
+			const condition = supplierPaymentCondition(state, origin);
+			if (condition?.requirements?.advance) validateAdvance(state, origin, condition, requested[index].amount);
+		}
 		const independentCondition = independentRequest ? supplierPaymentCondition(state, first) : null;
 		if (independentRequest) requireCondition((independentCondition?.version ?? null) === p.expectedConditionVersion, "La condición de pago cambió. Vuelve a abrir la solicitud.");
 		requireCondition(obligations.every((item) => item.company === first.company && item.supplier === first.supplier && item.currency === first.currency), "Agrupe documentos de la misma compañía, proveedor y moneda.");
@@ -47688,6 +47810,14 @@ function applyPaymentAction(state, action) {
 			break;
 		}
 		case "PAY_RECORD_DISBURSEMENT": {
+			if (payment.supplierCondition?.requirements?.advance?.wait) for (const id of payment.expedienteIds || []) {
+				if (payment.applications.some((row) => row.obligationId === "PROFORMA-" + id)) continue;
+				const origin = state.expedientes.find((exp) => exp.id === id);
+				if (origin?.compras) {
+					const issue = settlementProblem(state, origin, payment.supplierCondition);
+					requireCondition(!issue, issue);
+				}
+			}
 			const confirmed = p.confirmedInFollowup === true;
 			if (confirmed) {
 				requireCondition(hasGetPayId(payment) && p.reference === payment.getpay.reference, "Registra el ID GetPay vigente antes de confirmar el pago.");
@@ -122271,10 +122401,11 @@ function reducePaymentDirectoryImport(state, action) {
 		"Administrador",
 		"Administración"
 	].includes(action.role || state.ui?.role)) throw Error("Solo Administración puede cargar el catálogo oficial de proveedores.");
+	const termFor = (term) => !term && action.payload.conditionPolicy === "supplier-terms-v1" ? "" : displayTerm(term);
 	const rows = validateRows(action.payload);
 	const current = state.supplierMasters || [];
 	const loadedRows = new Set(current.filter((master) => master.paymentDirectory?.source?.sha256 === sourceHash).map((master) => master.paymentDirectory.source.row));
-	if (rows.every((item) => loadedRows.has(item.row))) return state;
+	if (rows.every((item) => loadedRows.has(item.row))) return applyDirectoryConditions(state, action);
 	const nameCounts = /* @__PURE__ */ new Map();
 	for (const item of rows) nameCounts.set(identity(item.name), (nameCounts.get(identity(item.name)) || 0) + 1);
 	const updated = /* @__PURE__ */ new Map();
@@ -122312,7 +122443,7 @@ function reducePaymentDirectoryImport(state, action) {
 					...master,
 					jdeCode: item.code || master.jdeCode,
 					supplierType,
-					paymentTerm: item.term || !previous ? displayTerm(item.term) : master.paymentTerm,
+					paymentTerm: item.term || !previous ? termFor(item.term) : master.paymentTerm,
 					creditDays: item.creditDays ?? master.creditDays ?? null,
 					paymentDirectory: directory
 				});
@@ -122332,7 +122463,7 @@ function reducePaymentDirectoryImport(state, action) {
 			importer: "",
 			authorizedBuyers: [],
 			supplierType,
-			paymentTerm: displayTerm(item.term),
+			paymentTerm: termFor(item.term),
 			creditDays: item.creditDays,
 			linesPerHour: null,
 			active: true,
@@ -122381,16 +122512,60 @@ function reducePaymentDirectoryImport(state, action) {
 		if (movedKeys.has(oldKey) && movedKeys.get(oldKey) !== newKey) throw Error("Hay una condición de pago previa con más de una identidad posible.");
 		movedKeys.set(oldKey, newKey);
 	}
-	if (!movedKeys.size) return next;
+	if (!movedKeys.size) return applyDirectoryConditions(next, action);
 	const conditions = (state.supplierPaymentConditions || []).map((condition) => movedKeys.has(condition.supplierKey) ? {
 		...condition,
 		supplierKey: movedKeys.get(condition.supplierKey)
 	} : condition);
 	if (new Set(conditions.map((condition) => condition.supplierKey)).size !== conditions.length) throw Error("Hay condiciones de pago vigentes duplicadas para el mismo proveedor.");
-	return {
+	return applyDirectoryConditions({
 		...next,
 		supplierPaymentConditions: conditions
-	};
+	}, action);
+}
+function applyDirectoryConditions(state, action) {
+	if (action.payload.conditionPolicy !== "supplier-terms-v1") return state;
+	const seen = /* @__PURE__ */ new Set();
+	for (const row of action.payload.suppliers) {
+		const rule = directoryAdvance(row.term);
+		if (!rule) continue;
+		const suppliers = state.supplierMasters.filter((m) => m.active !== false && m.paymentDirectory?.source?.sha256 === sourceHash && m.paymentDirectory.source.row === row.row);
+		const keys = new Set(suppliers.map((m) => paymentSupplierKey(state, {
+			supplier: m.label,
+			supplierMasterId: m.id
+		})));
+		if (keys.size !== 1 || seen.has([...keys][0])) throw Error("Identidad ambigua en la fila " + row.row);
+		const master = suppliers[0];
+		const current = supplierPaymentCondition(state, {
+			supplier: master.label,
+			supplierMasterId: master.id
+		});
+		if (!current || current.conditionId !== rule.conditionId) throw Error("Revisa la condición vigente de la fila " + row.row);
+		seen.add(current.supplierKey);
+		if (current.requirements.advance) continue;
+		const requirements = {
+			...current.requirements,
+			invoiceMatch: current.requirements.invoiceMatch ?? rule.conditionId === "anticipo_factura",
+			advance: {
+				mode: "block",
+				maxBps: rule.maxBps,
+				single: false,
+				wait: rule.maxBps < 1e4
+			}
+		};
+		state = reduceSupplierPaymentCondition(state, {
+			...action,
+			type: "ADMIN_SAVE_SUPPLIER_PAYMENT_CONDITION",
+			payload: {
+				supplierKey: current.supplierKey,
+				conditionId: rule.conditionId,
+				expectedVersion: current.version,
+				requirements,
+				reason: "SRC-191 · Fila " + row.row + " · " + row.term
+			}
+		});
+	}
+	return state;
 }
 //#endregion
 //#region src/modules/pagos/revolvingInvoicePosting.js
@@ -124410,7 +124585,7 @@ function projectPurchaseScreen(state, exp, { includeConditionWriteReview = false
 	const condition = supplierPaymentCondition(state, exp);
 	const scopes = purchasePaymentScopes(exp);
 	const accounts = purchaseRevolvingAccounts(state, scopes);
-	const conditionWriteReview = includeConditionWriteReview || condition?.conditionId === "credito" ? purchaseInvoiceReviewFacts(state, exp, review, { conditionId: "credito" }) : null;
+	const conditionWriteReview = includeConditionWriteReview || requiresInvoiceMatch(condition) ? purchaseInvoiceReviewFacts(state, exp, review, { requirements: { invoiceMatch: true } }) : null;
 	let difference = null;
 	try {
 		if (invoices.length) difference = purchasePaymentDifference(state, exp);
@@ -124542,7 +124717,7 @@ function projectPurchaseScreen(state, exp, { includeConditionWriteReview = false
 				}, exp)
 			},
 			paymentCondition: condition,
-			paymentInvoiceReview: condition?.conditionId === "credito" ? conditionWriteReview : null,
+			paymentInvoiceReview: requiresInvoiceMatch(condition) ? conditionWriteReview : null,
 			difference: difference || null,
 			orderDifference: review ? compareAdvanceOrders(orders, review) : null,
 			translationAvailable: Boolean(review?.canGenerate),
@@ -126016,7 +126191,7 @@ var IMPORT_SERVICE_CAPTURE_SLUGS = [
 	"servicios-revision-ocr"
 ];
 var IMPORT_SERVICE_SELECTOR_SLUGS = ["seleccionar-expedientes-servicio", "servicios-ocr-seleccionar-expedientes"];
-Boolean("https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/atlas-demo-web-247") && new URLSearchParams(globalThis.location?.search).get("espacio");
+Boolean("https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/atlas-demo-web-249") && new URLSearchParams(globalThis.location?.search).get("espacio");
 new URLSearchParams(globalThis.location?.search).get("espacio");
 var ARTICLE_CONSULTATION = "articulos-factura";
 async function readAdminCatalogEditor(endpoint, catalogo, role, registro) {
@@ -126824,7 +126999,12 @@ function projectStatementAccount(state, account, documentFor, orderSources, grou
 	const applications = (state.revolvingApplications || []).filter((item) => inScope(item) || !groupedScope && obligationIds.has(item.obligationId));
 	const links = new Set([...payments, ...obligations].flatMap((item) => item.expedienteIds || []));
 	for (const item of [...notes, ...applications]) if (item.expedienteId) links.add(item.expedienteId);
-	const expedientes = (state.expedientes || []).map((exp) => projectAccountExpediente(exp, inScope, links.has(exp.id))).filter(Boolean);
+	const condition = state.supplierPaymentConditions?.find((c) => c.supplierKey === supplierKey);
+	const expedientes = (state.expedientes || []).map((exp) => {
+		const projected = projectAccountExpediente(exp, inScope, links.has(exp.id));
+		if (projected?.compras.invoices.length && condition?.requirements?.invoiceMatch && exp.compras?.expedienteReview) projected.compras.paymentReviewComplete = purchaseInvoiceReviewFacts(state, exp, void 0, condition)?.complete === true;
+		return projected;
+	}).filter(Boolean);
 	const sources = !groupedScope && !account.supplierOnly && (config?.operationalRevolving === true || statements.some((statement) => statementSupplierConfig(state, statement)?.operationalRevolving === true)) ? (orderSources ?? indexStatementOrderSources(state))(account, key, config) : [];
 	const orderUses = [...new Set(sources.flatMap((source) => orderApplications(state, source)))];
 	const documentIds = statementAccountDocumentIds({
@@ -134256,6 +134436,11 @@ async function prepareStartupSession({ mode = "auto", localEnabled = false, fetc
 				actor: "Carga inicial · demo local"
 			}).state;
 		}
+		if (local?.localSupplierConditions) state = {
+			...state,
+			localSupplierDirectory: true,
+			supplierPaymentConditions: local.localSupplierConditions
+		};
 		return published ? installPublishedPaymentData(state, fetchImpl) : state;
 	}
 	if (mode === "real") throw new Error("No hay un conjunto de casos reales disponible en este equipo.");
@@ -134560,7 +134745,7 @@ function saveSupplierCatalogRecord(endpoint, api, catalog, expected, onSaved) {
 		return true;
 	};
 }
-lazy(() => import("./chunk-SupplierCatalog-BJ6HEvTx.mjs"));
+lazy(() => import("./chunk-SupplierCatalog-CB2_5gCg.mjs"));
 async function openServiceSupplierDialog(api, item, onSaved) {
 	if (!canConfigureCatalog(api.state, "serviceSuppliers")) return;
 	const endpoint = api.adminEndpoint || api.serviceCaptureEndpoint;
