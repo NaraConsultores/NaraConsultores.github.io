@@ -199,6 +199,42 @@ async function lookupPublishedAgencyMaster(rows, { fetchImpl = globalThis.fetch,
 	return cache.get(baseUrl)(rows);
 }
 //#endregion
+//#region src/state/sameProjectedJson.js
+var omitted = (value) => value === void 0 || typeof value === "function" || typeof value === "symbol";
+var nullable = (value) => typeof value === "number" && !Number.isFinite(value) ? null : value;
+var special = (value) => value !== null && typeof value === "object" && (typeof value.toJSON === "function" || !Array.isArray(value) && Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null);
+var visibleKeys = (value) => Object.keys(value).filter((key) => {
+	const field = value[key];
+	return !omitted(field) && (typeof field?.toJSON !== "function" || !omitted(field.toJSON(key)));
+});
+var sameProjectedJson = (left, right) => equal$1(left, right, false);
+var sameJsonbData = (left, right) => equal$1(left, right, true);
+function equal$1(left, right, ignoreOrder, key = "", inArray = false) {
+	if (left === right) return true;
+	if (special(left) || special(right)) {
+		const encode = (value) => {
+			const encoded = JSON.stringify({ [key]: value });
+			return encoded === "{}" && inArray ? JSON.stringify({ [key]: null }) : encoded;
+		};
+		return encode(left) === encode(right);
+	}
+	if (omitted(left) || omitted(right)) return (omitted(left) || inArray && nullable(left) === null) && (omitted(right) || inArray && nullable(right) === null);
+	if (left === null || right === null || typeof left !== "object" || typeof right !== "object") return nullable(left) === nullable(right);
+	if (Array.isArray(left) || Array.isArray(right)) {
+		if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
+		for (let index = 0; index < left.length; index++) if (!equal$1(left[index], right[index], ignoreOrder, index, true)) return false;
+		return true;
+	}
+	const keys = visibleKeys(left), other = visibleKeys(right);
+	if (keys.length !== other.length) return false;
+	for (let index = 0; index < keys.length; index++) {
+		const field = keys[index];
+		if (field !== other[index] && (!ignoreOrder || !Object.hasOwn(right, field))) return false;
+		if (!equal$1(left[field], right[field], ignoreOrder, field)) return false;
+	}
+	return true;
+}
+//#endregion
 //#region src/state/expedienteLifecycle.js
 var admin$1 = (role) => [
 	"Admin",
@@ -43835,19 +43871,36 @@ function comparison(expected, received, source, extraIssues = [], fields = Objec
 	};
 }
 var comparisonEqual = (field, left, right, workbook) => workbook && ["fob", "cif"].includes(field) ? finite(left) != null && finite(right) != null && cents$1(left) === cents$1(right) : equalValue(field, left, right);
+function indexRows(rows, keyOf) {
+	const index = /* @__PURE__ */ new Map();
+	rows.forEach((row) => {
+		const key = keyOf(row);
+		if (!index.has(key)) index.set(key, []);
+		index.get(key).push(row);
+	});
+	return index;
+}
+function indexArticles(rows, field) {
+	return indexRows(rows.map((row, i) => ({
+		...row,
+		[field]: i
+	})), (row) => normalizeTariffCode(row.article));
+}
+var indexParts = (rows, matchFormatting) => indexRows(rows, (row) => historicalSac(row.sac, matchFormatting));
 /** Reconcile summed article evidence by SAC; never impose a uniform DAI preference on a SAC. */
-function reconcileSources(rows, { preliqRows = [], preliqMetadata = {}, bulletinRows = [], bulletinMetadata = {}, externalMetadata = {}, requirePreliq = true, workbook = false, matchFormatting = false } = {}) {
+function reconcileSources(rows, { preliqRows = [], preliqMetadata = {}, bulletinRows = [], bulletinMetadata = {}, externalMetadata = {}, requirePreliq = true, workbook = false, matchFormatting = false, partsBySac } = {}) {
 	const calculated = rows.filter((row) => !row.unmatchedOi), expectedTotals = totalsOf(calculated), parts = [], totals = [], globalIssues = [
 		...metadataIssues(preliqMetadata, "preliquidacion"),
 		...metadataIssues(bulletinMetadata, "boletin"),
 		...metadataIssues(externalMetadata, "resultado")
 	];
-	const calculatedSacs = [...new Set(calculated.map((row) => row.sacKey).filter(Boolean))];
+	const calculatedBySac = indexRows(calculated, (row) => row.sacKey);
 	if (requirePreliq) {
 		if (!preliqRows.length) globalIssues.push(issue("fuente", "preliquidacion", "Carga la preliquidación para comprobar sus partidas."));
-		const preliqSacs = [...new Set(preliqRows.map((row) => historicalSac(row.sac, matchFormatting)).filter(Boolean))];
-		for (const sac of [...new Set([...calculatedSacs, ...preliqSacs])]) {
-			const articles = calculated.filter((row) => row.sacKey === sac), source = preliqRows.filter((row) => historicalSac(row.sac, matchFormatting) === sac), partIssues = [];
+		partsBySac ??= indexParts(preliqRows, matchFormatting);
+		for (const sac of new Set([...calculatedBySac.keys(), ...partsBySac.keys()])) {
+			if (!sac) continue;
+			const articles = calculatedBySac.get(sac) || [], source = partsBySac.get(sac) || [], partIssues = [];
 			const expected = totalsOf(articles), received = {};
 			if (!articles.length) partIssues.push(issue("sac", "preliquidacion", "Partida de preliquidación sin artículos correspondientes en SIA."));
 			for (const [output, input] of [
@@ -43901,7 +43954,7 @@ function reconcileSources(rows, { preliqRows = [], preliqMetadata = {}, bulletin
 				], workbook)
 			});
 		}
-		for (const part of preliqRows.filter((row) => !historicalSac(row.sac, matchFormatting))) globalIssues.push(issue("sac", "preliquidacion", `SAC inválido en la partida ${part.line || ""}.`));
+		for (const part of partsBySac.get("") || []) globalIssues.push(issue("sac", "preliquidacion", `SAC inválido en la partida ${part.line || ""}.`));
 		const received = Object.fromEntries([
 			"quantity",
 			"fob",
@@ -43945,7 +43998,7 @@ function reconcileSources(rows, { preliqRows = [], preliqMetadata = {}, bulletin
 		const summary = Object.fromEntries(Object.entries(values).map(([field, value]) => [field, sourceValue(value)]).filter(([, value]) => value != null));
 		if (Object.keys(summary).length) totals.push(comparison(expectedTotals, summary, `resultado-${source}`, [], Object.keys(summary), workbook));
 	}
-	for (const part of parts) if (part.issues.length) for (const row of calculated.filter((item) => item.sacKey === part.sac)) row.differences.push(...part.issues);
+	for (const part of parts) if (part.issues.length) for (const row of calculatedBySac.get(part.sac) || []) row.differences.push(...part.issues);
 	globalIssues.push(...totals.flatMap((total) => total.issues));
 	return {
 		parts,
@@ -43955,15 +44008,16 @@ function reconcileSources(rows, { preliqRows = [], preliqMetadata = {}, bulletin
 }
 var oiLineKey = (value) => finite(value) == null ? text$8(value) : String(Number(value));
 function verifyShipmentPreliquidation(result, preliqRows, matchFormatting = false) {
-	const articles = result.rows.filter((row) => !row.unmatchedOi);
-	for (const sac of new Set(preliqRows.map((row) => historicalSac(row.sac, matchFormatting)))) {
-		const parts = preliqRows.filter((row) => historicalSac(row.sac, matchFormatting) === sac);
-		const lines = articles.filter((row) => row.sacKey === sac);
+	const articlesBySac = indexRows(result.rows.filter((row) => !row.unmatchedOi), (row) => row.sacKey);
+	for (const [sac, parts] of indexParts(preliqRows, matchFormatting)) {
+		const lines = articlesBySac.get(sac) || [];
 		const ordered = parts.every((row) => text$8(row.oi));
-		const orders = ordered ? new Set([...parts, ...lines].map((row) => row.oi)) : [null];
-		for (const oi of orders) {
-			const source = ordered ? parts.filter((row) => row.oi === oi) : parts;
-			const matched = ordered ? lines.filter((row) => row.oi === oi) : lines;
+		const byOrder = (rows) => ordered ? indexRows(rows, (row) => row.oi) : new Map([[null, rows]]);
+		const sources = byOrder(parts), matches = byOrder(lines);
+		for (const oi of new Set([...sources.keys(), ...matches.keys()])) {
+			if (Number.isNaN(oi)) continue;
+			const source = sources.get(oi) || [];
+			const matched = matches.get(oi) || [];
 			for (const field of [
 				"quantity",
 				"fob",
@@ -44005,11 +44059,8 @@ function duplicateIdentityIssues(oiRows, siaRows) {
 	});
 	return issues;
 }
-function oiMatches(row, oiRows) {
-	let candidates = oiRows.map((item, oiIndex) => ({
-		...item,
-		oiIndex
-	})).filter((item) => normalizeTariffCode(item.article) === row.normalizedArticle);
+function oiMatches(row, oiByArticle) {
+	let candidates = oiByArticle.get(row.normalizedArticle) || [];
 	if (text$8(row.oi)) candidates = candidates.filter((item) => !text$8(item.oi) || text$8(item.oi) === text$8(row.oi));
 	const oiLine = text$8(row.oiLine ?? row.jdeLine);
 	if (oiLine) candidates = candidates.filter((item) => oiLineKey(item.line) === oiLineKey(oiLine));
@@ -44050,7 +44101,7 @@ function findLeadingZeroMatches(siaRows, oiRows, exact) {
 /** Preserve both files' physical lines. A split shipment can match the same
 * article's JDE group when its complete quantity and FOB reconcile and every
 * SIA line has the same tax identity. Never infer equivalence between codes. */
-function groupedOiMatches(normalized, oiRows, preferenceReviews) {
+function groupedOiMatches(normalized, oiByArticle, preferenceFor) {
 	const groups = /* @__PURE__ */ new Map(), matches = /* @__PURE__ */ new Map();
 	for (const row of normalized) {
 		const key = JSON.stringify([row.normalizedArticle, text$8(row.oi)]);
@@ -44059,14 +44110,12 @@ function groupedOiMatches(normalized, oiRows, preferenceReviews) {
 	}
 	for (const [key, source] of groups) {
 		if (source.some((row) => text$8(row.oiLine ?? row.jdeLine))) continue;
-		const first = source[0], candidates = oiRows.map((row, oiIndex) => ({
-			...row,
-			oiIndex
-		})).filter((row) => normalizeTariffCode(row.article) === first.normalizedArticle && (!text$8(first.oi) || !text$8(row.oi) || text$8(row.oi) === text$8(first.oi)));
+		const first = source[0], order = text$8(first.oi);
+		const candidates = (oiByArticle.get(first.normalizedArticle) || []).filter((row) => !order || !text$8(row.oi) || text$8(row.oi) === order);
 		if (source.length === 1 && candidates.length <= 1) continue;
 		const identities = new Set(candidates.map((row) => `${text$8(row.oi)}|${oiLineKey(row.line)}`));
 		const taxIdentities = new Set(source.map((row) => {
-			const preference = preferenceReviews.find((item) => item.normalizedArticle === row.normalizedArticle && (item.line == null || item.line === text$8(row.line)));
+			const preference = preferenceFor(row);
 			return JSON.stringify([
 				row.sacKey,
 				finite(preference?.effectiveDaiRate ?? row.effectiveDaiRate),
@@ -44082,8 +44131,7 @@ function groupedOiMatches(normalized, oiRows, preferenceReviews) {
 	}
 	return matches;
 }
-function matchFormattedOi(siaRows, oiRows, exact, numeric) {
-	const exactMatches = exact || new Map(siaRows.map((row) => [row, oiMatches(row, oiRows)]));
+function matchFormattedOi(siaRows, oiRows, exactMatches, numeric) {
 	const numericMatches = [...numeric?.values() || []].map((item) => item.candidates);
 	const reserved = new Set([...exactMatches.values(), ...numericMatches].flatMap((candidates) => candidates.map((row) => row.oiIndex)));
 	const left = siaRows.flatMap((row, index) => exactMatches.get(row).length || numeric?.has(row) ? [] : [{
@@ -44104,11 +44152,8 @@ function matchFormattedOi(siaRows, oiRows, exact, numeric) {
 		}]
 	}]));
 }
-function externalMatches(row, externalRows) {
-	return externalRows.map((item, externalIndex) => ({
-		...item,
-		externalIndex
-	})).filter((item) => normalizeTariffCode(item.article) === row.normalizedArticle && (!text$8(item.line) || text$8(item.line) === text$8(row.line)) && (!text$8(item.oi) || !text$8(row.oi) || text$8(item.oi) === text$8(row.oi)));
+function externalMatches(row, externalByArticle) {
+	return (externalByArticle.get(row.normalizedArticle) || []).filter((item) => (!text$8(item.line) || text$8(item.line) === text$8(row.line)) && (!text$8(item.oi) || !text$8(row.oi) || text$8(item.oi) === text$8(row.oi)));
 }
 function setStatuses(rows) {
 	rows.forEach((row) => {
@@ -44167,9 +44212,14 @@ function calculateHistoricalTariffs({ oiRows = [], siaRows = [], preliqRows = []
 			ratesBySac.get(sac).push(item);
 		}
 	}
-	const groups = groupedOiMatches(normalized, diagnosticsOi, preferenceReviews);
-	const exact = matchLeadingZeros ? new Map(normalized.map((row) => [row, groups.get(row)?.candidates || oiMatches(row, diagnosticsOi)])) : null;
-	const alternatives = exact && findLeadingZeroMatches(normalized, diagnosticsOi, exact);
+	const oiByArticle = indexArticles(diagnosticsOi, "oiIndex");
+	const externalByArticle = indexArticles(externalRows, "externalIndex");
+	const partsBySac = indexParts(preliqRows, matchFormatting);
+	const reviews = indexRows(preferenceReviews, (row) => row.normalizedArticle);
+	const preferenceFor = (row) => reviews.get(row.normalizedArticle)?.find((item) => item.line == null || item.line === text$8(row.line));
+	const groups = groupedOiMatches(normalized, oiByArticle, preferenceFor);
+	const exact = new Map(normalized.map((row) => [row, matchLeadingZeros && groups.get(row)?.candidates || oiMatches(row, oiByArticle)]));
+	const alternatives = matchLeadingZeros ? findLeadingZeroMatches(normalized, diagnosticsOi, exact) : null;
 	const formatted = matchFormatting && !excelRules ? matchFormattedOi(normalized, diagnosticsOi, exact, alternatives) : null;
 	const totalFob = sum(normalized, "fob"), matchedOi = /* @__PURE__ */ new Set(), matchedExternal = /* @__PURE__ */ new Set(), globalIssues = duplicateIdentityIssues(oiRows, normalized), rows = normalized.map((row, index) => {
 		const differences = [], add = (field, source, message) => differences.push({
@@ -44185,7 +44235,7 @@ function calculateHistoricalTariffs({ oiRows = [], siaRows = [], preliqRows = []
 		if (!row.normalizedArticle) add("articulo", "sia", "Falta el código de artículo en SIA.");
 		validateNumeric(row, ["effectiveDaiRate", "iscRate"], "sia", add, false);
 		const group = groups.get(row), alternative = alternatives?.get(row) || formatted?.get(row);
-		const candidates = group?.candidates || alternative?.candidates || exact?.get(row) || oiMatches(row, diagnosticsOi);
+		const candidates = group?.candidates || alternative?.candidates || exact.get(row);
 		const distinct = new Set(candidates.map((item) => `${text$8(item.oi)}|${normalizeTariffCode(item.rule)}`));
 		const jde = alternative?.ambiguous ? null : candidates[0];
 		if (group) candidates.forEach((item) => matchedOi.add(item.oiIndex));
@@ -44201,18 +44251,18 @@ function calculateHistoricalTariffs({ oiRows = [], siaRows = [], preliqRows = []
 			for (const field of ["quantity", "fob"]) if (!comparisonEqual(field, jde[field], row[field], true)) add(field, "datos", `${labels$1[field]} diferente entre OI y SIA.`);
 		}
 		if (!row.sacKey) add("sac", "sia", "SAC inválido o incompleto.");
-		if (requirePreliq && !preliqRows.some((part) => historicalSac(part.sac, matchFormatting) === row.sacKey)) add("sac", "preliquidacion", "SAC sin correspondencia en la preliquidación.");
+		if (requirePreliq && !partsBySac.has(row.sacKey)) add("sac", "preliquidacion", "SAC sin correspondencia en la preliquidación.");
 		const rates = ratesBySac.get(row.sacKey) || [];
 		if (excelRules && !rates.length && inactiveSacs.has(row.sacKey)) add("catalogo", "catalogo", "El SAC está desactivado en el catálogo. Revisa su vigencia antes del cierre.");
 		if (!excelRules && !rates.length) add("catalogo", "catalogo", "SAC sin tasa en el catálogo utilizado.");
 		if (rates.some((item) => !validRate(item.daiRate) || !validRate(item.iscRate))) add("catalogo", "catalogo", "Tasas SAC del catálogo fuera del rango de captura de 0 a 100.");
 		if (!excelRules && new Set(rates.map((item) => `${item.daiRate}|${item.iscRate}`)).size > 1) add("catalogo", "catalogo", "El catálogo contiene tasas ambiguas para este SAC.");
-		const reviewedPreference = preferenceReviews.find((item) => item.normalizedArticle === row.normalizedArticle && (item.line === text$8(row.line) || item.line == null)), externalCandidates = externalMatches(row, externalRows), external = externalCandidates.length === 1 ? externalCandidates[0] : null;
+		const reviewedPreference = preferenceFor(row), externalCandidates = externalMatches(row, externalByArticle), external = externalCandidates.length === 1 ? externalCandidates[0] : null;
 		if (externalCandidates.length > 1) add("resultado", "resultado", "El resultado externo contiene coincidencias ambiguas.");
 		if (external) if (matchedExternal.has(external.externalIndex)) add("resultado", "resultado", "Una línea externa ya fue utilizada por otro artículo SIA.");
 		else matchedExternal.add(external.externalIndex);
 		if (externalRows.length && !external) add("resultado", "resultado", "Falta una línea única del resultado externo para este artículo y línea SIA.");
-		const parts = preliqRows.filter((part) => historicalSac(part.sac, matchFormatting) === row.sacKey), partRates = new Set(parts.map((part) => finite(part.daiRate)).filter((value) => value != null));
+		const parts = partsBySac.get(row.sacKey) || [], partRates = new Set(parts.map((part) => finite(part.daiRate)).filter((value) => value != null));
 		const preliqDai = parts.length && parts.every((part) => finite(part.daiRate) != null) && partRates.size === 1 ? [...partRates][0] : null;
 		const rawPreference = text$8(reviewedPreference?.preference || row.preference || external?.preference), rateSource = finite(reviewedPreference?.effectiveDaiRate) != null ? "Revisión por artículo" : finite(row.effectiveDaiRate) != null ? "SIA" : finite(external?.effectiveDaiRate) != null ? "Resultado externo" : preliqDai != null ? "Preliquidación" : "Catálogo";
 		const effectiveDaiRate = finite(reviewedPreference?.effectiveDaiRate) ?? finite(row.effectiveDaiRate) ?? finite(external?.effectiveDaiRate) ?? preliqDai ?? finite(rates[0]?.daiRate), iscRate = finite(row.iscRate) ?? (parts.length && parts.every((part) => finite(part.iscRate) != null) && new Set(parts.map((part) => finite(part.iscRate))).size === 1 ? finite(parts[0].iscRate) : null) ?? finite(rates[0]?.iscRate);
@@ -44340,7 +44390,8 @@ function calculateHistoricalTariffs({ oiRows = [], siaRows = [], preliqRows = []
 		externalMetadata,
 		requirePreliq,
 		workbook: true,
-		matchFormatting
+		matchFormatting,
+		partsBySac
 	});
 	globalIssues.push(...reconciliation.issues);
 	const worksheetCorrection = Boolean(excelRules?.matchedSia);
@@ -44393,8 +44444,10 @@ function calculateExternalTariffReview({ oiRows = [], siaRows = [], preliqRows =
 		cif: finite(row.cif) == null ? null : currencyFour(row.cif),
 		sacKey: historicalSac(row.sac, matchFormatting)
 	}));
-	const exact = matchLeadingZeros ? new Map(normalized.map((row) => [row, oiMatches(row, oiRows)])) : null;
-	const alternatives = exact && findLeadingZeroMatches(normalized, oiRows, exact);
+	const oiByArticle = indexArticles(oiRows, "oiIndex");
+	const externalByArticle = indexArticles(externalRows, "externalIndex");
+	const exact = new Map(normalized.map((row) => [row, oiMatches(row, oiByArticle)]));
+	const alternatives = matchLeadingZeros ? findLeadingZeroMatches(normalized, oiRows, exact) : null;
 	const formatted = matchFormatting ? matchFormattedOi(normalized, oiRows, exact, alternatives) : null;
 	const declaredOther = finite(otherIsc ?? otherIscTotal) ?? sourceValue(externalMetadata.header?.otherIsc ?? externalMetadata.totals?.otherIsc ?? externalMetadata.totals?.OtrosISC);
 	const rows = normalized.map((row, index) => {
@@ -44406,7 +44459,7 @@ function calculateExternalTariffReview({ oiRows = [], siaRows = [], preliqRows =
 		], "sia", add);
 		if (!row.normalizedArticle) add("articulo", "sia", "Falta el código de artículo en SIA.");
 		const alternative = alternatives?.get(row) || formatted?.get(row);
-		const candidates = alternative?.candidates || exact?.get(row) || oiMatches(row, oiRows);
+		const candidates = alternative?.candidates || exact.get(row);
 		const jde = candidates.length === 1 && !alternative?.ambiguous ? candidates[0] : null;
 		if (alternative?.ambiguous) add("correspondencia", "oi", formatted?.has(row) ? "Cruce ambiguo por formato entre SIA y OI / JDE." : "Cruce ambiguo por ceros iniciales: hay más de una combinación de líneas entre SIA y OI / JDE.");
 		if (!candidates.length) add("articulo", "oi", "Artículo sin correspondencia en OI / JDE.");
@@ -44417,7 +44470,7 @@ function calculateExternalTariffReview({ oiRows = [], siaRows = [], preliqRows =
 			else matchedOi.add(jde.oiIndex);
 			for (const field of ["quantity", "fob"]) if (!equalValue(field, jde[field], row[field])) add(field, "oi", `${labels$1[field]} diferente entre OI y SIA.`);
 		}
-		const matches = externalMatches(row, externalRows), external = matches.length === 1 ? matches[0] : null;
+		const matches = externalMatches(row, externalByArticle), external = matches.length === 1 ? matches[0] : null;
 		if (!external) add("resultado", "resultado", matches.length ? "Resultado externo ambiguo para esta línea SIA." : "Falta la línea del resultado externo correspondiente a SIA.");
 		if (external) {
 			if (matchedExternal.has(external.externalIndex)) add("resultado", "resultado", "La línea externa ya fue utilizada por otra línea SIA.");
@@ -110186,7 +110239,7 @@ function getImportFollowup(exp) {
 }
 function tariffDeliveryCurrent(exp) {
 	const review = getImportFollowup(exp), delivery = exp.importaciones?.delivery;
-	return Boolean(review.confirmed && delivery && delivery.invoiceId === importInvoice(exp)?.id && same(delivery.sources, review.confirmed.sources));
+	return Boolean(review.confirmed && delivery && delivery.invoiceId === importInvoice(exp)?.id && sameJsonbData(delivery.sources, review.confirmed.sources));
 }
 var reference = (source) => source?.details ? { details: source.details } : source ? {
 	documentId: source.documentId,
@@ -110196,9 +110249,7 @@ var snapshots = (review) => ({
 	...Object.fromEntries(kinds.map((kind) => [kind, reference(review.sources[kind])])),
 	...review.boletin ? { boletin: reference(review.boletin) } : {}
 });
-var same = (a, b) => a === b || serializeTariffData(a) === serializeTariffData(b);
 var REPLAY_TARIFF_COMPARISON = Symbol("replayTariffComparison");
-var serializeTariffData = (value) => JSON.stringify(value, (_, item) => item && typeof item === "object" && !Array.isArray(item) ? Object.fromEntries(Object.keys(item).sort().map((key) => [key, item[key]])) : item);
 var optionValues = (review) => ({ otherIsc: review.options.otherIsc });
 var sourceOptions = (source) => ({ otherIsc: sourceOtherIsc(source) });
 var withSourceIsc = (review) => ({
@@ -110206,7 +110257,7 @@ var withSourceIsc = (review) => ({
 	otherIscPolicy: TARIFF_SOURCE_ISC_POLICY,
 	options: sourceOptions(review.sources.preliquidacion)
 });
-var externalCurrent = (review) => Boolean(review.externalResult && same(review.externalResult.sourceVersions, snapshots(review)) && same(review.externalResult.optionSnapshot, optionValues(review)));
+var externalCurrent = (review) => Boolean(review.externalResult && sameJsonbData(review.externalResult.sourceVersions, snapshots(review)) && sameJsonbData(review.externalResult.optionSnapshot, optionValues(review)));
 var exampleCatalog = {
 	version: tariffParameters_default.version,
 	revision: 0,
@@ -110351,7 +110402,7 @@ function tariffCalculationCurrent(exp, catalog, { historical = false, legacyOiMa
 	if (formatPolicy && result?.formatMatchPolicy !== formatPolicy) return false;
 	if (policy && result?.excelCorrectionPolicy !== policy) return false;
 	if (review.shipment && !review.confirmed && !legacyShipmentCheck && result?.shipmentPolicy !== 2) return false;
-	return Boolean(result && (legacyOiMatch || review.confirmed || result.oiMatchPolicy === "leading-zeros-v1") && (historical || review.confirmed || review.otherIscPolicy === "source-v1" || same(review.options, sourceOptions(review.sources.preliquidacion))) && !result.invalidated && !result.adjustmentSnapshot && (review.mode === "external" || result.formulaVersion === "SRC058-RESUMEN-v2") && result.mode === review.mode && same(result.sourceVersions, snapshots(review)) && same(result.options, review.options) && same(result.externalVersion, review.mode === "external" ? reference(review.externalResult) : null) && (review.mode === "external" ? externalCurrent(review) : same(result.catalogSnapshot, catalog || review.catalogSnapshot) && same(result.preferenceReviews, review.preferenceReviews)));
+	return Boolean(result && (legacyOiMatch || review.confirmed || result.oiMatchPolicy === "leading-zeros-v1") && (historical || review.confirmed || review.otherIscPolicy === "source-v1" || sameJsonbData(review.options, sourceOptions(review.sources.preliquidacion))) && !result.invalidated && !result.adjustmentSnapshot && (review.mode === "external" || result.formulaVersion === "SRC058-RESUMEN-v2") && result.mode === review.mode && sameJsonbData(result.sourceVersions, snapshots(review)) && sameJsonbData(result.options, review.options) && sameJsonbData(result.externalVersion, review.mode === "external" ? reference(review.externalResult) : null) && (review.mode === "external" ? externalCurrent(review) : sameJsonbData(result.catalogSnapshot, catalog || review.catalogSnapshot) && sameJsonbData(result.preferenceReviews, review.preferenceReviews)));
 }
 function tariffExportRows(result) {
 	return result.rows.map((row) => ({
@@ -110774,7 +110825,7 @@ function reduceImportFollowup(state, action) {
 		const rows = sourceRows(kind, p.rows || p.file.rows, oi, review.shipment, !p.forAgency && !matching.legacyExcelCorrection);
 		const detail = member.importaciones.review?.sources?.oi;
 		const prior = kind === "oi" && group ? String(detail?.oiNumber) === oi ? detail : null : kind === "result" ? review.externalResult : kind === "boletin" ? review.boletin : review.sources[kind];
-		if (p.expectedSource && (!same(p.expectedSource.ref, reference(prior)) || p.expectedSource.groupId !== (group?.id || null))) throw Error("La fuente o el embarque cambió durante la carga. Revisa la versión vigente.");
+		if (p.expectedSource && (!sameJsonbData(p.expectedSource.ref, reference(prior)) || p.expectedSource.groupId !== (group?.id || null))) throw Error("La fuente o el embarque cambió durante la carga. Revisa la versión vigente.");
 		const reason = prior ? required$1(p.reason, "Motivo de la nueva versión") : text$4(p.reason);
 		if (kind === "result" && kinds.some((kind) => !review.sources[kind])) throw new Error("Carga primero las tres fuentes del libro de revisión.");
 		const workbook = kind === "result" ? required$1(p.workbook, "Libro utilizado") : "";
@@ -110922,7 +110973,7 @@ function reduceImportFollowup(state, action) {
 			confirmed: null
 		};
 	} else if (["IMPORT18_COMPARE", "IMPORT18_CONFIRM_REVIEW"].includes(action.type)) {
-		if (p.reviewContext && serializeTariffData(p.reviewContext) !== serializeTariffData(tariffComparisonContext(exp, state.tariffCatalog, matching))) throw new Error("Las fuentes o la comprobación cambiaron. Revisa el resultado vigente.");
+		if (p.reviewContext && !sameJsonbData(p.reviewContext, tariffComparisonContext(exp, state.tariffCatalog, matching))) throw new Error("Las fuentes o la comprobación cambiaron. Revisa el resultado vigente.");
 		const catalog = tariffCatalogForReview(state.tariffCatalog);
 		if (action.type === "IMPORT18_COMPARE" && (group || !action[REPLAY_TARIFF_HISTORY]) && tariffCalculationCurrent(exp, catalog, matching)) return state;
 		const calculationExp = review === savedReview ? exp : {
@@ -110938,7 +110989,7 @@ function reduceImportFollowup(state, action) {
 		if (action.type === "IMPORT18_CONFIRM_REVIEW") {
 			if (!calculated.ready) throw new Error("Resuelve las diferencias y revisa las preferencias antes de confirmar.");
 			const result = review.mode === "external" ? review.evaluatedResult : review.computedResult;
-			if (!tariffCalculationCurrent(calculationExp, catalog, matching) || !same(result?.rows, comparisons) || !same(result?.reconciliation, calculated.reconciliation)) throw new Error("Revisa aranceles nuevamente para conservar el resultado vigente.");
+			if (!tariffCalculationCurrent(calculationExp, catalog, matching) || !sameJsonbData(result?.rows, comparisons) || !sameJsonbData(result?.reconciliation, calculated.reconciliation)) throw new Error("Revisa aranceles nuevamente para conservar el resultado vigente.");
 			if ([
 				...tariffDocumentRefs(snapshots(review)),
 				review.mode === "external" && reference(result),
@@ -110947,11 +110998,11 @@ function reduceImportFollowup(state, action) {
 				const latest = state.documents.find((doc) => doc.id === source.documentId)?.versions.at(-1);
 				return latest?.version !== source.version || !latest.blob?.size;
 			})) throw new Error("Las fuentes tienen versiones anteriores. Carga y revisa las versiones vigentes antes de confirmar.");
-			if (review.confirmed && same(review.confirmed.sources.result, reference(result))) return state;
+			if (review.confirmed && sameJsonbData(review.confirmed.sources.result, reference(result))) return state;
 			let finalResult = result;
 			if (review.mode !== "external") {
 				const file = p.file, exported = tariffExportRows(calculated);
-				if (!file?.blob?.size || !/\.xlsx$/i.test(file.name) || serializeTariffData(file.rows) !== serializeTariffData(exported)) throw new Error("Genera el Excel final correspondiente al cálculo vigente antes de confirmar.");
+				if (!file?.blob?.size || !/\.xlsx$/i.test(file.name) || !sameJsonbData(file.rows, exported)) throw new Error("Genera el Excel final correspondiente al cálculo vigente antes de confirmar.");
 				const saved = appendDocument(state, {
 					id: review.versions.findLast((item) => item.kind === "computed" && item.documentId)?.documentId || result.documentId || (group?.id || exp.id) + "-aranceles-calculo",
 					expedienteIds: group?.expedienteIds || [exp.id],
@@ -116316,24 +116367,6 @@ function indexCaseDocuments(documents = []) {
 	}
 	return indexed;
 }
-var sameEntries = (left, right, matches) => left.length === right.length && left.every((item, index) => matches(item, right[index]));
-function samePlainData(left, right, depth = 0) {
-	if (Object.is(left, right)) return true;
-	if (!left || !right || typeof left !== "object" || typeof right !== "object" || depth >= 24 || typeof left.toJSON === "function" || typeof right.toJSON === "function") return false;
-	if (Array.isArray(left)) {
-		if (!Array.isArray(right) || left.length !== right.length) return false;
-		for (let index = 0; index < left.length; index++) if (!samePlainData(left[index], right[index], depth + 1)) return false;
-		return true;
-	}
-	if (Object.getPrototypeOf(left) !== Object.prototype || Object.getPrototypeOf(right) !== Object.prototype) return false;
-	const keys = Object.keys(left), otherKeys = Object.keys(right);
-	if (keys.length !== otherKeys.length) return false;
-	for (let index = 0; index < keys.length; index++) {
-		const key = keys[index];
-		if (key !== otherKeys[index] || !samePlainData(left[key], right[key], depth + 1)) return false;
-	}
-	return true;
-}
 function stampExpedienteChanges(previous, next, action) {
 	if (!valid(action.at)) return next;
 	const previousById = new Map(previous.expedientes.map((exp) => [exp.id, exp]));
@@ -116351,16 +116384,12 @@ function stampExpedienteChanges(previous, next, action) {
 			let dataUnchanged = before === exp;
 			const previousServices = before.importaciones?.services, services = exp.importaciones?.services;
 			const serviceCountChanged = Array.isArray(previousServices) && Array.isArray(services) && previousServices.length !== services.length;
-			if (!dataUnchanged && !serviceCountChanged) {
-				const oldData = businessData(before), newData = businessData(exp);
-				dataUnchanged = sameEntries(oldData, newData, ([key, value], [nextKey, nextValue]) => key === nextKey && samePlainData(value, nextValue)) || JSON.stringify(Object.fromEntries(oldData)) === JSON.stringify(Object.fromEntries(newData));
-			}
+			if (!dataUnchanged && !serviceCountChanged && before.stage === exp.stage) dataUnchanged = sameProjectedJson(Object.fromEntries(businessData(before)), Object.fromEntries(businessData(exp)));
 			if (dataUnchanged) {
 				if (sameDocumentCollection) return exp;
 				previousDocuments ||= indexCaseDocuments(previous.documents);
 				nextDocuments ||= indexCaseDocuments(next.documents);
-				const oldDocs = previousDocuments.get(exp.id) || [], newDocs = nextDocuments.get(exp.id) || [];
-				if (samePlainData(oldDocs, newDocs) || JSON.stringify(oldDocs) === JSON.stringify(newDocs)) return exp;
+				if (sameProjectedJson(previousDocuments.get(exp.id) || [], nextDocuments.get(exp.id) || [])) return exp;
 			}
 			return {
 				...exp,
@@ -126640,7 +126669,7 @@ var IMPORT_SERVICE_CAPTURE_SLUGS = [
 	"servicios-revision-ocr"
 ];
 var IMPORT_SERVICE_SELECTOR_SLUGS = ["seleccionar-expedientes-servicio", "servicios-ocr-seleccionar-expedientes"];
-Boolean("https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/atlas-demo-web-254") && new URLSearchParams(globalThis.location?.search).get("espacio");
+Boolean("https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/atlas-demo-web-255") && new URLSearchParams(globalThis.location?.search).get("espacio");
 new URLSearchParams(globalThis.location?.search).get("espacio");
 var ARTICLE_CONSULTATION = "articulos-factura";
 async function readAdminCatalogEditor(endpoint, catalogo, role, registro) {
@@ -132592,19 +132621,6 @@ async function projectScopedCostSourceChanges(before, after, action, attachmentR
 		paymentAccountChanges
 	});
 }
-function sameProjectedJson(before, after) {
-	if (before === after) return true;
-	if (before == null || after == null || typeof before !== "object" || typeof after !== "object") return JSON.stringify(before) === JSON.stringify(after);
-	if (Array.isArray(before) || Array.isArray(after)) {
-		if (!Array.isArray(before) || !Array.isArray(after) || before.length !== after.length) return false;
-		for (let index = 0; index < before.length; index++) if (!sameProjectedJson(before[index] ?? null, after[index] ?? null)) return false;
-		return true;
-	}
-	if (Object.getPrototypeOf(before) !== Object.prototype || Object.getPrototypeOf(after) !== Object.prototype || typeof before.toJSON === "function" || typeof after.toJSON === "function") return JSON.stringify(before) === JSON.stringify(after);
-	const keys = Object.keys(before).filter((key) => before[key] !== void 0);
-	const nextKeys = Object.keys(after).filter((key) => after[key] !== void 0);
-	return keys.length === nextKeys.length && keys.every((key, index) => key === nextKeys[index] && sameProjectedJson(before[key], after[key]));
-}
 var headerResources = new Set([
 	"compras-facturas",
 	"compras-cotejo",
@@ -132873,7 +132889,7 @@ var applicationIndex = (state) => new Map((state.comprasOrderApplications || [])
 	return [item.id, value];
 }));
 function changed(before, after, removed) {
-	return [...[...after].filter(([key, value]) => value !== before.get(key) && JSON.stringify(value) !== JSON.stringify(before.get(key))).map(([, value]) => value), ...removed ? [...before].filter(([key]) => !after.has(key)).map(([, value]) => removed(value)) : []];
+	return [...[...after].filter(([key, value]) => !sameProjectedJson(value, before.get(key))).map(([, value]) => value), ...removed ? [...before].filter(([key]) => !after.has(key)).map(([, value]) => removed(value)) : []];
 }
 function webInvoiceChanges(before, after) {
 	return changed(invoiceIndex(before), invoiceIndex(after), ({ expediente, id }) => ({
@@ -135391,9 +135407,10 @@ function transform(workspace, restoring) {
 		if (index < 0) return row;
 		const source = translations[index].manifest;
 		let sameManifest = false;
-		if (object$1(manifest) && object$1(source) && !Object.hasOwn(source, tag)) {
+		if (object$1(manifest) && object$1(source) && !Object.hasOwn(source, tag)) if (source === manifest) sameManifest = true;
+		else {
 			if (!manifests.has(index)) manifests.set(index, JSON.stringify(source));
-			sameManifest = source === manifest || manifests.get(index) === JSON.stringify(manifest);
+			sameManifest = manifests.get(index) === JSON.stringify(manifest);
 		}
 		references++;
 		return {
@@ -137692,7 +137709,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 		}
 	});
 }
-async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false, queryScope, canonicalContextIds, privatePurchaseResource, privatePurchaseCaseIds } = {}) {
+async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false, queryScope, canonicalContextIds, privatePurchaseResource = /\/atlas-demo-web-255\/?$/.test("https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/atlas-demo-web-255") ? PURCHASE_REFERENCE_CASE : void 0, privatePurchaseCaseIds } = {}) {
 	const prior = state.checkpoint;
 	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "a145841d65082708b97d57e1775bcd91f4493c497820075f10c6e8447892693e" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
