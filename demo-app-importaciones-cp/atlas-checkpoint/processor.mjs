@@ -138349,11 +138349,17 @@ async function packPrivateCaseTrashPage(page, configuration, history) {
 	const [packed] = await packCaseQueries([page]);
 	if (packed) return packed;
 	const full = page.data;
-	if (full.dependsOn.length || !configuration) return null;
+	if (full.dependsOn.length || !configuration) throw Error("Papelera requiere el contexto completo del embarque vinculado.");
 	const workspace = {
 		...compactCosteoReportWorkspace(full.workspace),
 		costingGroups: full.workspace.costingGroups
 	};
+	const review = full.workspace.expediente.importaciones?.review;
+	if (review && (full.awaitingConfirmation || full.awaitingComparison)) {
+		const current = { ...review };
+		delete current.versions;
+		workspace.expediente.importaciones.review = current;
+	}
 	const compact = {
 		...full,
 		workspace
@@ -138362,7 +138368,8 @@ async function packPrivateCaseTrashPage(page, configuration, history) {
 		...page,
 		data: compact
 	}]);
-	if (!bounded || !await canUseCompactCaseTrashContext(full, compact, configuration, history)) return null;
+	if (!bounded) throw Error("El contexto compacto de Papelera excede el límite de tamaño.");
+	if (!await canUseCompactCaseTrashContext(full, compact, configuration, history)) throw Error("La proyección compacta de Papelera cambia el resultado de la operación.");
 	return bounded;
 }
 async function prepareCaseTrashContexts({ state, revision, stateRevision, canonicalContextIds, attachmentReference }) {
@@ -138371,11 +138378,13 @@ async function prepareCaseTrashContexts({ state, revision, stateRevision, canoni
 	const eligible = state.expedientes.filter((exp) => !deletionProblem(policy, exp)).map((exp) => exp.id);
 	const existing = new Set(canonicalContextIds);
 	const contexts = /* @__PURE__ */ new Map();
-	let configuration;
-	for (const page of projectCosteoDeliveryWriteContexts(state, attachmentReference)) {
+	let configurationPage;
+	for (const page of projectCosteoDeliveryWriteContexts(state, attachmentReference, void 0, eligible)) {
 		if (page.resource === "costeo-contexto-entrega") contexts.set(page.key, page);
-		if (page.resource === "costeo-configuracion-entrega") configuration = page.data.workspace;
+		if (page.resource === "costeo-configuracion-entrega") configurationPage = page;
 	}
+	if (!configurationPage) throw Error("Falta la configuración de Papelera.");
+	const [configuration] = await packCaseQueries([configurationPage]);
 	const required = new Set(eligible);
 	const additions = [];
 	for (const id of required) {
@@ -138387,14 +138396,13 @@ async function prepareCaseTrashContexts({ state, revision, stateRevision, canoni
 	const pages = [];
 	for (const page of additions.sort((left, right) => left.key.localeCompare(right.key))) {
 		const history = (state.history || []).filter((event) => event.expedienteId === page.key);
-		const packed = await packPrivateCaseTrashPage(page, configuration, history);
-		if (!packed) throw Error("No se pudo preparar todos los contextos privados de papelera.");
-		pages.push(packed);
+		pages.push(await packPrivateCaseTrashPage(page, configurationPage.data.workspace, history));
 	}
 	return {
 		revision,
 		eligible: eligible.length,
-		pages
+		pages,
+		configuration
 	};
 }
 //#endregion
@@ -138536,7 +138544,7 @@ async function buildStartupCheckpoint(state, readPublishedAsset, { includeQuerie
 	}
 	if (includeQueries && queryScope === "case-trash") {
 		if (!Array.isArray(canonicalContextIds)) throw Error("Falta el inventario confirmado de contextos de Papelera.");
-		const { pages, eligible } = await prepareCaseTrashContexts({
+		const { pages, eligible, configuration } = await prepareCaseTrashContexts({
 			state: restored,
 			revision: state.revision,
 			stateRevision: state.revision,
@@ -138547,7 +138555,8 @@ async function buildStartupCheckpoint(state, readPublishedAsset, { includeQuerie
 			contract: webCheckpointContract,
 			revision: state.revision,
 			eligible,
-			queries: pages
+			queries: pages,
+			configuration
 		};
 	}
 	if (includeQueries && queryScope === "payment-witness") {
