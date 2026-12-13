@@ -50807,7 +50807,7 @@ function reduceImportaciones(state, action) {
 			const number = text$5(p.number ?? data.oiNumber);
 			if (number && !/^\d+$/.test(number)) throw new Error("El número OI solo puede contener dígitos.");
 			assertShipmentOi(state, exp, number);
-			const reference = text$5(p.shipment?.reference ?? data.shipment.bl ?? data.shipment.reference);
+			const reference = text$5(p.shipment?.reference ?? (text$5(data.shipment.bl) || data.shipment.reference));
 			const shipment = {
 				...data.shipment,
 				...p.shipment,
@@ -111382,7 +111382,7 @@ function reduceImportFollowup(state, action) {
 					actor: action.actor
 				}]
 			},
-			expedientes: state.expedientes.map(invalidateCatalogReview)
+			expedientes: !found && !item.active ? state.expedientes : state.expedientes.map(invalidateCatalogReview)
 		};
 	}
 	if (action.type === "IMPORT18_SAVE_SAC_PARAMETERS") {
@@ -111422,7 +111422,7 @@ function reduceImportFollowup(state, action) {
 					actor: action.actor
 				}]
 			},
-			expedientes: state.expedientes.map(invalidateCatalogReview)
+			expedientes: !found && !item.active ? state.expedientes : state.expedientes.map(invalidateCatalogReview)
 		};
 	}
 	if (!admin && role !== "importaciones" && !(action.type === "IMPORT18_DELIVER_ACCOUNTING" && role === "costeo")) throw new Error("Esta gestión corresponde a Importaciones.");
@@ -111440,8 +111440,9 @@ function reduceImportFollowup(state, action) {
 		}
 	});
 	if (group && ["IMPORT18_COMPARE", "IMPORT18_CONFIRM_REVIEW"].includes(action.type)) for (const item of operationalMembers(state, group)) assertTariffPurchase(state, item);
-	if (awaitingPurchaseTranslation(state, exp) && !(action.type === "IMPORT18_LOAD_SOURCE" && p.kind === "oi" && p.forAgency)) throw new Error(PURCHASE_TRANSLATION_PENDING);
-	const oi = required$1(exp.importaciones?.oiNumber, "Número OI"), imp = exp.importaciones || {}, savedReview = getImportFollowup(exp);
+	const agencySupport = action.type === "IMPORT18_LINK_REIMBURSEMENT" && p.additionalCharge === false;
+	if (!agencySupport && awaitingPurchaseTranslation(state, exp) && !(action.type === "IMPORT18_LOAD_SOURCE" && p.kind === "oi" && p.forAgency)) throw new Error(PURCHASE_TRANSLATION_PENDING);
+	const oi = agencySupport ? exp.importaciones?.oiNumber : required$1(exp.importaciones?.oiNumber, "Número OI"), imp = exp.importaciones || {}, savedReview = getImportFollowup(exp);
 	const historical = action[REPLAY_TARIFF_HISTORY] && action.tariffOtherIscPolicy !== "source-v1";
 	const matching = {
 		historical,
@@ -115478,6 +115479,7 @@ function storeShipmentTariff(state, group, selected, review, loadedDetail) {
 	};
 }
 function invalidateChangedTariffGroups(state, action) {
+	if (["IMPORT18_SAVE_TARIFF_CATALOG", "IMPORT18_SAVE_SAC_PARAMETERS"].includes(action.type) && !action.payload?.id && action.payload?.active === false) return state;
 	const catalogChanged = [
 		"IMPORT18_IMPORT_TARIFF_CATALOG",
 		"IMPORT18_SAVE_TARIFF_CATALOG",
@@ -127835,7 +127837,7 @@ async function unpackCaseQuery(data, decodeGzip = decodeGzipJson) {
 			expediente
 		};
 	}
-	if (workspace && (data.supplierCompanyEdits || data.supplierMasterEdits)) {
+	if (workspace && (data.supplierCompanyEdits || data.supplierMasterEdits || data.supplierAdditions?.length)) {
 		const companyEdits = data.supplierCompanyEdits || {};
 		const masterEdits = data.supplierMasterEdits || {};
 		const fields = [
@@ -127848,9 +127850,10 @@ async function unpackCaseQuery(data, decodeGzip = decodeGzipJson) {
 		];
 		function updateSuppliers(source) {
 			if (!Array.isArray(source?.supplierMasters)) return source;
+			const additions = (data.supplierAdditions || []).filter((row) => !source.supplierMasters.some((master) => master.id === row.id));
 			return {
 				...source,
-				supplierMasters: source.supplierMasters.map((master) => {
+				supplierMasters: [...source.supplierMasters, ...additions].map((master) => {
 					const edit = Object.hasOwn(masterEdits, master.id) ? masterEdits[master.id] : null;
 					const associations = Object.hasOwn(companyEdits, master.id) ? { associatedCompanies: companyEdits[master.id] } : null;
 					if (!edit && !associations) return master;
@@ -136871,7 +136874,7 @@ function saveSupplierCatalogRecord(endpoint, api, catalog, expected, onSaved) {
 		return true;
 	};
 }
-lazy(() => import("./chunk-SupplierCatalog-CC49JBQ1.mjs"));
+lazy(() => import("./chunk-SupplierCatalog-DC6TNGty.mjs"));
 async function openServiceSupplierDialog(api, item, onSaved) {
 	if (!canConfigureCatalog(api.state, "serviceSuppliers")) return;
 	const endpoint = api.adminEndpoint || api.serviceCaptureEndpoint;
