@@ -2987,7 +2987,7 @@ function configuredProjectionConcepts(config) {
 	}));
 }
 //#endregion
-//#region node_modules/pdf-lib/dist/pdf-lib.esm.js
+//#region ../../../../../../../.codex/worktrees/atlas-reposicion-compania-20261211/atlas-gestion-compras/04_DEMO/02_app/node_modules/pdf-lib/dist/pdf-lib.esm.js
 /*! *****************************************************************************
 Copyright (c) Microsoft Corporation. All rights reserved.
 Licensed under the Apache License, Version 2.0 (the "License"); you may not use
@@ -114439,7 +114439,7 @@ function canReadExpediente(state, exp) {
 	].includes(exp.stage) || !!exp.importaciones?.oiNumber || !!exp.accounting?.observations?.length;
 	if (role === "Costeo") return observedCosteoHistory(exp) || !!exp.costeo?.entryReady || !!exp.costeo?.receivedPackage || !!exp.costeo?.versions?.length || !!exp.importaciones?.delivery;
 	if (role === "Contabilidad") return exp.accounting?.status && exp.accounting.status !== "pendiente" || state.documents.some((doc) => doc.expedienteIds?.includes(exp.id) && relevantDocument(state, "Contabilidad", doc));
-	if (role === "Pagos") return Boolean(exp.compras?.invoices?.some((invoice) => invoice.documentId && invoice.lines?.length)) || state.obligations.some((ob) => ob.expedienteIds?.includes(exp.id)) || state.payments.some((pay) => pay.expedienteIds?.includes(exp.id));
+	if (role === "Pagos") return Boolean(exp.compras?.invoices?.some((invoice) => invoice.documentId && (invoice.lines?.length || invoice.requiresArticleDetail === false && invoice.sourceOnly === false && !invoice.noCommercialValue && Number(invoice.totalCents ?? invoice.total) > 0))) || state.obligations.some((ob) => ob.expedienteIds?.includes(exp.id)) || state.payments.some((pay) => pay.expedienteIds?.includes(exp.id));
 	return false;
 }
 function canReadPayment(state, payment) {
