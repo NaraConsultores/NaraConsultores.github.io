@@ -133812,6 +133812,7 @@ function attachmentPaths(value, paths) {
 	else for (const item of Object.values(value)) attachmentPaths(item, paths);
 }
 async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storage = globalThis.localStorage, fetchImpl = globalThis.fetch, notify = () => {}, onStatus = () => {}, onRetryAvailable = () => {}, checkpointContract = "", publishScreenQueries = false, paymentManagement = true, readerContract = webReaderContract, preferPagedHistory = true }) {
+	if (shared && true) throw Error("ATLAS requiere una consulta de pantalla para la demo compartida.");
 	const locks = globalThis.navigator?.locks;
 	const token = shared ? "shared" : locks ? await locks.request(storageKey, () => workspaceToken(storage)) : workspaceToken(storage);
 	let activeEndpoint = endpoint, pagedStateSupported = false;
@@ -136871,7 +136872,7 @@ function saveSupplierCatalogRecord(endpoint, api, catalog, expected, onSaved) {
 		return true;
 	};
 }
-lazy(() => import("./chunk-SupplierCatalog-BiIUbZCY.mjs"));
+lazy(() => import("./chunk-SupplierCatalog-CC49JBQ1.mjs"));
 async function openServiceSupplierDialog(api, item, onSaved) {
 	if (!canConfigureCatalog(api.state, "serviceSuppliers")) return;
 	const endpoint = api.adminEndpoint || api.serviceCaptureEndpoint;
