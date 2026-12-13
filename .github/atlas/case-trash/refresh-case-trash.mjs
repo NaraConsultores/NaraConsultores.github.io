@@ -85,26 +85,28 @@ const readAsset = async url => {
   return new Response(await readFile(path))
 }
 
-// La configuración sale de las consultas completas; los contextos, de la preparación de Papelera,
-// que compacta los expedientes grandes. Las dos se calculan sobre el mismo estado consolidado.
-const complete = await processor.buildStartupCheckpoint(structuredClone(state), readAsset, { includeQueries: true })
-assert.equal(complete.revision, plan.revision)
-const configuration = complete.queries.filter(page => page.resource === configurationResource && page.key === '')
-assert.equal(configuration.length, 1, 'Falta la configuración de entrega en la revisión consolidada')
+// La configuración y los expedientes proceden de una sola lectura de la misma revisión.
 const trash = await processor.buildStartupCheckpoint(state, readAsset, {
   includeQueries: true, queryScope: 'case-trash', canonicalContextIds: plan.canonicalContextIds,
 })
 assert.equal(trash.revision, plan.revision)
 assert.ok(Array.isArray(trash.queries) && trash.queries.every(page => page.resource === contextResource))
 
+assert.equal(trash.configuration?.resource, configurationResource)
+assert.equal(trash.configuration.key, '')
+const prepared = new Set(trash.queries.map(page => page.key))
+assert.ok(plan.needed.every(id => prepared.has(id)), 'Faltan expedientes requeridos por Papelera')
+
+// Solo la última transacción marca la revisión como preparada.
 let installed = 0
-for (const batch of batches([...configuration, ...trash.queries])) {
+for (const batch of batches([...trash.queries, trash.configuration])) {
   const response = await request(trashEndpoint, { method: 'POST', body: JSON.stringify({ revision: plan.revision, pages: batch }),
     headers: { ...await authorization(), 'Content-Type': 'application/json' } })
   if (response.status === 409) throw Error('La revisión cambió durante la preparación de Papelera.')
   if (!response.ok) throw Error('Preparación de Papelera HTTP ' + response.status)
   const accepted = await response.json()
   assert.equal(accepted.revision, plan.revision)
+  assert.equal(accepted.installed, batch.length)
   installed += accepted.installed
 }
 console.log(`Papelera preparada en revisión ${plan.revision}: configuración y ${trash.queries.length} expedientes (${installed} registros)`)
