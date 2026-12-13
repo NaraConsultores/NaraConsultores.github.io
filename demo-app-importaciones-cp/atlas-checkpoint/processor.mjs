@@ -2665,6 +2665,19 @@ var columns$3 = {
 };
 PEDIDOS_HEADERS.map(normalizeHeader);
 var isPedidoLine = (row) => row?.nativeJde?.format === PEDIDOS_LAYOUT;
+var nextColumn = PEDIDOS_HEADERS.indexOf("Est sig");
+var lastColumn = PEDIDOS_HEADERS.indexOf("Últ est");
+function pedidoStatus(row) {
+	const cells = isPedidoLine(row) ? row.nativeJde.cells : null;
+	const native = row.nativeJde?.row;
+	const nextStatus = clean$24(cells?.[nextColumn] ?? row.nextStatus ?? native?.["Est sig"] ?? native?.["Estado sig"]);
+	const lastStatus = clean$24(cells?.[lastColumn] ?? row.lastStatus ?? native?.["Últ est"] ?? native?.["Último estado"]);
+	return {
+		nextStatus,
+		lastStatus,
+		cancelled: nextStatus === "999" && lastStatus === "580"
+	};
+}
 var pedidoCurrency = (value) => clean$24(value).toUpperCase() === "COR" ? "NIO" : clean$24(value).toUpperCase();
 function pedidoInScope(cells, context) {
 	return code$2(cells[columns$3.company]) === code$2(context.referenceCompanyCode) && code$2(cells[columns$3.supplier]) === code$2(context.referenceSupplierCode) && (!context.currency || pedidoCurrency(cells[columns$3.currency]) === pedidoCurrency(context.currency));
@@ -39605,12 +39618,15 @@ function validatedProfile(value) {
 	const ids = /* @__PURE__ */ new Set(), names = /* @__PURE__ */ new Set();
 	const projectionConcepts = (value.projectionConcepts || []).map((item) => {
 		const label = String(item.label || "").trim(), name = normalize$5(label);
-		if (!label || label.length > 100 || !isValidConcept(item) || ids.has(item.id) || names.has(name) || [
+		if (!label || label.length > 100) throw Error("Escribe un nombre de concepto de hasta 100 caracteres.");
+		if (!isValidConcept(item) || ids.has(item.id)) throw Error("Revisa el identificador y el efecto del concepto.");
+		if (names.has(name)) throw Error("Ya existe un concepto con ese nombre en el perfil.");
+		if ([
 			"PRESUPUESTO MENSUAL",
 			"RESERVA",
 			"PEDIDOS EN PROCESO",
 			"ORDENES EN PROCESO"
-		].includes(name)) throw Error("Revisa el nombre y el efecto de cada concepto. Evita repetir los pedidos en proceso.");
+		].includes(name)) throw Error("Ese nombre está reservado para la proyección. Elige otro nombre para el concepto.");
 		ids.add(item.id);
 		names.add(name);
 		return {
@@ -40737,7 +40753,6 @@ function pendingOrderDetail(state, statement, asOf, coverage) {
 	const currency = currencyKey(statement.currency), rows = [];
 	const amountColumn = PEDIDOS_HEADERS.indexOf(currency === "NIO" ? "Importe pendiente" : "Impte pend MExt");
 	const quantityColumn = PEDIDOS_HEADERS.indexOf("Cantidad pendiente");
-	const cancelColumn = PEDIDOS_HEADERS.indexOf("Fecha cancel");
 	const numeric = (value) => /^\d+(?:\.\d+)?$/.test(String(value ?? "").trim()) ? Number(value) : null;
 	let total = 0, updated = "";
 	const sources = coverage ? new Map(coverage.map((row) => [row.key, row])).values() : state.comprasOrderSources || [];
@@ -40758,8 +40773,7 @@ function pendingOrderDetail(state, statement, asOf, coverage) {
 		const raw = numeric(cells?.[amountColumn] ?? row.pendingAmount);
 		const rate = numeric(row.unitCost) ?? (pending > 0 && raw != null ? raw / pending : null);
 		const exported = raw ?? (pending || 0) * (rate || 0);
-		const cancel = localDateKey(cells?.[cancelColumn] || row.cancelDate);
-		const cancelled = validPaymentDate(cancel) && cancel <= asOf;
+		const { nextStatus, lastStatus, cancelled } = pedidoStatus(row);
 		let applied = 0, after = 0;
 		if (coverage) applied = Math.max(0, (ordered ?? 0) - Number(row.available ?? ordered)) + Number(row.invoiceQuantity || 0);
 		else for (const entry of orderApplications(state, source)) {
@@ -40783,7 +40797,8 @@ function pendingOrderDetail(state, statement, asOf, coverage) {
 			line: source.orderLine || row.orderLine,
 			amount: rate != null && full != null ? rate * full : exported,
 			billed,
-			cancel,
+			nextStatus,
+			lastStatus,
 			status: coverage && row.remaining < 0 ? "Exceso facturado" : full > 0 && applied >= full ? "Facturada" : cancelled ? applied ? "Remanente cancelado" : "Cancelada" : applied > 0 ? "Facturación parcial" : cents ? "Sin facturar" : "Sin pendiente",
 			pending: fromCents(cents)
 		});
@@ -41353,7 +41368,7 @@ function replenishmentConflict(state, statement) {
 	const scope = revolvingScopeKey(state, statement);
 	const requests = (state.payments || []).filter((item) => item.kind === "revolving_replenishment" && revolvingScopeKey(state, item) === scope);
 	const open = requests.find((item) => getPaymentBalances(item).reservedCents > 0);
-	if (open) return `La reposición ${open.id} sigue en trámite. Revisa el importe para evitar una solicitud duplicada.`;
+	if (open) return `La reposición ${open.id} sigue en trámite. Revisa el importe antes de continuar.`;
 	if (requests.some((item) => item.disbursements.some((row) => row.date > statement.period))) return "Hay una reposición posterior al corte. Revisa el importe antes de continuar.";
 	return "";
 }
@@ -49398,8 +49413,15 @@ function applyCostAction(state, action) {
 		case "COST_IMPORT_RESULT": {
 			const attempt = activeAttempt(cost);
 			requireCondition(attempt?.status === "waiting", "Registre la ejecución pendiente antes de importar su resultado.");
-			const oi = String(p.oi || "");
-			requireCondition(oi === String(exp.importaciones?.oiNumber || exp.importaciones?.oi?.number || exp.importaciones?.oi || exp.oi || (exp.id === "EXP-0042" ? "84521" : "84522")) && Number(p.attemptNumber) === attempt.number, "El archivo no corresponde a la OI y al intento seleccionados.");
+			const oi = String(p.oi || "").trim();
+			const expectedOi = [
+				exp.importaciones?.oiNumber,
+				exp.importaciones?.oi?.number,
+				exp.importaciones?.oi,
+				exp.oi
+			].find((value) => (typeof value === "string" || Number.isFinite(value)) && String(value).trim());
+			requireCondition(expectedOi != null, "Registra la OI del expediente antes de comparar el resultado de JDE.");
+			requireCondition(oi === String(expectedOi).trim() && Number(p.attemptNumber) === attempt.number, "El archivo no corresponde a la OI y al intento seleccionados.");
 			const fingerprint = p.fingerprint || p.file?.name;
 			requireCondition(fingerprint && !cost.attempts.some((item) => item.sourceFingerprint === fingerprint), "Este reporte ya fue incorporado a otro intento.");
 			const result = compareCosts(cost.versions.find((item) => item.version === attempt.version).charges, p.lines);
@@ -117280,6 +117302,9 @@ function sharedSourceRows(exp, matches) {
 				article,
 				...referenceResolution
 			}] } : {},
+			...orderVersion.nextStatus != null && { nextStatus: clean$5(orderVersion.nextStatus) },
+			...orderVersion.lastStatus != null && { lastStatus: clean$5(orderVersion.lastStatus) },
+			...Number.isFinite(orderVersion.pendingQuantity) && { pendingQuantity: orderVersion.pendingQuantity },
 			quantity,
 			unitCost,
 			brand: clean$5(master?.brand),
@@ -118825,7 +118850,7 @@ function reduceCompras(state, action) {
 	if (action.type === "COMPRA_SEND_EXPEDIENTE_TRANSLATION") {
 		const scope = Array.isArray(p.sharedMatches) && p.sharedMatches.length ? scopedTranslationOrders(state, exp, p.sharedMatches) : null;
 		const prepared = scope ? prepareSharedOrderReview(scope.state, exp, p.sharedMatches, action) : null;
-		if (!prepared && (p.sharedMatches || data.jde?.versions?.at(-1)?.kind === "supabase-shared")) throw new Error("Vuelve a consultar la versión autorizada de las órdenes en Supabase.");
+		if (!prepared && (p.sharedMatches || data.jde?.versions?.at(-1)?.kind === "supabase-shared")) throw new Error("Vuelve a consultar la versión autorizada de las órdenes.");
 		const review = prepared?.review || getExpedienteReviewState(state, exp);
 		if (data.returnPending) throw new Error("Resuelve la devolución antes de enviar a Importaciones.");
 		if (!review.canGenerate || review.delivered) throw new Error(review.reason || "Esta versión ya fue enviada a Importaciones.");
@@ -127451,6 +127476,36 @@ var IMPORT_SERVICE_CAPTURE_SLUGS = [
 	"servicios-revision-ocr"
 ];
 var IMPORT_SERVICE_SELECTOR_SLUGS = ["seleccionar-expedientes-servicio", "servicios-ocr-seleccionar-expedientes"];
+//#endregion
+//#region src/adapters/web/sharedScreenRead.js
+var CaseProjectionUnavailable = class extends Error {};
+var temporaryScreenStatus = new Set([
+	408,
+	429,
+	500,
+	502,
+	503,
+	504,
+	546
+]);
+async function readCurrentSharedScreen(load, minimumRevision, signal, { confirmedSave = false, retryRead = false } = {}) {
+	for (let attempt = 0;; attempt++) {
+		signal?.throwIfAborted();
+		try {
+			const result = await load();
+			if (result.revision >= minimumRevision()) return result;
+			throw new CaseProjectionUnavailable("Estamos actualizando la vista con los cambios guardados.");
+		} catch (error) {
+			signal?.throwIfAborted();
+			if (!(error instanceof CaseProjectionUnavailable || (confirmedSave || retryRead) && (temporaryScreenStatus.has(error.status) || error.name === "TimeoutError" || error instanceof TypeError))) throw error;
+			if (attempt >= (confirmedSave || error instanceof CaseProjectionUnavailable ? 2 : 1)) {
+				if (!confirmedSave) throw error;
+				throw Error("Se confirmó el guardado. Vuelve a intentar para actualizar esta pantalla. Tu captura sigue abierta.", { cause: error });
+			}
+			await new Promise((resolve) => setTimeout(resolve, 300 * (attempt + 1)));
+		}
+	}
+}
 Boolean("https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/atlas-demo-web-256") && new URLSearchParams(globalThis.location?.search).get("espacio");
 new URLSearchParams(globalThis.location?.search).get("espacio");
 var ARTICLE_CONSULTATION = "articulos-factura";
@@ -127461,7 +127516,7 @@ async function readAdminCatalogEditor(endpoint, catalogo, role, registro) {
 		registro,
 		view: "edicion"
 	} });
-	if (page.status === "pending") throw Error("Supabase está actualizando el catálogo.");
+	if (page.status === "pending") throw Error("Estamos actualizando el catálogo.");
 	if (page.status !== "ready") throw Error("El registro ya no está disponible para este perfil.");
 	return page.data;
 }
@@ -127480,7 +127535,7 @@ var fetchOptions = {
 	cache: "no-store"
 };
 async function saveSharedCatalogWrite(endpoint, operation, change, fetchImpl, { allowUnavailable = false, timeout = 15e3 } = {}) {
-	const unavailable = "No se pudo confirmar el registro en Supabase. Tu captura sigue abierta.";
+	const unavailable = "No se pudo confirmar el registro. Tu captura sigue abierta.";
 	const body = JSON.stringify(change);
 	for (let attempt = 0;; attempt++) {
 		let response;
@@ -127577,18 +127632,18 @@ async function querySharedScreen(endpoint, resource, expediente, { signal, param
 		...fetchOptions,
 		signal: signal ? AbortSignal.any([signal, timeout]) : timeout
 	});
-	if (!response.ok) throw Object.assign(Error("No se pudo consultar la pantalla en Supabase."), { status: response.status });
+	if (!response.ok) throw Object.assign(Error("No se pudo consultar la pantalla."), { status: response.status });
 	const page = await response.json();
 	if (!page || ![
 		"ready",
 		"pending",
 		"missing"
-	].includes(page.status) || !Number.isSafeInteger(page.revision) || page.status === "ready" && (!page.data || typeof page.data !== "object")) throw Error("Supabase devolvió una consulta inválida.");
+	].includes(page.status) || !Number.isSafeInteger(page.revision) || page.status === "ready" && (!page.data || typeof page.data !== "object")) throw Error("No se pudo cargar esta vista. Vuelve a intentarlo.");
 	return page;
 }
 async function querySharedFile(endpoint, stored, { fetchImpl = globalThis.fetch } = {}) {
 	const path = stored?.__atlasWebFile;
-	if (typeof path !== "string" || !/^[a-f0-9-]{36}\/(?:0|[1-9]\d*)$/.test(path) || !Number.isSafeInteger(stored.size) || stored.size <= 0) throw Error("No hay un archivo disponible en Supabase para esta versión.");
+	if (typeof path !== "string" || !/^[a-f0-9-]{36}\/(?:0|[1-9]\d*)$/.test(path) || !Number.isSafeInteger(stored.size) || stored.size <= 0) throw Error("No hay un archivo disponible para esta versión.");
 	const response = await fetchImpl(`${endpoint}/file?path=${encodeURIComponent(path)}`, {
 		...fetchOptions,
 		signal: AbortSignal.timeout(45e3)
@@ -128134,8 +128189,7 @@ var sourceFields = [
 var pendingColumns = [
 	"Importe pendiente",
 	"Impte pend MExt",
-	"Cantidad pendiente",
-	"Fecha cancel"
+	"Cantidad pendiente"
 ].map((heading) => PEDIDOS_HEADERS.indexOf(heading));
 function indexStatementReportOpenings(state) {
 	const openings = /* @__PURE__ */ new Map();
@@ -128422,10 +128476,10 @@ function projectStatementAccount(state, account, documentFor, orderSources, grou
 						"orderCurrency",
 						"unitCost",
 						"quantity",
-						"cancelDate",
 						"pendingQuantity",
 						"pendingAmount"
 					]),
+					...pick$5(pedidoStatus(version.row), ["nextStatus", "lastStatus"]),
 					nativeJde: {
 						format: version.row?.nativeJde?.format,
 						cells: Object.fromEntries(pendingColumns.map((column) => [column, version.row?.nativeJde?.cells?.[column]]))
@@ -134162,7 +134216,7 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 						total: parts
 					});
 					if (prepared?.savedRevision === expectedRevision + 1) break;
-					if (prepared?.revision !== expectedRevision || prepared?.part !== part) throw Error("Supabase no confirmó los datos preparados para este guardado.");
+					if (prepared?.revision !== expectedRevision || prepared?.part !== part) throw Error("No se pudo confirmar el guardado. Vuelve a intentarlo desde esta captura.");
 				}
 				try {
 					const receipt = await send("commit-screen-queries", {
@@ -134232,7 +134286,7 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 				projection ||= await sharedQueryChanges(before, after, referenceFor, projectionOptions, confirmedDigests);
 				confirmed = await commitQueries(await packQueries(projection.pages), true);
 			}
-			if (confirmed?.queryRevision !== confirmed?.revision || confirmed?.revision !== expectedRevision + expectedAdvance) throw Error("Supabase no devolvió la revisión consultable del guardado.");
+			if (confirmed?.queryRevision !== confirmed?.revision || confirmed?.revision !== expectedRevision + expectedAdvance) throw Error("No se pudo verificar el guardado. Vuelve a intentarlo.");
 			confirmedQueries = {
 				revision: confirmed.revision,
 				digests: projection?.digests ?? scopedDigests
@@ -136313,6 +136367,17 @@ new Intl.NumberFormat("en-US", {
 	minimumFractionDigits: 2,
 	maximumFractionDigits: 4
 });
+//#endregion
+//#region src/state/operationalMessage.js
+var technical = /\b(?:supabase|postgres(?:ql)?|postgrest|sqlstate|pgrst\d+|HTTP\s*\d+|TypeError|ReferenceError|SyntaxError|JWT|ECONN\w+|ETIMEDOUT)\b|cannot read properties|is not a function|unexpected (?:token|end)|invalid json|violates .*constraint|duplicate key|permission denied|does not exist|stack trace|https?:\/\/|<(!doctype|html)|^\s*[[{]|^\s*[45]\d\d\s+(?:bad|server|internal|unauthorized|forbidden|not found|gateway)|failed to (?:load|fetch) dynamically imported module|loading chunk \d+ failed/i;
+var network = /failed to fetch|networkerror|load failed|network request failed|fetch failed|timed? ?out|failed to load resource/i;
+function operationalMessage(error, fallback = "No se pudo completar la operación. Vuelve a intentarlo.") {
+	const message = typeof error === "string" ? error : error?.message;
+	const text = typeof message === "string" ? message.trim() : "";
+	if (network.test(text) || error?.name === "TimeoutError") return "No se pudo completar la conexión con ATLAS. Comprueba tu conexión y vuelve a intentarlo.";
+	if (!text || technical.test(text) || error instanceof TypeError || error instanceof SyntaxError || error instanceof ReferenceError) return fallback;
+	return text;
+}
 var heartbeatMs = 25e3;
 var coalesceMs = 250;
 function realtimeSocketUrl(endpoint, key) {
@@ -136460,10 +136525,10 @@ function useSharedPageQuery(endpoint, resource, params, { seed = null, enabled =
 			try {
 				const observed = loaded && await querySharedScreenStamp(endpoint, controller.signal);
 				if (observed && observed === stamp) return;
-				const next = await querySharedScreen(endpoint, resource, null, {
+				const next = await readCurrentSharedScreen(() => querySharedScreen(endpoint, resource, null, {
 					params: JSON.parse(key),
 					signal: controller.signal
-				});
+				}), () => 0, controller.signal, { retryRead: true });
 				if (!controller.signal.aborted) {
 					pendingPage = next.status === "pending";
 					if (loaded && (next.revision < loaded.revision || next.status === "pending")) return;
@@ -136477,7 +136542,7 @@ function useSharedPageQuery(endpoint, resource, params, { seed = null, enabled =
 			} catch (error) {
 				if (!controller.signal.aborted) setResult((current) => current?.key === key && current.page?.status === "ready" || loaded ? current : {
 					key,
-					error: error.message
+					error: operationalMessage(error)
 				});
 			} finally {
 				busy = false;
@@ -136806,7 +136871,7 @@ function saveSupplierCatalogRecord(endpoint, api, catalog, expected, onSaved) {
 		return true;
 	};
 }
-lazy(() => import("./chunk-SupplierCatalog-BruqB0-m.mjs"));
+lazy(() => import("./chunk-SupplierCatalog-BiIUbZCY.mjs"));
 async function openServiceSupplierDialog(api, item, onSaved) {
 	if (!canConfigureCatalog(api.state, "serviceSuppliers")) return;
 	const endpoint = api.adminEndpoint || api.serviceCaptureEndpoint;
