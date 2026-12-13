@@ -41406,12 +41406,7 @@ function followupState(payment) {
 	if (payment.paused || followupPaused(payment) || payment.invoiceCorrection?.status === "pausado") return "pausado";
 	if (payment.correctingService || payment.serviceCorrection?.status === "pendiente") return "devuelto";
 	const reported = payment.getpay?.status;
-	if ([
-		"pagado",
-		"cancelado",
-		"devuelto"
-	].includes(reported)) return reported;
-	if (reported === "pagado_parcial") return "parcial";
+	if (reported === "devuelto") return reported;
 	return getpayRegistration(payment.getpay?.reference || payment.getpay?.id);
 }
 var followupPending = (payment) => ![
@@ -126203,7 +126198,7 @@ function paymentOperations(state, documents, { filterContext = false } = {}) {
 		const at = event.at || event.date || scope.createdAt || "";
 		const row = {
 			supplier,
-			company,
+			company: company || (filterContext ? "Sin compañía de origen" : company),
 			currency,
 			code: supplierFilterCode(state, supplier, company),
 			kind,
@@ -136811,7 +136806,7 @@ function saveSupplierCatalogRecord(endpoint, api, catalog, expected, onSaved) {
 		return true;
 	};
 }
-lazy(() => import("./chunk-SupplierCatalog-DSUoKPse.mjs"));
+lazy(() => import("./chunk-SupplierCatalog-BruqB0-m.mjs"));
 async function openServiceSupplierDialog(api, item, onSaved) {
 	if (!canConfigureCatalog(api.state, "serviceSuppliers")) return;
 	const endpoint = api.adminEndpoint || api.serviceCaptureEndpoint;
