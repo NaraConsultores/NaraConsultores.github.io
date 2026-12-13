@@ -40784,7 +40784,7 @@ function pendingOrderDetail(state, statement, asOf, coverage) {
 			amount: rate != null && full != null ? rate * full : exported,
 			billed,
 			cancel,
-			status: coverage && row.remaining < 0 ? "Exceso facturado" : cancelled ? applied ? "Remanente cancelado" : "Cancelada" : cents ? applied ? "Facturación parcial" : "Sin facturar" : applied ? "Facturada" : "Sin pendiente",
+			status: coverage && row.remaining < 0 ? "Exceso facturado" : full > 0 && applied >= full ? "Facturada" : cancelled ? applied ? "Remanente cancelado" : "Cancelada" : applied > 0 ? "Facturación parcial" : cents ? "Sin facturar" : "Sin pendiente",
 			pending: fromCents(cents)
 		});
 	}
@@ -126194,7 +126194,7 @@ function projectInvoiceCosteoSupport(invoice, currency) {
 }
 //#endregion
 //#region src/modules/pagos/paymentOperations.js
-function paymentOperations(state, documents) {
+function paymentOperations(state, documents, { filterContext = false } = {}) {
 	const historial = [], debitos = [], debitById = /* @__PURE__ */ new Map();
 	function add(scope, event, kind, action, reference, detail, extra = {}) {
 		const { supplier, company, currency } = scope;
@@ -126255,7 +126255,10 @@ function paymentOperations(state, documents) {
 		debitById.set(item.id, debit);
 		debitos.push(debit);
 	}
-	for (const note of state.revolvingCreditNotes || []) add(note, note, "Créditos", note.withoutNote ? "Saldo a favor sin nota" : "Nota de crédito", note.number, [note.reason, note.detail].filter(Boolean).join(" · "), { creditNoteId: note.id });
+	for (const note of state.revolvingCreditNotes || []) add(note, note, "Créditos", note.withoutNote ? "Saldo a favor sin nota" : "Nota de crédito", note.number, [note.reason, note.detail].filter(Boolean).join(" · "), {
+		creditNoteId: note.id,
+		...filterContext && { expediente: note.expedienteId }
+	});
 	for (const payment of state.payments || []) {
 		const linked = /* @__PURE__ */ new Set();
 		for (const application of payment.applications || []) {
@@ -126270,6 +126273,16 @@ function paymentOperations(state, documents) {
 			});
 		}
 		const history = followupHistory(payment);
+		const linkedRows = payment.applications || [];
+		const context = filterContext && {
+			expediente: [...new Set([
+				...payment.expedienteIds || [],
+				payment.expedienteId,
+				...linkedRows.flatMap((row) => [row.expedienteId, ...row.expedienteIds || []])
+			].filter(Boolean))].join(" · "),
+			replenishment: payment.kind === "revolving_replenishment",
+			documents: linkedRows.map((row) => row.documentNumber || row.number).filter(Boolean).join(" · ")
+		};
 		const resolution = payment.creditNoteApplications?.length && history.findLast((event) => [
 			"desembolso_confirmado",
 			"cubierto_nota",
@@ -126285,6 +126298,7 @@ function paymentOperations(state, documents) {
 			const cancellation = event.action === "remanente_cancelado";
 			const amount = creation ? getPaymentBalances(payment).amountCents : cancellation ? getPaymentBalances(payment).cancelledCents : void 0;
 			add(payment, event, cancelled ? "Cancelaciones" : "Gestiones", event.label, payment.id, [event.observation, event.reference].filter(Boolean).join(" · "), {
+				...context,
 				paymentId: payment.id,
 				eventAction: event.action,
 				amountCents: event.amountCents ?? amount
@@ -126294,6 +126308,7 @@ function paymentOperations(state, documents) {
 				...event,
 				...application
 			}, "Créditos", credit, payment.id, [application.number, application.documentNumber].join(" · "), {
+				...context,
 				paymentId: payment.id,
 				appliedCreditId: application.noteId,
 				appliedDocumentId: debitById.has(application.obligationId) ? application.obligationId : void 0,
