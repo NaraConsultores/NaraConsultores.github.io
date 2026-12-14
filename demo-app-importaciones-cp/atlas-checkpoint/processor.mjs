@@ -130869,7 +130869,8 @@ function paymentSummary(payment, serviceIds) {
 			"source",
 			"createdBy",
 			"statementId",
-			"revolvingException"
+			"revolvingException",
+			"status"
 		]),
 		applications,
 		getpay: pick$2(payment.getpay, [
@@ -138020,6 +138021,7 @@ function merge(before, after, current, path) {
 	if (equal(before, after)) return current;
 	if (equal(before, current) || equal(after, current)) return after;
 	if (Array.isArray(before) && Array.isArray(after) && Array.isArray(current)) {
+		if (path.endsWith("/workspace/obligations") && after.length > before.length && before.every((row, index) => equal(row, after[index])) && after.slice(before.length).every((row) => typeof row?.id === "string" && row.id.startsWith("service-"))) return mergeScopedRows(before, after, current, path);
 		if ((path.endsWith("/documents") || path.endsWith("/workspace/payments") || changingCaseLists.has(path)) && before.length !== after.length) return mergeScopedRows(before, after, current, path);
 		const previousIds = keyed(before), nextIds = keyed(after), storedIds = keyed(current);
 		if (previousIds && nextIds && storedIds && previousIds.length === nextIds.length) {
@@ -138290,6 +138292,29 @@ function updatePurchasePaymentRows(previous, current, persisted, movedPaymentId,
 		delete old.historial;
 		delete next.historial;
 	}
+	if (updateGroups === updateServiceGroupedCapture && !returnedPaymentId && !movedPaymentId && Array.isArray(old.historial) && Array.isArray(next.historial) && !equal(old.historial, next.historial)) {
+		const eventKey = (row) => JSON.stringify([
+			row.paymentId,
+			row.eventAction,
+			row.at
+		]);
+		const priorKeys = new Set(old.historial.map(eventKey));
+		const added = next.historial.filter((row) => !priorKeys.has(eventKey(row)));
+		const prior = next.historial.filter((row) => priorKeys.has(eventKey(row)));
+		const tracked = new Set(added.map((row) => row.paymentId));
+		if (!added.length || tracked.size !== added.length || prior.length !== old.historial.length || !Array.isArray(persisted.historial) || added.some((row) => row.eventAction !== "factura_seguimiento_ajustada" || !row.paymentId || !row.at || !before.some((item) => item.id === row.paymentId && item.payment) || !after.some((item) => item.id === row.paymentId && item.payment) || !persisted.rows.some((item) => item.id === row.paymentId && item.payment) || persisted.historial.some((item) => eventKey(item) === eventKey(row)))) mismatch(path + "/historial");
+		for (const [i, original] of old.historial.entries()) {
+			const edited = prior[i];
+			if (equal(original, edited)) continue;
+			if (!tracked.has(original.paymentId) || original.eventAction !== "reserva" || !equal(original, {
+				...edited,
+				amountCents: original.amountCents
+			}) || !Number.isSafeInteger(edited.amountCents) || Math.round(after.find((row) => row.id === original.paymentId).amount * 100) !== edited.amountCents) mismatch(path + "/historial");
+		}
+		history = [...persisted.historial, ...added].sort((a, b) => String(b.at).localeCompare(String(a.at)));
+		delete old.historial;
+		delete next.historial;
+	}
 	if (!equal(old, next)) mismatch(path);
 	let rows = mergeScopedRows(before, after, persisted.rows, path + "/rows");
 	const moved = movedPaymentId && rows.find((row) => row.id === movedPaymentId && row.payment);
@@ -138369,7 +138394,21 @@ async function applyServiceWritePages(stored, changes, { allowCreate, purchaseHe
 					})
 				};
 			}
-			data = merge(prior, envelope(resource, current), persisted, path);
+			const updated = envelope(resource, current);
+			if (movedPaymentId && [
+				"resumen",
+				"compras-facturas",
+				"compras-cotejo"
+			].includes(resource) && Array.isArray(prior.paymentIds) && Array.isArray(persisted.paymentIds) && !equal(prior.paymentIds, updated.paymentIds)) {
+				const ids = persisted.paymentIds;
+				if (!equal([...prior.paymentIds, movedPaymentId], updated.paymentIds) || new Set(ids).size !== ids.length || ids.includes(movedPaymentId) || !prior.paymentIds.every((id) => ids.includes(id))) mismatch(path + "/paymentIds");
+				prior = {
+					...prior,
+					paymentIds: ids
+				};
+				updated.paymentIds = [...ids, movedPaymentId];
+			}
+			data = merge(prior, updated, persisted, path);
 			if (page.workspaceRetained === true) {
 				if (!change.retainWorkspace || packed(persisted)) mismatch(path);
 				if (change.addService) data = change.addService(data);
