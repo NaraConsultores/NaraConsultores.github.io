@@ -51784,14 +51784,16 @@ function reduceImportaciones(state, action) {
 				...next,
 				expedientes: next.expedientes.map((item) => {
 					if (item.id === exp.id) return item;
-					const imp = importState(item);
-					if (!imp.services.some((row) => row.id === service.id) && !expedienteIds.includes(item.id)) return item;
+					const imp = importState(item), wasRelated = imp.services.some((row) => row.id === service.id);
+					if (!wasRelated && !expedienteIds.includes(item.id)) return item;
+					const keep = expedienteIds.includes(item.id);
+					const services = !keep ? imp.services.filter((row) => row.id !== service.id) : wasRelated ? imp.services.map((row) => row.id === service.id ? service : row) : [...imp.services, service];
 					return {
 						...item,
-						documents: expedienteIds.includes(item.id) ? [...new Set([...item.documents || [], ...attachedIds])] : (item.documents || []).filter((id) => !attachedIds.has(id)),
+						documents: keep ? [...new Set([...item.documents || [], ...attachedIds])] : (item.documents || []).filter((id) => !attachedIds.has(id)),
 						importaciones: {
 							...imp,
-							services: [...imp.services.filter((row) => row.id !== service.id), ...expedienteIds.includes(item.id) ? [service] : []]
+							services
 						}
 					};
 				})
@@ -112804,6 +112806,7 @@ function warehouseInvoiceLines(exp) {
 	});
 }
 var relevantWarehouseInvoices = (exp) => (exp.compras?.invoices || []).filter((invoice) => invoice.active !== false && !invoice.voided && !/^(anulada|cancelada|inactiva)$/.test(norm$2(invoice.status)) && (!invoice.oiNumber || String(invoice.oiNumber) === String(exp.importaciones?.oiNumber || "")));
+var incompleteWarehouseInvoice = (invoice) => invoice.sourceOnly || (invoice.lines?.length ? invoice.lines.some((line) => line.reviewed !== true) : invoice.requiresArticleDetail !== false);
 var sourceFingerprint = (exp) => JSON.stringify([
 	exp.importaciones?.oiNumber || "",
 	relevantWarehouseInvoices(exp).map((invoice) => [invoice.id, invoice.currentVersion || invoice.versions?.at(-1)?.version || 1]),
@@ -112811,7 +112814,7 @@ var sourceFingerprint = (exp) => JSON.stringify([
 ]);
 function warehouseSourceConfirmed(exp) {
 	const lines = warehouseInvoiceLines(exp), total = lines.reduce((sum, row) => sum + row.quantity, 0);
-	if (relevantWarehouseInvoices(exp).some((invoice) => invoice.sourceOnly || !invoice.lines?.length || invoice.lines.some((line) => line.reviewed !== true))) return false;
+	if (relevantWarehouseInvoices(exp).some(incompleteWarehouseInvoice)) return false;
 	if (exp.warehouse?.sourceConfirmation && exp.warehouse.sourceConfirmation.oiNumber !== exp.importaciones?.oiNumber) return false;
 	return Boolean(lines.length && (exp.warehouse?.sourceConfirmation ? exp.warehouse.sourceConfirmation.fingerprint === sourceFingerprint(exp) : total === Number(exp.warehouse?.total)));
 }
@@ -113222,7 +113225,7 @@ function reduceV18(state, action) {
 		].includes(effective.ui.role) || areaRole(effective, "Importaciones"))) throw Error("La confirmación del detalle corresponde a Importaciones.");
 		const lines = warehouseInvoiceLines(exp);
 		if (p.complete !== true || !lines.length || !exp.importaciones?.oiNumber) throw Error("Confirme un detalle completo y revisado de la OI; las referencias parciales no actualizan cantidades.");
-		if (relevantWarehouseInvoices(exp).some((invoice) => invoice.sourceOnly || !invoice.lines?.length || invoice.lines.some((line) => line.reviewed !== true))) throw Error("Revise todas las facturas de la OI; aún hay referencias parciales o sin cotejo.");
+		if (relevantWarehouseInvoices(exp).some(incompleteWarehouseInvoice)) throw Error("Revise todas las facturas de la OI; aún hay referencias parciales o sin cotejo.");
 		const snapshot = {
 			total: exp.warehouse.total,
 			lines: exp.warehouse.lines,
@@ -138028,6 +138031,7 @@ function merge(before, after, current, path) {
 	if (Array.isArray(before) && Array.isArray(after) && Array.isArray(current)) {
 		if (path.endsWith("/documents") && after.length > before.length && before.every((id, i) => id === after[i]) && [after, current].every((ids) => ids.every((id) => typeof id === "string" && id.length) && new Set(ids).size === ids.length)) {
 			const added = after.slice(before.length);
+			if (/^resumen:[^/]+\/workspace\/(?:related\/[^/]+|expediente)\/documents$/.test(path)) return [...current, ...added.filter((id) => !current.includes(id))];
 			if (added.every((id) => !current.includes(id))) return [...current, ...added];
 		}
 		if (/^resumen:[^/]+\/workspace\/related\/[^/]+\/importaciones\/services$/.test(path) && after.length > before.length && before.every((row, i) => equal(row, after[i])) && after.slice(before.length).every((row) => /^(service|support)-/.test(row?.id))) return mergeScopedRows(before, after, current, path);
@@ -138057,6 +138061,10 @@ function merge(before, after, current, path) {
 		...before,
 		updatedAt: current.updatedAt
 	};
+	if (/^resumen:[^/]+\/workspace\/related\/[^/]+\/importaciones\/services\/[^/]+$/.test(path) && before.id && before.documentId && before.paymentId && !current.paymentId && before.id === after.id && before.documentId === after.documentId && (current.updatedAt == null || Date.parse(current.updatedAt) < Date.parse(before.updatedAt)) && Date.parse(before.updatedAt) < Date.parse(after.updatedAt) && Array.isArray(current.expedienteIds) && current.expedienteIds.length && current.expedienteIds.every((id) => before.expedienteIds?.includes(id))) {
+		const body = ({ updatedAt, updatedBy, paymentId, expedienteIds, ...record }) => record;
+		if (equal(body(before), body(current))) current = before;
+	}
 	const values = new Map(Object.entries(current));
 	for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
 		if (equal(before[key], after[key])) continue;
@@ -138464,6 +138472,10 @@ async function applyServiceWritePages(stored, changes, { allowCreate, purchaseHe
 				};
 			}
 			const updated = envelope(resource, current);
+			if (resource === "compras-cotejo") {
+				delete prior.dateCaseIds;
+				delete updated.dateCaseIds;
+			}
 			if (movedPaymentId && [
 				"resumen",
 				"compras-facturas",
@@ -138530,7 +138542,26 @@ async function applyServiceWritePages(stored, changes, { allowCreate, purchaseHe
 						}
 					};
 				}
-				data = caseTrash && onlyCaseTrashHeader(previous.workspace, current.workspace, key) && await patchStoredCaseTrashWorkspace(data, previous.workspace.expediente, current.workspace.expediente, equal) || await replaceWriteWorkspace(data, mergeWorkspace(resource, previous.workspace, current.workspace, await unpackScreenWorkspace(persisted, decodeGzip), path + "/workspace", purchaseChargeEdit), encodeGzip, resource);
+				const edited = caseTrash && onlyCaseTrashHeader(previous.workspace, current.workspace, key) && await patchStoredCaseTrashWorkspace(data, previous.workspace.expediente, current.workspace.expediente, equal);
+				if (edited) data = edited;
+				else {
+					const workspace = mergeWorkspace(resource, previous.workspace, current.workspace, await unpackScreenWorkspace(persisted, decodeGzip), path + "/workspace", purchaseChargeEdit);
+					if (resource === "compras-cotejo") {
+						const ids = markFollowupDatePage({
+							resource,
+							key,
+							data: {
+								expediente: data.expediente,
+								workspace
+							}
+						}).data.dateCaseIds;
+						if (ids) data = {
+							...data,
+							dateCaseIds: ids
+						};
+					}
+					data = await replaceWriteWorkspace(data, workspace, encodeGzip, resource);
+				}
 			}
 		}
 		if (resource === "costeo-bandeja") return markFollowupDatePage({
