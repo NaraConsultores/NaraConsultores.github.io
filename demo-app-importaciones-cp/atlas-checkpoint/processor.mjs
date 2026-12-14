@@ -138031,6 +138031,7 @@ function merge(before, after, current, path) {
 			if (added.every((id) => !current.includes(id))) return [...current, ...added];
 		}
 		if (/^resumen:[^/]+\/workspace\/related\/[^/]+\/importaciones\/services$/.test(path) && after.length > before.length && before.every((row, i) => equal(row, after[i])) && after.slice(before.length).every((row) => /^(service|support)-/.test(row?.id))) return mergeScopedRows(before, after, current, path);
+		if ((path.endsWith("/workspace/obligations") || path.endsWith("/workspace/payments")) && before.length === after.length && before.length !== current.length && before.every((row, i) => rowId(row) != null && rowId(row) === rowId(after[i]))) return mergeScopedRows(before, after, current, path);
 		if (path.endsWith("/workspace/obligations") && after.length > before.length && before.every((row, index) => equal(row, after[index])) && after.slice(before.length).every((row) => typeof row?.id === "string" && row.id.startsWith("service-"))) return mergeScopedRows(before, after, current, path);
 		if (path.endsWith("/workspace/documents") && before.length === after.length && before.every((row, i) => rowId(row) != null && rowId(row) === rowId(after[i]))) return mergeScopedRows(before, after, current, path);
 		if (path === "costeo-bandeja:/rows" && before.length === after.length) return mergeScopedRows(before, after, current, path);
@@ -138065,7 +138066,40 @@ function merge(before, after, current, path) {
 	}
 	return Object.fromEntries(values);
 }
-function mergeWorkspace(resource, before, after, stored, path) {
+function alignChargeContext(before, after, stored) {
+	const owner = stored?.expediente?.id;
+	if (!owner || before?.expediente?.id !== owner || after?.expediente?.id !== owner) return stored;
+	const aligned = { ...stored };
+	for (const field of ["obligations", "payments"]) {
+		const prior = before[field], next = after[field], actual = stored[field];
+		if (![
+			prior,
+			next,
+			actual
+		].every(Array.isArray) || equal(prior, next)) continue;
+		if (![
+			prior,
+			next,
+			actual
+		].every(keyed)) mismatch(field);
+		const index = new Map(next.map((row) => [rowId(row), row]));
+		const missing = prior.filter((row) => {
+			const id = rowId(row);
+			return index.has(id) && !equal(index.get(id), row) && !actual.some((item) => rowId(item) === id);
+		});
+		if (!missing.length) continue;
+		const occupied = new Set(actual.map((row) => row[0]));
+		for (const row of missing) {
+			const [position, item] = row, updated = index.get(item.id);
+			if (!Number.isSafeInteger(position) || position < 0 || updated[0] !== position || occupied.has(position) || !equal(item.expedienteIds, [owner]) || !equal(updated[1].expedienteIds, [owner])) mismatch(field);
+			occupied.add(position);
+		}
+		aligned[field] = [...actual, ...missing].sort((a, b) => a[0] - b[0]);
+	}
+	return aligned;
+}
+function mergeWorkspace(resource, before, after, stored, path, purchaseChargeEdit) {
+	if (purchaseChargeEdit && ["servicios-contexto-guardado", "costeo-contexto-reporte"].includes(resource)) stored = alignChargeContext(before, after, stored);
 	if (!before || !after || !stored) return merge(before, after, stored, path);
 	if (["servicios-contexto-guardado", "costeo-contexto-reporte"].includes(resource) && stored.expediente?.id && stored.expediente.id === before.expediente?.id && before.expediente.id === after.expediente?.id && Date.parse(stored.expediente.updatedAt) < Date.parse(before.expediente.updatedAt) && Date.parse(before.expediente.updatedAt) < Date.parse(after.expediente.updatedAt)) before = {
 		...before,
@@ -138295,7 +138329,7 @@ function updateServiceGroupedCapture(before, after, persisted) {
 		currency: [...new Set(groups.map((group) => group.selection.currency))].map((value) => currency.get(value)).filter(Boolean)
 	}, groups);
 }
-function updatePurchasePaymentRows(previous, current, persisted, movedPaymentId, returnedPaymentId, updateGroups, serviceTransition) {
+function updatePurchasePaymentRows(previous, current, persisted, movedPaymentId, returnedPaymentId, updateGroups, serviceTransition, purchaseChargeEdit) {
 	const path = PAYMENT_MANAGEMENT_RESOURCE;
 	const { rows: before, filters: oldFilters, documentPositions: oldPositions, groupedCapture: oldGroups, ...old } = previous;
 	const { rows: after, filters: newFilters, documentPositions: newPositions, groupedCapture: newGroups, ...next } = current;
@@ -138315,7 +138349,7 @@ function updatePurchasePaymentRows(previous, current, persisted, movedPaymentId,
 		delete old.historial;
 		delete next.historial;
 	}
-	if ((serviceTransition || updateGroups === updateServiceGroupedCapture) && !returnedPaymentId && !movedPaymentId && Array.isArray(old.historial) && Array.isArray(next.historial) && !equal(old.historial, next.historial)) {
+	if ((purchaseChargeEdit || serviceTransition || updateGroups === updateServiceGroupedCapture) && !returnedPaymentId && !movedPaymentId && Array.isArray(old.historial) && Array.isArray(next.historial) && !equal(old.historial, next.historial)) {
 		const eventKey = (row) => JSON.stringify([
 			row.paymentId,
 			row.eventAction,
@@ -138330,7 +138364,7 @@ function updatePurchasePaymentRows(previous, current, persisted, movedPaymentId,
 			persisted.rows
 		].every((rows) => rows.find((item) => item.id === row.paymentId)?.payment?.correctingService === true);
 		const validEvent = (row) => {
-			if (!serviceTransition) return row.eventAction === "factura_seguimiento_ajustada" || pendingEdit(row);
+			if (!serviceTransition) return row.eventAction === "factura_seguimiento_ajustada" || !purchaseChargeEdit && pendingEdit(row);
 			const { id, action } = serviceTransition;
 			const reactivating = action === "servicio_seguimiento_reactivado";
 			const pending = (rows) => Boolean(rows.find((item) => item.id === id)?.payment?.correctingService);
@@ -138378,7 +138412,7 @@ function onlyCaseTrashHeader(previous, current, key) {
 	const otherFields = (expediente) => Object.fromEntries(Object.entries(expediente).filter(([field]) => field !== "lifecycle" && field !== "updatedAt"));
 	return equal(otherFields(prior), otherFields(next));
 }
-async function applyServiceWritePages(stored, changes, { allowCreate, purchaseHeader, movedPaymentId, returnedPaymentId, serviceTransition, financialServiceEdit, sequential, caseTrash, encodeGzip, decodeGzip, keepCaseBody } = {}) {
+async function applyServiceWritePages(stored, changes, { allowCreate, purchaseHeader, movedPaymentId, returnedPaymentId, serviceTransition, purchaseChargeEdit, financialServiceEdit, sequential, caseTrash, encodeGzip, decodeGzip, keepCaseBody } = {}) {
 	const actual = new Map(stored.map((page) => [pageKey(page), page]));
 	const apply = async (change) => {
 		const { resource, key, previous, current } = change;
@@ -138395,7 +138429,7 @@ async function applyServiceWritePages(stored, changes, { allowCreate, purchaseHe
 		if ((purchaseHeader || financialServiceEdit) && resource === "pagos-gestiones") return {
 			resource,
 			key,
-			data: updatePurchasePaymentRows(previous, current, persisted, movedPaymentId, returnedPaymentId, financialServiceEdit ? updateServiceGroupedCapture : updatePurchaseGroupedCapture, serviceTransition)
+			data: updatePurchasePaymentRows(previous, current, persisted, movedPaymentId, returnedPaymentId, financialServiceEdit ? updateServiceGroupedCapture : updatePurchaseGroupedCapture, serviceTransition, purchaseChargeEdit)
 		};
 		if (resource === "historial") {
 			const eventCount = current.caseEventCount - previous.caseEventCount;
@@ -138496,7 +138530,7 @@ async function applyServiceWritePages(stored, changes, { allowCreate, purchaseHe
 						}
 					};
 				}
-				data = caseTrash && onlyCaseTrashHeader(previous.workspace, current.workspace, key) && await patchStoredCaseTrashWorkspace(data, previous.workspace.expediente, current.workspace.expediente, equal) || await replaceWriteWorkspace(data, mergeWorkspace(resource, previous.workspace, current.workspace, await unpackScreenWorkspace(persisted, decodeGzip), path + "/workspace"), encodeGzip, resource);
+				data = caseTrash && onlyCaseTrashHeader(previous.workspace, current.workspace, key) && await patchStoredCaseTrashWorkspace(data, previous.workspace.expediente, current.workspace.expediente, equal) || await replaceWriteWorkspace(data, mergeWorkspace(resource, previous.workspace, current.workspace, await unpackScreenWorkspace(persisted, decodeGzip), path + "/workspace", purchaseChargeEdit), encodeGzip, resource);
 			}
 		}
 		if (resource === "costeo-bandeja") return markFollowupDatePage({
