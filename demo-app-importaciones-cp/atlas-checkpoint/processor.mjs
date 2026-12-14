@@ -44098,12 +44098,14 @@ function canPrepareAgency(state, exp) {
 	return Boolean(exp?.compras?.invoices?.length && (exp.importaciones?.agency?.translation || exp.importaciones?.agency?.notices?.length));
 }
 var AGENCY_PURCHASE_PENDING = "Completa los documentos: facturas y traducción para Agencia antes de enviar el correo.";
+var SERVICE_CASE_STAGES = Symbol("serviceCaseStages");
 function operationalStage(state, exp) {
 	if (!exp || exp.importaciones?.returned || ![
 		"Apertura",
 		"Compras",
 		"Importaciones"
 	].includes(exp.stage)) return exp?.stage;
+	if (exp.id && state?.[SERVICE_CASE_STAGES]?.get(exp.id) === exp.stage) return exp.stage;
 	if (exp.id && state?.projectedRecordStage?.id === exp.id && state.projectedRecordStage.stage === exp.stage) return exp.stage;
 	if ((exp.compras?.openingType === "aviso" || exp.compras?.invoices?.some((invoice) => invoice.agencyCaptured) || exp.stage === "Apertura") && !comprasDeliveredForTariffs(state, exp)) return exp.compras?.invoices?.length || exp.compras?.openingType !== "aviso" && exp.compras?.orders?.length ? "Compras" : "Apertura";
 	return exp.stage;
@@ -138021,7 +138023,12 @@ function merge(before, after, current, path) {
 	if (equal(before, after)) return current;
 	if (equal(before, current) || equal(after, current)) return after;
 	if (Array.isArray(before) && Array.isArray(after) && Array.isArray(current)) {
+		if (path.endsWith("/workspace/expediente/documents") && after.length > before.length && before.every((id, i) => id === after[i]) && [after, current].every((ids) => ids.every((id) => typeof id === "string" && id.length) && new Set(ids).size === ids.length)) {
+			const added = after.slice(before.length);
+			if (added.every((id) => !current.includes(id))) return [...current, ...added];
+		}
 		if (path.endsWith("/workspace/obligations") && after.length > before.length && before.every((row, index) => equal(row, after[index])) && after.slice(before.length).every((row) => typeof row?.id === "string" && row.id.startsWith("service-"))) return mergeScopedRows(before, after, current, path);
+		if (path.endsWith("/workspace/documents") && before.length === after.length && before.every((row, i) => rowId(row) != null && rowId(row) === rowId(after[i]))) return mergeScopedRows(before, after, current, path);
 		if ((path.endsWith("/documents") || path.endsWith("/workspace/payments") || changingCaseLists.has(path)) && before.length !== after.length) return mergeScopedRows(before, after, current, path);
 		const previousIds = keyed(before), nextIds = keyed(after), storedIds = keyed(current);
 		if (previousIds && nextIds && storedIds && previousIds.length === nextIds.length) {
@@ -138051,6 +138058,13 @@ function merge(before, after, current, path) {
 }
 function mergeWorkspace(resource, before, after, stored, path) {
 	if (!before || !after || !stored) return merge(before, after, stored, path);
+	if (["servicios-contexto-guardado", "costeo-contexto-reporte"].includes(resource) && stored.expediente?.id && stored.expediente.id === before.expediente?.id && before.expediente.id === after.expediente?.id && Date.parse(stored.expediente.updatedAt) < Date.parse(before.expediente.updatedAt) && Date.parse(before.expediente.updatedAt) < Date.parse(after.expediente.updatedAt)) before = {
+		...before,
+		expediente: {
+			...before.expediente,
+			updatedAt: stored.expediente.updatedAt
+		}
+	};
 	const previous = compactTariffWorkspace(resource, before);
 	const current = compactTariffWorkspace(resource, stored);
 	if (previous !== before || current !== stored) {
@@ -138272,7 +138286,7 @@ function updateServiceGroupedCapture(before, after, persisted) {
 		currency: [...new Set(groups.map((group) => group.selection.currency))].map((value) => currency.get(value)).filter(Boolean)
 	}, groups);
 }
-function updatePurchasePaymentRows(previous, current, persisted, movedPaymentId, returnedPaymentId, updateGroups) {
+function updatePurchasePaymentRows(previous, current, persisted, movedPaymentId, returnedPaymentId, updateGroups, serviceTransition) {
 	const path = PAYMENT_MANAGEMENT_RESOURCE;
 	const { rows: before, filters: oldFilters, documentPositions: oldPositions, groupedCapture: oldGroups, ...old } = previous;
 	const { rows: after, filters: newFilters, documentPositions: newPositions, groupedCapture: newGroups, ...next } = current;
@@ -138292,7 +138306,7 @@ function updatePurchasePaymentRows(previous, current, persisted, movedPaymentId,
 		delete old.historial;
 		delete next.historial;
 	}
-	if (updateGroups === updateServiceGroupedCapture && !returnedPaymentId && !movedPaymentId && Array.isArray(old.historial) && Array.isArray(next.historial) && !equal(old.historial, next.historial)) {
+	if ((serviceTransition || updateGroups === updateServiceGroupedCapture) && !returnedPaymentId && !movedPaymentId && Array.isArray(old.historial) && Array.isArray(next.historial) && !equal(old.historial, next.historial)) {
 		const eventKey = (row) => JSON.stringify([
 			row.paymentId,
 			row.eventAction,
@@ -138301,12 +138315,24 @@ function updatePurchasePaymentRows(previous, current, persisted, movedPaymentId,
 		const priorKeys = new Set(old.historial.map(eventKey));
 		const added = next.historial.filter((row) => !priorKeys.has(eventKey(row)));
 		const prior = next.historial.filter((row) => priorKeys.has(eventKey(row)));
+		const pendingEdit = (row) => row.eventAction === "factura_servicio_actualizada" && [
+			before,
+			after,
+			persisted.rows
+		].every((rows) => rows.find((item) => item.id === row.paymentId)?.payment?.correctingService === true);
+		const validEvent = (row) => {
+			if (!serviceTransition) return row.eventAction === "factura_seguimiento_ajustada" || pendingEdit(row);
+			const { id, action } = serviceTransition;
+			const reactivating = action === "servicio_seguimiento_reactivado";
+			const pending = (rows) => Boolean(rows.find((item) => item.id === id)?.payment?.correctingService);
+			return (reactivating || action === "servicio_seguimiento_cancelado") && row.eventAction === action && row.paymentId === id && pending(before) === reactivating && pending(persisted.rows) === reactivating && pending(after) !== reactivating;
+		};
 		const tracked = new Set(added.map((row) => row.paymentId));
-		if (!added.length || tracked.size !== added.length || prior.length !== old.historial.length || !Array.isArray(persisted.historial) || added.some((row) => row.eventAction !== "factura_seguimiento_ajustada" || !row.paymentId || !row.at || !before.some((item) => item.id === row.paymentId && item.payment) || !after.some((item) => item.id === row.paymentId && item.payment) || !persisted.rows.some((item) => item.id === row.paymentId && item.payment) || persisted.historial.some((item) => eventKey(item) === eventKey(row)))) mismatch(path + "/historial");
+		if (!added.length || tracked.size !== added.length || prior.length !== old.historial.length || !Array.isArray(persisted.historial) || added.some((row) => !validEvent(row) || !row.paymentId || !row.at || !before.some((item) => item.id === row.paymentId && item.payment) || !after.some((item) => item.id === row.paymentId && item.payment) || !persisted.rows.some((item) => item.id === row.paymentId && item.payment) || persisted.historial.some((item) => eventKey(item) === eventKey(row)))) mismatch(path + "/historial");
 		for (const [i, original] of old.historial.entries()) {
 			const edited = prior[i];
 			if (equal(original, edited)) continue;
-			if (!tracked.has(original.paymentId) || original.eventAction !== "reserva" || !equal(original, {
+			if (!tracked.has(original.paymentId) || added.some((row) => row.paymentId === original.paymentId && pendingEdit(row)) || original.eventAction !== "reserva" || !equal(original, {
 				...edited,
 				amountCents: original.amountCents
 			}) || !Number.isSafeInteger(edited.amountCents) || Math.round(after.find((row) => row.id === original.paymentId).amount * 100) !== edited.amountCents) mismatch(path + "/historial");
@@ -138343,7 +138369,7 @@ function onlyCaseTrashHeader(previous, current, key) {
 	const otherFields = (expediente) => Object.fromEntries(Object.entries(expediente).filter(([field]) => field !== "lifecycle" && field !== "updatedAt"));
 	return equal(otherFields(prior), otherFields(next));
 }
-async function applyServiceWritePages(stored, changes, { allowCreate, purchaseHeader, movedPaymentId, returnedPaymentId, financialServiceEdit, sequential, caseTrash, encodeGzip, decodeGzip, keepCaseBody } = {}) {
+async function applyServiceWritePages(stored, changes, { allowCreate, purchaseHeader, movedPaymentId, returnedPaymentId, serviceTransition, financialServiceEdit, sequential, caseTrash, encodeGzip, decodeGzip, keepCaseBody } = {}) {
 	const actual = new Map(stored.map((page) => [pageKey(page), page]));
 	const apply = async (change) => {
 		const { resource, key, previous, current } = change;
@@ -138360,7 +138386,7 @@ async function applyServiceWritePages(stored, changes, { allowCreate, purchaseHe
 		if ((purchaseHeader || financialServiceEdit) && resource === "pagos-gestiones") return {
 			resource,
 			key,
-			data: updatePurchasePaymentRows(previous, current, persisted, movedPaymentId, returnedPaymentId, financialServiceEdit ? updateServiceGroupedCapture : updatePurchaseGroupedCapture)
+			data: updatePurchasePaymentRows(previous, current, persisted, movedPaymentId, returnedPaymentId, financialServiceEdit ? updateServiceGroupedCapture : updatePurchaseGroupedCapture, serviceTransition)
 		};
 		if (resource === "historial") {
 			const eventCount = current.caseEventCount - previous.caseEventCount;
@@ -138407,6 +138433,23 @@ async function applyServiceWritePages(stored, changes, { allowCreate, purchaseHe
 					paymentIds: ids
 				};
 				updated.paymentIds = [...ids, movedPaymentId];
+			}
+			if (resource === "contabilidad-carpeta" && returnedPaymentId) {
+				const saved = new Map(persisted.members.map((m) => [m.id, m.paymentSummary]));
+				const summary = (member, next) => {
+					const rows = saved.get(member.id);
+					const payment = member.paymentSummary?.find((p) => p.id === returnedPaymentId);
+					if (!Array.isArray(rows) || !payment || rows.some((p) => p.id === returnedPaymentId)) return member;
+					return {
+						...member,
+						paymentSummary: next ? [...rows, payment] : rows
+					};
+				};
+				prior = {
+					...prior,
+					members: prior.members.map((m) => summary(m, false))
+				};
+				updated.members = updated.members.map((m) => summary(m, true));
 			}
 			data = merge(prior, updated, persisted, path);
 			if (page.workspaceRetained === true) {
