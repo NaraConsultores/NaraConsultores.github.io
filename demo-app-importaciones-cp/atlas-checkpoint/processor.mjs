@@ -117612,6 +117612,20 @@ function releaseRemovedInvoice(state, exp, invoice, at) {
 		})
 	};
 }
+function reconcileRecordedWithdrawals(state) {
+	let next = state;
+	for (const exp of state.expedientes || []) for (const invoice of exp.compras?.removedInvoices || []) {
+		if (!invoice.removedAt || !invoice.id || !invoice.documentId || exp.compras.invoices?.some((row) => row.id === invoice.id || row.documentId === invoice.documentId)) continue;
+		const items = invoiceFinancialObligations(next, exp, invoice);
+		if (!items.length || items.every((item) => item.withdrawnInvoice) || items.some((item) => item.documentId !== invoice.documentId || !item.expedienteIds?.includes(exp.id))) continue;
+		if (items.some((item) => {
+			const balance = getObligationBalances(next, item.id);
+			return balance.paid || balance.reserved || balance.coverageIncoming || balance.coverageOutgoing;
+		})) continue;
+		next = releaseRemovedInvoice(next, exp, invoice, invoice.removedAt);
+	}
+	return next;
+}
 //#endregion
 //#region src/modules/compras/domain.js
 var SAMPLE_LINES = [
@@ -134787,7 +134801,8 @@ var documentaryReviewCommands = new Set([
 	"COMPRA_COMPARE",
 	"COMPRA_COMPARE_EXPEDIENTE",
 	"COMPRA_GENERATE_EXPEDIENTE_TRANSLATION",
-	"COMPRA_DELIVER_EXPEDIENTE"
+	"COMPRA_DELIVER_EXPEDIENTE",
+	"COMPRA_SAVE_LINE_ATTRIBUTE"
 ]);
 var code = (value) => String(value ?? "").trim();
 var codes = (values) => [...new Set(values.map(code).filter(Boolean))].sort();
@@ -138247,11 +138262,19 @@ function updateServiceGroupedCapture(before, after, persisted) {
 		currency: [...new Set(groups.map((group) => group.selection.currency))].map((value) => currency.get(value)).filter(Boolean)
 	}, groups);
 }
-function updatePurchasePaymentRows(previous, current, persisted, movedPaymentId, updateGroups) {
+function updatePurchasePaymentRows(previous, current, persisted, movedPaymentId, returnedPaymentId, updateGroups) {
 	const path = PAYMENT_MANAGEMENT_RESOURCE;
 	const { rows: before, filters: oldFilters, documentPositions: oldPositions, groupedCapture: oldGroups, ...old } = previous;
 	const { rows: after, filters: newFilters, documentPositions: newPositions, groupedCapture: newGroups, ...next } = current;
 	let history;
+	if (returnedPaymentId && Array.isArray(old.historial) && Array.isArray(next.historial)) {
+		const isReturn = (row) => row.paymentId === returnedPaymentId && row.eventAction === "servicio_devuelto";
+		const added = next.historial.filter((row) => isReturn(row) && !old.historial.some((prior) => equal(prior, row)));
+		if (added.length !== 1 || !equal(old.historial, next.historial.filter((row) => !added.includes(row))) || !Array.isArray(persisted.historial) || persisted.historial.some((row) => isReturn(row) && row.at === added[0].at)) mismatch(path + "/historial");
+		history = [...persisted.historial, ...added].sort((a, b) => String(b.at).localeCompare(String(a.at)));
+		delete old.historial;
+		delete next.historial;
+	}
 	if (movedPaymentId && Array.isArray(old.historial) && Array.isArray(next.historial)) {
 		const added = next.historial.filter((row) => row.paymentId === movedPaymentId);
 		if (added.length !== 1 || added[0].eventAction !== "reserva" || !equal(old.historial, next.historial.filter((row) => row.paymentId !== movedPaymentId)) || persisted.historial?.some((row) => row.paymentId === movedPaymentId)) mismatch(path + "/historial");
@@ -138287,7 +138310,7 @@ function onlyCaseTrashHeader(previous, current, key) {
 	const otherFields = (expediente) => Object.fromEntries(Object.entries(expediente).filter(([field]) => field !== "lifecycle" && field !== "updatedAt"));
 	return equal(otherFields(prior), otherFields(next));
 }
-async function applyServiceWritePages(stored, changes, { allowCreate, purchaseHeader, movedPaymentId, financialServiceEdit, sequential, caseTrash, encodeGzip, decodeGzip, keepCaseBody } = {}) {
+async function applyServiceWritePages(stored, changes, { allowCreate, purchaseHeader, movedPaymentId, returnedPaymentId, financialServiceEdit, sequential, caseTrash, encodeGzip, decodeGzip, keepCaseBody } = {}) {
 	const actual = new Map(stored.map((page) => [pageKey(page), page]));
 	const apply = async (change) => {
 		const { resource, key, previous, current } = change;
@@ -138304,7 +138327,7 @@ async function applyServiceWritePages(stored, changes, { allowCreate, purchaseHe
 		if ((purchaseHeader || financialServiceEdit) && resource === "pagos-gestiones") return {
 			resource,
 			key,
-			data: updatePurchasePaymentRows(previous, current, persisted, movedPaymentId, financialServiceEdit ? updateServiceGroupedCapture : updatePurchaseGroupedCapture)
+			data: updatePurchasePaymentRows(previous, current, persisted, movedPaymentId, returnedPaymentId, financialServiceEdit ? updateServiceGroupedCapture : updatePurchaseGroupedCapture)
 		};
 		if (resource === "historial") {
 			const eventCount = current.caseEventCount - previous.caseEventCount;
@@ -138742,11 +138765,11 @@ async function buildStartupCheckpoint(state, readPublishedAsset, { includeQuerie
 		}
 	})]);
 	if (!initial.publishedSample?.deferredArticleMaster) throw Error("Se requiere la misma muestra autorizada de la compilación web.");
-	const restored = await restorePublishedJournal(prior ? decodeStartupCheckpoint(initial, JSON.parse(gunzipSync(Buffer.from(prior.payload, "base64"))), journal.openCheckpointAttachment) : initial, journal.actions, {
+	const restored = reconcileRecordedWithdrawals(await restorePublishedJournal(prior ? decodeStartupCheckpoint(initial, JSON.parse(gunzipSync(Buffer.from(prior.payload, "base64"))), journal.openCheckpointAttachment) : initial, journal.actions, {
 		loadAgencyMaster: (rows) => lookupPublishedAgencyMaster(rows, { fetchImpl: readPublishedAsset }),
 		loadArticleFields: preparePublishedReplayMaster,
 		loadFullMaster: async () => preparePrivateArticleMaster((await readPublishedDataset({ fetchImpl: readPublishedAsset })).articleMaster)
-	});
+	}));
 	if (includeQueries && queryScope === "costeo-contexto-entrega-huellas-v1") {
 		const result = await preparePrivatePurchaseReferences(restored, checkpointAttachmentReference, privatePurchaseCaseIds, privatePurchaseResource);
 		return {
