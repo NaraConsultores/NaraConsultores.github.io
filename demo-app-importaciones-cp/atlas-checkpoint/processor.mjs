@@ -48671,6 +48671,7 @@ var GENERAL_DETAIL_FIELDS = {
 	"Cantidad de bultos": "packages",
 	Procedencia: "originCountry",
 	"Puerto de despacho": "departurePort",
+	_departurePortId: "departurePortId",
 	"Tipo de carga": "cargoType",
 	"Tamaño de embarque": "shipmentSize",
 	CBM: "cbm",
