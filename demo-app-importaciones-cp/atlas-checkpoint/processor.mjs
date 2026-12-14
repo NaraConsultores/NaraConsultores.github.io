@@ -2987,7 +2987,7 @@ function configuredProjectionConcepts(config) {
 	}));
 }
 //#endregion
-//#region ../../../../../../../.codex/worktrees/atlas-reposicion-compania-20261211/atlas-gestion-compras/04_DEMO/02_app/node_modules/pdf-lib/dist/pdf-lib.esm.js
+//#region ../../../../../../../../MarlonAntonioVendaña/.codex/worktrees/atlas-reposicion-compania-20261211/atlas-gestion-compras/04_DEMO/02_app/node_modules/pdf-lib/dist/pdf-lib.esm.js
 /*! *****************************************************************************
 Copyright (c) Microsoft Corporation. All rights reserved.
 Licensed under the Apache License, Version 2.0 (the "License"); you may not use
@@ -126021,7 +126021,7 @@ function projectPurchaseScreen(state, exp, { includeConditionWriteReview = false
 				delivered: Boolean(previousDelivery || review?.deliveredRevision),
 				reason: previousDelivery ? "" : review?.reason || ""
 			},
-			canResolveReturn: Boolean(exp.importaciones?.returned && !purchaseReturnNeedsInvoiceReview(exp) && (!invoices.length || review?.currentTranslation))
+			canResolveReturn: canReplyToImportReturn(exp, review, previousDelivery)
 		}
 	};
 }
@@ -126242,6 +126242,9 @@ function projectPurchaseReview(state, exp, capture, listings, documentLookup, ca
 		},
 		orderBaselines
 	};
+}
+function canReplyToImportReturn(exp, review, verifiedDelivery) {
+	return Boolean(exp.importaciones?.returned && !purchaseReturnNeedsInvoiceReview(exp) && (!exp.compras?.invoices?.length || review?.currentTranslation || verifiedDelivery));
 }
 //#endregion
 //#region src/modules/costeo/costOutputs.js
@@ -138023,10 +138026,11 @@ function merge(before, after, current, path) {
 	if (equal(before, after)) return current;
 	if (equal(before, current) || equal(after, current)) return after;
 	if (Array.isArray(before) && Array.isArray(after) && Array.isArray(current)) {
-		if (path.endsWith("/workspace/expediente/documents") && after.length > before.length && before.every((id, i) => id === after[i]) && [after, current].every((ids) => ids.every((id) => typeof id === "string" && id.length) && new Set(ids).size === ids.length)) {
+		if (path.endsWith("/documents") && after.length > before.length && before.every((id, i) => id === after[i]) && [after, current].every((ids) => ids.every((id) => typeof id === "string" && id.length) && new Set(ids).size === ids.length)) {
 			const added = after.slice(before.length);
 			if (added.every((id) => !current.includes(id))) return [...current, ...added];
 		}
+		if (/^resumen:[^/]+\/workspace\/related\/[^/]+\/importaciones\/services$/.test(path) && after.length > before.length && before.every((row, i) => equal(row, after[i])) && after.slice(before.length).every((row) => /^(service|support)-/.test(row?.id))) return mergeScopedRows(before, after, current, path);
 		if (path.endsWith("/workspace/obligations") && after.length > before.length && before.every((row, index) => equal(row, after[index])) && after.slice(before.length).every((row) => typeof row?.id === "string" && row.id.startsWith("service-"))) return mergeScopedRows(before, after, current, path);
 		if (path.endsWith("/workspace/documents") && before.length === after.length && before.every((row, i) => rowId(row) != null && rowId(row) === rowId(after[i]))) return mergeScopedRows(before, after, current, path);
 		if ((path.endsWith("/documents") || path.endsWith("/workspace/payments") || changingCaseLists.has(path)) && before.length !== after.length) return mergeScopedRows(before, after, current, path);
@@ -138047,6 +138051,10 @@ function merge(before, after, current, path) {
 		mismatch(path);
 	}
 	if (!object(before) || !object(after) || !object(current)) mismatch(path);
+	if ((path.endsWith("/expediente") || path.endsWith("/related/" + before.id)) && before.id && before.id === current.id && current.id === after.id && Date.parse(before.updatedAt) < Date.parse(after.updatedAt) && Date.parse(current.updatedAt) < Date.parse(after.updatedAt)) before = {
+		...before,
+		updatedAt: current.updatedAt
+	};
 	const values = new Map(Object.entries(current));
 	for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
 		if (equal(before[key], after[key])) continue;
