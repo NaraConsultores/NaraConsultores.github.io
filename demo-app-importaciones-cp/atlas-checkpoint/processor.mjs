@@ -2089,7 +2089,7 @@ function getObligationBalances(state, obligationId) {
 	const totalCents = faceTotalCents - coverageOutgoingCents;
 	const fundAppliedCents = (state.revolvingApplications || []).filter((item) => item.obligationId === obligationId).reduce((sum, item) => sum + item.amountCents, 0);
 	paidCents = ownPaidCents - advanceOutgoingCents + advanceIncomingCents + fundAppliedCents + creditCents;
-	const availableCents = obligation.supersededByInvoiceId ? 0 : totalCents - paidCents - reservedCents, unappliedAdvanceCents = ownPaidCents - advanceOutgoingCents;
+	const availableCents = obligation.withdrawnInvoice || obligation.supersededByInvoiceId ? 0 : totalCents - paidCents - reservedCents, unappliedAdvanceCents = ownPaidCents - advanceOutgoingCents;
 	return {
 		total: fromCents(totalCents),
 		paid: fromCents(paidCents),
@@ -40585,7 +40585,7 @@ function indexStatementAccountMovements(state, { accountFor = (scope) => revolvi
 	}
 	const independent = new Set((state.payments || []).filter((row) => row.source === "independiente").flatMap((row) => (row.applications || []).map((item) => item.obligationId)));
 	for (const row of state.obligations || []) {
-		if (row.type === "proforma" || /^PROFORMA[-:]/i.test(row.id) || independent.has(row.id) && !row.expedienteIds?.length) continue;
+		if (row.withdrawnInvoice || row.type === "proforma" || /^PROFORMA[-:]/i.test(row.id) || independent.has(row.id) && !row.expedienteIds?.length) continue;
 		invoice(row, row, row.type === "debit" ? row.withoutNote ? "Saldo en contra sin nota" : "Nota de débito" : "Factura");
 		const previous = row.openingPaidCents ?? toCents(row.openingPaid || 0);
 		if (previous > 0) insert(row, {
@@ -44099,6 +44099,7 @@ function operationalStage(state, exp) {
 		"Compras",
 		"Importaciones"
 	].includes(exp.stage)) return exp?.stage;
+	if (exp.id && state?.projectedRecordStage?.id === exp.id && state.projectedRecordStage.stage === exp.stage) return exp.stage;
 	if ((exp.compras?.openingType === "aviso" || exp.compras?.invoices?.some((invoice) => invoice.agencyCaptured) || exp.stage === "Apertura") && !comprasDeliveredForTariffs(state, exp)) return exp.compras?.invoices?.length || exp.compras?.openingType !== "aviso" && exp.compras?.orders?.length ? "Compras" : "Apertura";
 	return exp.stage;
 }
@@ -44854,7 +44855,7 @@ function paymentDocumentCatalog(state, { correctingDocuments, selectedIds, onDoc
 		}
 	}
 	for (const obligation of stored.values()) {
-		if (obligation.supersededByInvoiceId || known.has(obligation.id) || (obligation.expedienteIds || []).some((id) => !expedientes.has(id) && (state.expedientes || []).some((exp) => exp.id === id))) continue;
+		if (obligation.withdrawnInvoice || obligation.supersededByInvoiceId || known.has(obligation.id) || (obligation.expedienteIds || []).some((id) => !expedientes.has(id) && (state.expedientes || []).some((exp) => exp.id === id))) continue;
 		const condition = supplierPaymentCondition(state, obligation);
 		if (revolvingPaymentProfile(state, obligation)) continue;
 		add(obligation, {
@@ -46199,6 +46200,7 @@ function applyPaymentAction(state, action) {
 		requireCondition(!state.payments.some((payment) => serviceCorrectionPending(payment) && payment.applications.some((row) => requested.some((item) => item.obligationId === row.obligationId))), "La factura está en corrección. Reactiva el seguimiento existente desde Servicios.");
 		const obligations = requested.map((item) => state.obligations.find((record) => record.id === item.obligationId));
 		requireCondition(obligations.every(Boolean), "Una factura seleccionada no existe.");
+		requireCondition(obligations.every((item) => !item.withdrawnInvoice), "La factura se retiró de Compras.");
 		requireCondition(obligations.every((item) => !item.supersededByInvoiceId), "La proforma ya tiene factura vinculada; solicita el pago sobre la factura.");
 		const documentary = new Set(state.expedientes.flatMap((exp) => (exp.compras?.invoices || []).filter((invoice) => invoice.noCommercialValue).map((invoice) => invoice.id)));
 		requireCondition(obligations.every((row) => !row.noCommercialValue && !documentary.has(row.id)), "Las facturas sin valor comercial no admiten pagos.");
@@ -111387,7 +111389,7 @@ function reduceImportFollowup(state, action) {
 					actor: action.actor
 				}]
 			},
-			expedientes: !found && !item.active ? state.expedientes : state.expedientes.map(invalidateCatalogReview)
+			expedientes: (!found || found.active === false) && !item.active ? state.expedientes : state.expedientes.map(invalidateCatalogReview)
 		};
 	}
 	if (action.type === "IMPORT18_SAVE_SAC_PARAMETERS") {
@@ -111427,7 +111429,7 @@ function reduceImportFollowup(state, action) {
 					actor: action.actor
 				}]
 			},
-			expedientes: !found && !item.active ? state.expedientes : state.expedientes.map(invalidateCatalogReview)
+			expedientes: (!found || found.active === false) && !item.active ? state.expedientes : state.expedientes.map(invalidateCatalogReview)
 		};
 	}
 	if (!admin && role !== "importaciones" && !(action.type === "IMPORT18_DELIVER_ACCOUNTING" && role === "costeo")) throw new Error("Esta gestión corresponde a Importaciones.");
@@ -117586,6 +117588,30 @@ function assertInvoiceRemoval(state, exp, invoice) {
 	}
 	validateInvoicePaymentCoverage(state, exp, exp.compras.invoices.filter((item) => item.id !== invoice.id));
 }
+function releaseRemovedInvoice(state, exp, invoice, at) {
+	const retired = new Set(invoiceFinancialObligations(state, exp, invoice).map((row) => row.id));
+	if (!retired.size) return state;
+	return {
+		...state,
+		obligations: state.obligations.map((row) => {
+			if (retired.has(row.id)) {
+				const next = {
+					...row,
+					withdrawnInvoice: true,
+					withdrawnAt: at
+				};
+				delete next.proformaObligationId;
+				return next;
+			}
+			if (retired.has(row.supersededByInvoiceId) && row.expedienteIds?.includes(exp.id)) {
+				const next = { ...row };
+				delete next.supersededByInvoiceId;
+				return next;
+			}
+			return row;
+		})
+	};
+}
 //#endregion
 //#region src/modules/compras/domain.js
 var SAMPLE_LINES = [
@@ -118783,7 +118809,7 @@ function reduceCompras(state, action) {
 		if (p.expectedVersion !== void 0 && p.expectedVersion !== (invoice.versions?.at(-1)?.version || 1)) throw Error("La factura cambió. Vuelve a abrir la confirmación antes de retirarla.");
 		assertInvoiceRemoval(state, exp, invoice);
 		const invoices = data.invoices.filter((item) => item.id !== invoice.id);
-		return record(state, exp, { compras: {
+		return record(releaseRemovedInvoice(state, exp, invoice, action.at), exp, { compras: {
 			...data,
 			invoices: invalidateReviewedTranslations(invoices),
 			selectedInvoiceId: data.selectedInvoiceId === invoice.id ? invoices[0]?.id || null : data.selectedInvoiceId,
@@ -121223,8 +121249,15 @@ function getH1(state, reference) {
 	let data = followup.draft || version;
 	let allocations = group?.allocations || [];
 	if (followup.draft && !followup.draft.exchangeRateCorrection) {
-		if (exp) data = serviceDraft(state, exp, followup.draft, legacyResult, false, lookup);
-		else if (configuredRate(state) != null && usesRegisteredCostSources(state)) {
+		if (exp) {
+			data = serviceDraft(state, exp, followup.draft, legacyResult, false, lookup);
+			const fob = applicableOiFob(exp, state);
+			if (!legacyResult && fob != null) data = {
+				...data,
+				fob,
+				fobSource: "Detalle de OI"
+			};
+		} else if (configuredRate(state) != null && usesRegisteredCostSources(state)) {
 			const charges = refreshedGroupCharges(state, group, false, false, lookup);
 			data = {
 				...data,
@@ -126270,6 +126303,7 @@ function paymentOperations(state, documents, { filterContext = false } = {}) {
 		const status = balance.availableCents > 0 ? "Por pagar" : balance.reservedCents > 0 ? "Reservado" : "Pagado";
 		const debit = {
 			...row,
+			...revolvingPaymentProfile(state, item) && { revolving: true },
 			reason: item.reason,
 			description: item.detail,
 			issued: item.date,
@@ -132332,7 +132366,7 @@ function nativeCase(exp, light, includeCostFob) {
 function caseContext(state, exp, listings, cases, documents, group, purchase) {
 	const ids = new Set(group?.expedienteIds || [exp.id]);
 	const related = [...ids].filter((id) => id !== exp.id && cases.has(id)).map((id) => nativeCase(cases.get(id), listings.get(id), state.ui?.dataProfile === "REAL_LOCAL"));
-	const primary = nativeCase(exp, listings.get(exp.id));
+	const primary = nativeCase(exp, listings.get(exp.id), state.ui?.dataProfile === "REAL_LOCAL");
 	const costeoCase = exp.stage === "Costeo" || exp.costeo?.entryReady || exp.costeo?.followup?.versions?.length;
 	const purchases = purchase.expediente.compras;
 	const serviceIds = group ? new Set([primary, ...related].flatMap((item) => item.importaciones.services || []).map((service) => service.id)) : null;
@@ -135483,7 +135517,7 @@ async function preparePrivateSession(dataset, options = {}) {
 	if (dataset.articleMaster) state.articleMaster = preparePrivateArticleMaster(dataset.articleMaster);
 	if (dataset.translationFormats) state.translationFormats = validateTranslationFormats(publicMetadata(dataset.translationFormats));
 	if (dataset.paymentExamples?.length) {
-		const [{ installPaymentExamples }, { generateFile }] = await Promise.all([import("./chunk-paymentExamples-CF-A64S6.mjs"), Promise.resolve().then(() => files_exports)]);
+		const [{ installPaymentExamples }, { generateFile }] = await Promise.all([import("./chunk-paymentExamples-Cn-YL_Ei.mjs"), Promise.resolve().then(() => files_exports)]);
 		await installPaymentExamples(state, dataset.paymentExamples, generateFile);
 	}
 	return initializeTimeGoals(initializeExpedienteTimestamps(state));
@@ -136178,7 +136212,7 @@ async function installPublishedPaymentData(state, fetchImpl = globalThis.fetch) 
 	const { accounts, examples } = await response.json();
 	if (!Array.isArray(accounts) || !Array.isArray(examples)) throw Error("Los datos publicados de Pagos no son válidos.");
 	if (examples.length) {
-		const [{ installPaymentExamples }, { generateFile }] = await Promise.all([import("./chunk-paymentExamples-CF-A64S6.mjs"), Promise.resolve().then(() => files_exports)]);
+		const [{ installPaymentExamples }, { generateFile }] = await Promise.all([import("./chunk-paymentExamples-Cn-YL_Ei.mjs"), Promise.resolve().then(() => files_exports)]);
 		await installPaymentExamples(state, examples, generateFile);
 	}
 	return {
@@ -136222,7 +136256,7 @@ async function prepareStartupSession({ mode = "auto", localEnabled = false, fetc
 			} : event)
 		};
 		if (local?.localPaymentOpenings) {
-			const { prepareRevolvingOpenings } = await import("./chunk-prepare-revolving-opening-BNIn9F4D.mjs");
+			const { prepareRevolvingOpenings } = await import("./chunk-prepare-revolving-opening-Du-hCcBW.mjs");
 			state = prepareRevolvingOpenings({
 				...state,
 				localPaymentDemo: true,
@@ -136541,6 +136575,7 @@ function useSharedPageQuery(endpoint, resource, params, { seed = null, enabled =
 	useEffect(() => {
 		if (!endpoint || !enabled) return;
 		const controller = new AbortController();
+		let pendingTimer, pendingCount = 0;
 		let busy = false, again = false, pendingPage = false, loaded = !attempt && seed?.status === "ready" ? seed : null;
 		let stamp = loaded?.screenStamp;
 		async function refresh() {
@@ -136559,6 +136594,13 @@ function useSharedPageQuery(endpoint, resource, params, { seed = null, enabled =
 				}), () => 0, controller.signal, { retryRead: true });
 				if (!controller.signal.aborted) {
 					pendingPage = next.status === "pending";
+					clearTimeout(pendingTimer);
+					if (!pendingPage) pendingCount = 0;
+					else if (pendingCount < 3) pendingTimer = setTimeout(refresh, [
+						750,
+						1500,
+						3e3
+					][pendingCount++]);
 					if (loaded && (next.revision < loaded.revision || next.status === "pending")) return;
 					loaded = next.status === "ready" ? next : null;
 					stamp = loaded && screenStampAtRead(loaded, observed);
@@ -136593,6 +136635,7 @@ function useSharedPageQuery(endpoint, resource, params, { seed = null, enabled =
 		window.addEventListener("online", refresh);
 		document.addEventListener("visibilitychange", refresh);
 		return () => {
+			clearTimeout(pendingTimer);
 			clearTimeout(start);
 			clearInterval(timer);
 			stopSignal();
@@ -136899,7 +136942,7 @@ function saveSupplierCatalogRecord(endpoint, api, catalog, expected, onSaved) {
 		return true;
 	};
 }
-lazy(() => import("./chunk-SupplierCatalog-xIctzyRB.mjs"));
+lazy(() => import("./chunk-SupplierCatalog-B4bdYj3J.mjs"));
 async function openServiceSupplierDialog(api, item, onSaved) {
 	if (!canConfigureCatalog(api.state, "serviceSuppliers")) return;
 	const endpoint = api.adminEndpoint || api.serviceCaptureEndpoint;
@@ -137915,7 +137958,11 @@ var sortedQueueRows = new Set([
 	"contabilidad-carpetas:/rows",
 	"costeo-historial-reglas:/rows"
 ]);
-var changingCaseLists = new Set([...sortedQueueRows, "administracion-catalogo:warehouseViews/context/expedientes"]);
+var changingCaseLists = new Set([
+	...sortedQueueRows,
+	"administracion-catalogo:warehouseViews/context/expedientes",
+	"administracion-catalogo:mirrorRules/registrationWrite/assignments"
+]);
 var ServiceWriteProjectionUnavailable = class extends Error {};
 function equal(before, after) {
 	if (Object.is(before, after)) return true;
@@ -138755,4 +138802,4 @@ async function buildStartupCheckpoint(state, readPublishedAsset, { includeQuerie
 	};
 }
 //#endregion
-export { isOfficialSupplierSource as A, fromCents as C, recordedOpeningImport as D, toCents as E, canConfigureCatalog as M, requireStatementCompany as O, addFinanceDocument as S, requireCondition as T, currentSupplierConfig as _, useSharedPageQuery as a, validPaymentDate as b, buildStartupCheckpoint, readAdminCatalogEditor as c, checkpointAssetBase, checkpointProcessorContract, createPublishedOperationalService, sessionReducer as d, roleOf as f, AVAILABLE_CREDIT_PROJECTION as g, supplierTypeLabels as h, SearchableSelect as i, localDateKey as j, matchesSupplierFilters as k, normalizeAdminText as l, supplierDirectory as m, openServiceSupplierDialog as n, openSharedAdminParameters as o, openSupplierCatalogRecord as p, saveSupplierCatalogRecord as r, querySharedScreen as s, Pagination as t, usesVersionedDemoBackend as u, sameStatementAccount as v, paymentRecord as w, supplierPaymentCondition as x, storedSupplierConfig as y };
+export { matchesSupplierFilters as A, addFinanceDocument as C, toCents as D, requireCondition as E, localDateKey as M, canConfigureCatalog as N, recordedOpeningImport as O, supplierPaymentCondition as S, paymentRecord as T, AVAILABLE_CREDIT_PROJECTION as _, useSharedPageQuery as a, storedSupplierConfig as b, buildStartupCheckpoint, readAdminCatalogEditor as c, checkpointAssetBase, checkpointProcessorContract, createPublishedOperationalService, usesVersionedDemoBackend as d, sessionReducer as f, supplierTypeLabels as g, supplierDirectory as h, SearchableSelect as i, isOfficialSupplierSource as j, requireStatementCompany as k, normalizeAdminText as l, openSupplierCatalogRecord as m, openServiceSupplierDialog as n, openSharedAdminParameters as o, roleOf as p, saveSupplierCatalogRecord as r, querySharedScreen as s, Pagination as t, demoBackendRelease as u, currentSupplierConfig as v, fromCents as w, validPaymentDate as x, sameStatementAccount as y };
