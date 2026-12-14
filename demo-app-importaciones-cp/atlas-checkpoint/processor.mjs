@@ -41556,6 +41556,64 @@ function warehouseExtraFields(exp) {
 	};
 }
 //#endregion
+//#region src/modules/compras/captureAmounts.js
+var purchaseChargeLabels = {
+	merchandise: "Mercadería",
+	freight: "Flete",
+	insurance: "Seguro",
+	otherExpenses: "Otros gastos"
+};
+var purchaseReviewVersion = (invoice) => invoice?.reviewBasis?.version ?? (invoice?.versions?.at(-1)?.version || 1);
+var discountKeys = Object.keys(purchaseChargeLabels);
+var cents$2 = (value) => Math.round(Number(value || 0) * 100);
+var purchaseDiscountTotal = (charges) => discountKeys.reduce((sum, key) => sum + cents$2(charges?.discounts?.[key]), 0) / 100;
+var netPurchaseCharge = (charges, key) => (cents$2(charges?.[key]) - cents$2(charges?.discounts?.[key])) / 100;
+var samePurchaseCharges = (left, right) => discountKeys.every((key) => String(left?.[key] ?? "") === String(right?.[key] ?? "") && cents$2(left?.discounts?.[key]) === cents$2(right?.discounts?.[key]));
+function normalizePurchaseDiscounts(charges, merchandise) {
+	const discounts = {};
+	for (const key of discountKeys) {
+		if (charges.discounts?.[key] == null) continue;
+		const entered = charges.discounts[key];
+		const amount = cents$2(entered) / 100;
+		if (entered === "" || !Number.isFinite(amount) || amount < 0) throw Error("Ingresa un descuento válido para " + purchaseChargeLabels[key] + ".");
+		const gross = key === "merchandise" ? merchandise : Number(charges[key] || 0);
+		if (gross != null && amount > gross) throw Error("El descuento de " + purchaseChargeLabels[key] + " supera su importe bruto.");
+		if (amount) discounts[key] = amount;
+	}
+	return discounts;
+}
+var present = (value) => value != null && String(value).trim() !== "";
+function invoiceLineCents(quantity, unitCost) {
+	const amount = Number(quantity) * Number(unitCost);
+	if (!Number.isFinite(amount)) return NaN;
+	const scaled = Number((Math.abs(amount) * 100).toPrecision(15));
+	return Math.sign(amount) * Math.round(scaled);
+}
+function invoiceFobCents(lines = [], currency = "USD") {
+	let cents = 0;
+	for (const line of lines) {
+		const unitCost = currency === "USD" ? line.unitCost : line.unitCostUSD;
+		if (unitCost == null || unitCost === "" || line.quantity == null) return null;
+		const value = invoiceLineCents(line.quantity, unitCost);
+		if (!Number.isFinite(value) || value < 0) return null;
+		cents += value;
+	}
+	return cents;
+}
+function withConfirmedUsdPrice(line, currency) {
+	if (present(line.unitCostUSD) && line.unitCostUSDSource !== "invoice-price") return line;
+	if (currency === "USD" && present(line.unitCost) && Number.isFinite(Number(line.unitCost))) return {
+		...line,
+		unitCostUSD: Number(line.unitCost),
+		unitCostUSDSource: "invoice-price"
+	};
+	return line.unitCostUSDSource === "invoice-price" ? {
+		...line,
+		unitCostUSD: "",
+		unitCostUSDSource: void 0
+	} : line;
+}
+//#endregion
 //#region src/modules/compras/lineAttributes.js
 var clean$20 = (value) => String(value ?? "").trim();
 function lineAttributeBinding(context, invoice, line, source, index) {
@@ -43519,64 +43577,6 @@ function normalizeTranslationObservations(exp, observations = {}) {
 	return { ...observations };
 }
 //#endregion
-//#region src/modules/compras/captureAmounts.js
-var purchaseChargeLabels = {
-	merchandise: "Mercadería",
-	freight: "Flete",
-	insurance: "Seguro",
-	otherExpenses: "Otros gastos"
-};
-var purchaseReviewVersion = (invoice) => invoice?.reviewBasis?.version ?? (invoice?.versions?.at(-1)?.version || 1);
-var discountKeys = Object.keys(purchaseChargeLabels);
-var cents$2 = (value) => Math.round(Number(value || 0) * 100);
-var purchaseDiscountTotal = (charges) => discountKeys.reduce((sum, key) => sum + cents$2(charges?.discounts?.[key]), 0) / 100;
-var netPurchaseCharge = (charges, key) => (cents$2(charges?.[key]) - cents$2(charges?.discounts?.[key])) / 100;
-var samePurchaseCharges = (left, right) => discountKeys.every((key) => String(left?.[key] ?? "") === String(right?.[key] ?? "") && cents$2(left?.discounts?.[key]) === cents$2(right?.discounts?.[key]));
-function normalizePurchaseDiscounts(charges, merchandise) {
-	const discounts = {};
-	for (const key of discountKeys) {
-		if (charges.discounts?.[key] == null) continue;
-		const entered = charges.discounts[key];
-		const amount = cents$2(entered) / 100;
-		if (entered === "" || !Number.isFinite(amount) || amount < 0) throw Error("Ingresa un descuento válido para " + purchaseChargeLabels[key] + ".");
-		const gross = key === "merchandise" ? merchandise : Number(charges[key] || 0);
-		if (gross != null && amount > gross) throw Error("El descuento de " + purchaseChargeLabels[key] + " supera su importe bruto.");
-		if (amount) discounts[key] = amount;
-	}
-	return discounts;
-}
-var present = (value) => value != null && String(value).trim() !== "";
-function invoiceLineCents(quantity, unitCost) {
-	const amount = Number(quantity) * Number(unitCost);
-	if (!Number.isFinite(amount)) return NaN;
-	const scaled = Number((Math.abs(amount) * 100).toPrecision(15));
-	return Math.sign(amount) * Math.round(scaled);
-}
-function invoiceFobCents(lines = [], currency = "USD") {
-	let cents = 0;
-	for (const line of lines) {
-		const unitCost = currency === "USD" ? line.unitCost : line.unitCostUSD;
-		if (unitCost == null || unitCost === "" || line.quantity == null) return null;
-		const value = invoiceLineCents(line.quantity, unitCost);
-		if (!Number.isFinite(value) || value < 0) return null;
-		cents += value;
-	}
-	return cents;
-}
-function withConfirmedUsdPrice(line, currency) {
-	if (present(line.unitCostUSD) && line.unitCostUSDSource !== "invoice-price") return line;
-	if (currency === "USD" && present(line.unitCost) && Number.isFinite(Number(line.unitCost))) return {
-		...line,
-		unitCostUSD: Number(line.unitCost),
-		unitCostUSDSource: "invoice-price"
-	};
-	return line.unitCostUSDSource === "invoice-price" ? {
-		...line,
-		unitCostUSD: "",
-		unitCostUSDSource: void 0
-	} : line;
-}
-//#endregion
 //#region src/modules/compras/expedienteReview.js
 function invoiceReviewManifest(data) {
 	return (data.invoices || []).filter((invoice) => invoice.requiresArticleDetail !== false).map((invoice) => ({
@@ -43769,6 +43769,7 @@ function reviewedSources(expediente, source, references) {
 	const byInvoice = /* @__PURE__ */ new Map();
 	let position = 0;
 	for (const invoice of expediente.compras.invoices) {
+		if (invoice.requiresArticleDetail === false) continue;
 		const date = invoice.date || invoice.documentDate || "";
 		if (!referenceDate(date)) return null;
 		const matches = [];
@@ -44040,7 +44041,11 @@ function awaitingPurchaseTranslation(state, exp) {
 	if (!exp || !(exp.importaciones?.awaitingComprasTranslation || exp.compras?.openingType === "aviso")) return false;
 	if (projectedPurchase(state, exp)?.currentTranslation || confirmedHistoricalPurchaseDelivery(state, exp)) return false;
 	const invoices = exp.compras?.invoices || [];
-	return !invoices.length || !invoices.every((invoice) => !invoice.translationRequired && invoice.translations?.length && state.documents?.some((doc) => doc.id === invoice.translations.at(-1).documentId));
+	const translation = exp.compras?.expedienteTranslations?.at(-1);
+	return !invoices.some((invoice) => invoice.requiresArticleDetail !== false) || !invoices.every((invoice) => {
+		if (invoice.requiresArticleDetail !== false) return !invoice.translationRequired && invoice.translations?.length && state.documents?.some((doc) => doc.id === invoice.translations.at(-1).documentId);
+		return invoice.translationRequired === false && !exp.importaciones?.returned && translation?.fingerprint && translation.fingerprint === exp.compras.expedienteReview?.fingerprint && state.documents?.some((doc) => doc.id === translation.documentId && !doc.retiredAt && doc.expedienteIds?.includes(exp.id) && doc.versions?.at(-1)?.version === translation.version) && exp.compras.deliveries?.some((receipt) => receipt.invoiceId === invoice.id && receipt.invoiceVersion === purchaseReviewVersion(invoice) && receipt.invoiceDocumentId === invoice.documentId && receipt.invoiceDocumentVersion === (invoice.documentVersion || null) && receipt.expedienteFingerprint === translation.fingerprint && receipt.documentId === translation.documentId && receipt.expedienteTranslationVersion === translation.version);
+	});
 }
 var earlyCommands = new Set([
 	"IMPORT_NOTIFY_AGENCY",
@@ -137999,8 +138004,11 @@ function mergeScopedRows(before, after, current, path) {
 	const previous = new Map(previousIds.map((id, index) => [id, before[index]]));
 	const next = new Map(nextIds.map((id, index) => [id, after[index]]));
 	const stored = new Map(storedIds.map((id, index) => [id, current[index]]));
-	if (!sortedQueueRows.has(path) && !equal(previousIds.filter((id) => next.has(id)), nextIds.filter((id) => previous.has(id)))) mismatch(path);
-	for (const [id, row] of next) if (previous.has(id) && !stored.has(id) && !equal(previous.get(id), row) || !previous.has(id) && stored.has(id) && !equal(stored.get(id), row)) mismatch(path + "/" + id);
+	if (!sortedQueueRows.has(path) && !path.startsWith("pagos-gestiones/groupedCapture/") && !equal(previousIds.filter((id) => next.has(id)), nextIds.filter((id) => previous.has(id)))) mismatch(path);
+	for (const [id, row] of next) if (previous.has(id) && !stored.has(id) && !equal(previous.get(id), row) || !previous.has(id) && stored.has(id) && !equal(stored.get(id), row)) {
+		if (path.startsWith("pagos-gestiones/groupedCapture/")) mismatch("pagos-gestiones/groupedCapture/" + (previous.has(id) ? "missing" : "existing") + (String(id).startsWith("PROFORMA-") ? "-advance" : "-document"));
+		mismatch(path + "/" + id);
+	}
 	const rows = [...storedIds.filter((id) => !previous.has(id) || next.has(id)).map((id) => previous.has(id) ? merge(previous.get(id), next.get(id), stored.get(id), path + "/" + id) : stored.get(id)), ...nextIds.filter((id) => !previous.has(id) && !stored.has(id)).map((id) => next.get(id))];
 	if (rows.some(Array.isArray)) {
 		const positions = rows.map((row) => Array.isArray(row) && row[0]);
