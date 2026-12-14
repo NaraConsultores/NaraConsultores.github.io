@@ -125821,7 +125821,7 @@ async function transferPending(iterable, upload) {
 }
 //#endregion
 //#region src/adapters/web/startupRead.js
-var webCheckpointContract = "8378b6029dc575321c60324d45a1a92ae0e2c48124cdd179e07b36278257a241";
+var webCheckpointContract = "a145841d65082708b97d57e1775bcd91f4493c497820075f10c6e8447892693e";
 var webReaderContract = "operativas-6";
 var startupRequest;
 function stateReadPath(simple, contract, after, reader = "", page) {
@@ -138914,7 +138914,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 }
 async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false, queryScope, canonicalContextIds, privatePurchaseResource = /\/atlas-demo-web-255\/?$/.test("https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/atlas-demo-web-256") ? PURCHASE_REFERENCE_CASE : void 0, privatePurchaseCaseIds } = {}) {
 	const prior = state.checkpoint;
-	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "8378b6029dc575321c60324d45a1a92ae0e2c48124cdd179e07b36278257a241" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
+	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "a145841d65082708b97d57e1775bcd91f4493c497820075f10c6e8447892693e" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
 		designVersion: "v18",
 		deferArticleMaster: true,
