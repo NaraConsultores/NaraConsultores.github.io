@@ -45697,6 +45697,15 @@ function applyPaymentAction(state, action) {
 		const fund = revolvingAccountSummary(state, config, effectiveDate).balanceCents;
 		requireCondition(amountCents > 0 && (coveredByOpening || fund != null && amountCents <= fund), "El importe supera el saldo disponible del fondo.");
 		requireCondition(amountCents <= getObligationBalances(state, source.id).availableCents, "La factura ya tiene pagos, cobertura o reservas por ese importe.");
+		const statementScope = {
+			...config,
+			supplierConfig: config,
+			period: localDateKey(at)
+		};
+		const priorDeficits = /* @__PURE__ */ new Map();
+		if (!coveredByOpening) {
+			for (const row of supplierCreditLedger(state, statementScope).rows) if (row.date >= effectiveDate && row.balance < 0) priorDeficits.set(row.id, row.balance);
+		}
 		state.revolvingApplications.push({
 			id: action.id || `FONDO-${state.revolvingApplications.length + 1}`,
 			obligationId: source.id,
@@ -45715,11 +45724,7 @@ function applyPaymentAction(state, action) {
 			exchangeRate: bookedPaymentRate(state, source.currency, at),
 			documentVersion: state.documents.find((doc) => doc.id === statement.documentId).versions.at(-1).version
 		});
-		if (!coveredByOpening) requireCondition(supplierCreditLedger(state, {
-			...config,
-			supplierConfig: config,
-			period: localDateKey(at)
-		}).rows.every((row) => row.date < effectiveDate || row.balance == null || row.balance >= 0), "La aplicación dejaría sin saldo un movimiento del fondo ya registrado.");
+		if (!coveredByOpening) requireCondition(supplierCreditLedger(state, statementScope).rows.every((row) => row.date < effectiveDate || row.balance == null || row.balance >= (priorDeficits.get(row.id) ?? 0)), "La aplicación dejaría sin saldo un movimiento del fondo ya registrado.");
 		return true;
 	}
 	if (action.type === "PAY_CREATE_STATEMENT_REQUEST") {
@@ -131946,15 +131951,35 @@ function costeoDeliveryWriteState(contexts, configuration, ui, expedienteId, { r
 	const origin = contexts.find((row) => row.expediente.id === expedienteId);
 	if (!(returning && origin || origin?.canDeliver || restoringConfirmation && (origin?.awaitingConfirmation || origin?.awaitingComparison || origin?.sourceCapture)) || !configuration) throw Error("La entrega requiere el contexto vigente del expediente.");
 	const { documentSequence, sequenceIsFree } = configuration;
+	const state = serviceWriteState("", contexts, costeoWriteConfiguration(configuration), ui, () => {
+		throw Error("La entrega consulta las referencias de los archivos existentes.");
+	}, "Faltan datos de los expedientes vinculados a la entrega. La captura sigue abierta.");
+	const members = Object.fromEntries(contexts.map((row) => [row.expediente.id, row.purchase]));
+	if (!returning) for (const record of state.expedientes) {
+		const facts = members[record.id];
+		if (facts?.tariffPurchaseReview?.delivered || record.importaciones?.returned || record.stage === "Compras") continue;
+		if (confirmedHistoricalPurchaseDelivery({
+			...state,
+			supplierMasters: configuration.servicePaymentContext?.supplierMasters
+		}, record)) members[record.id] = {
+			...facts,
+			currentTranslation: true,
+			awaitingTranslation: false,
+			tariffPurchaseReview: {
+				complete: true,
+				currentTranslation: true,
+				delivered: true,
+				reason: ""
+			}
+		};
+	}
 	return {
-		...serviceWriteState("", contexts, costeoWriteConfiguration(configuration), ui, () => {
-			throw Error("La entrega consulta las referencias de los archivos existentes.");
-		}, "Faltan datos de los expedientes vinculados a la entrega. La captura sigue abierta."),
+		...state,
 		projectedCaseExpedienteId: expedienteId,
 		[SCOPED_DOCUMENT_SEQUENCE]: sequenceIsFree === true ? documentSequence : null,
 		projectedCaseFacts: {
-			...origin.purchase,
-			tariffMembers: Object.fromEntries(contexts.map((row) => [row.expediente.id, row.purchase]))
+			...members[expedienteId],
+			tariffMembers: members
 		}
 	};
 }
@@ -138250,7 +138275,23 @@ async function applyServiceWritePages(stored, changes, { allowCreate, purchaseHe
 			data.caseEventCount = persisted.caseEventCount + eventCount;
 			if (events.length > nextEvents.length) mismatch(path);
 		} else {
-			data = merge(envelope(resource, previous), envelope(resource, current), persisted, path);
+			let prior = envelope(resource, previous);
+			if (resource === "pagos-seguimiento" && Array.isArray(prior.expedientes)) {
+				const dates = new Map(persisted.expedientes.map((exp) => [exp.id, exp.updatedAt]));
+				const edits = new Map(current.expedientes.map((exp) => [exp.id, exp.updatedAt]));
+				prior = {
+					...prior,
+					expedientes: prior.expedientes.map((exp) => {
+						const stored = dates.get(exp.id);
+						const edited = edits.get(exp.id);
+						return edited !== exp.updatedAt && Date.parse(stored) <= Date.parse(edited) ? {
+							...exp,
+							updatedAt: stored
+						} : exp;
+					})
+				};
+			}
+			data = merge(prior, envelope(resource, current), persisted, path);
 			if (page.workspaceRetained === true) {
 				if (!change.retainWorkspace || packed(persisted)) mismatch(path);
 				if (change.addService) data = change.addService(data);
