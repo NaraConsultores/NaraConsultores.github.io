@@ -69,7 +69,9 @@ async function installQueryParts(endpoint, checkpoint, checkpoint_hash, pages) {
   for (const page of pages) {
     const bytes = Buffer.byteLength(JSON.stringify(page)) + 1
     if (bytes > maxQueryPart) throw Error('A screen query exceeds the maximum part size')
-    if (size + bytes > maxQueryPart) {
+    // Reserve space for the JSONB representation and digest during staging.
+    // A single large page retains the original safety ceiling.
+    if (pending.length && size + bytes > Math.min(maxQueryPart, 4 * 1024 * 1024)) {
       parts.push(pending)
       pending = []
       size = 0
