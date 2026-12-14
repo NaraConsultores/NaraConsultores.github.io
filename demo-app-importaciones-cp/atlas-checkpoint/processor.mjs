@@ -138033,6 +138033,7 @@ function merge(before, after, current, path) {
 		if (/^resumen:[^/]+\/workspace\/related\/[^/]+\/importaciones\/services$/.test(path) && after.length > before.length && before.every((row, i) => equal(row, after[i])) && after.slice(before.length).every((row) => /^(service|support)-/.test(row?.id))) return mergeScopedRows(before, after, current, path);
 		if (path.endsWith("/workspace/obligations") && after.length > before.length && before.every((row, index) => equal(row, after[index])) && after.slice(before.length).every((row) => typeof row?.id === "string" && row.id.startsWith("service-"))) return mergeScopedRows(before, after, current, path);
 		if (path.endsWith("/workspace/documents") && before.length === after.length && before.every((row, i) => rowId(row) != null && rowId(row) === rowId(after[i]))) return mergeScopedRows(before, after, current, path);
+		if (path === "costeo-bandeja:/rows" && before.length === after.length) return mergeScopedRows(before, after, current, path);
 		if ((path.endsWith("/documents") || path.endsWith("/workspace/payments") || changingCaseLists.has(path)) && before.length !== after.length) return mergeScopedRows(before, after, current, path);
 		const previousIds = keyed(before), nextIds = keyed(after), storedIds = keyed(current);
 		if (previousIds && nextIds && storedIds && previousIds.length === nextIds.length) {
