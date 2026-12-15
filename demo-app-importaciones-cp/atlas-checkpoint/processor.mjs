@@ -125826,7 +125826,7 @@ async function transferPending(iterable, upload) {
 }
 //#endregion
 //#region src/adapters/web/startupRead.js
-var webCheckpointContract = "a145841d65082708b97d57e1775bcd91f4493c497820075f10c6e8447892693e";
+var webCheckpointContract = "af79eb40eba6493922e64d5b26ab16514babedda88a85089a30f7e25db2c6f5d";
 var webReaderContract = "operativas-6";
 var startupRequest;
 function stateReadPath(simple, contract, after, reader = "", page) {
@@ -138062,6 +138062,13 @@ function merge(before, after, current, path) {
 		mismatch(path);
 	}
 	if (!object(before) || !object(after) || !object(current)) mismatch(path);
+	if ((path.endsWith("/expediente") || path.endsWith("/related/" + before.id)) && before.id && before.id === current.id && current.id === after.id && before.stage === "Costeo" && current.stage === before.stage && after.stage === "Contabilidad" && after.accounting?.status === "en_revision" && object(before.accounting) && object(current.accounting) && (before.accounting.status ?? "pendiente") === "pendiente" && (current.accounting.status ?? "pendiente") === "pendiente" && before.accounting.status !== current.accounting.status) before = {
+		...before,
+		accounting: {
+			...before.accounting,
+			status: current.accounting.status
+		}
+	};
 	if ((path.endsWith("/expediente") || path.endsWith("/related/" + before.id)) && before.id && before.id === current.id && current.id === after.id && Date.parse(before.updatedAt) < Date.parse(after.updatedAt) && Date.parse(current.updatedAt) < Date.parse(after.updatedAt)) before = {
 		...before,
 		updatedAt: current.updatedAt
@@ -138919,7 +138926,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 }
 async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false, queryScope, canonicalContextIds, privatePurchaseResource = /\/atlas-demo-web-255\/?$/.test("https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/atlas-demo-web-256") ? PURCHASE_REFERENCE_CASE : void 0, privatePurchaseCaseIds } = {}) {
 	const prior = state.checkpoint;
-	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "a145841d65082708b97d57e1775bcd91f4493c497820075f10c6e8447892693e" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
+	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "af79eb40eba6493922e64d5b26ab16514babedda88a85089a30f7e25db2c6f5d" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
 		designVersion: "v18",
 		deferArticleMaster: true,
