@@ -138456,7 +138456,7 @@ function onlyCaseTrashHeader(previous, current, key) {
 	const otherFields = (expediente) => Object.fromEntries(Object.entries(expediente).filter(([field]) => field !== "lifecycle" && field !== "updatedAt"));
 	return equal(otherFields(prior), otherFields(next));
 }
-async function applyServiceWritePages(stored, changes, { allowCreate, purchaseHeader, movedPaymentId, returnedPaymentId, serviceTransition, purchaseChargeEdit, financialServiceEdit, sequential, caseTrash, encodeGzip, decodeGzip, keepCaseBody } = {}) {
+async function applyServiceWritePages(stored, changes, { allowCreate, purchaseHeader, movedPaymentId, returnedPaymentId, serviceTransition, purchaseChargeEdit, financialServiceEdit, sequential, caseTrash, encodeGzip, decodeGzip, keepCaseBody, onServiceWorkspace } = {}) {
 	const actual = new Map(stored.map((page) => [pageKey(page), page]));
 	const apply = async (change) => {
 		const { resource, key, previous, current } = change;
@@ -138596,6 +138596,7 @@ async function applyServiceWritePages(stored, changes, { allowCreate, purchaseHe
 							dateCaseIds: ids
 						};
 					}
+					if (resource === "importaciones-servicios") onServiceWorkspace?.(workspace, key);
 					data = await replaceWriteWorkspace(data, workspace, encodeGzip, resource);
 				}
 			}
