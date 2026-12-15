@@ -45751,14 +45751,31 @@ function applyPaymentAction(state, action) {
 		return true;
 	}
 	if (action.type === "PAY_CREATE_STATEMENT_REQUEST") {
-		const statement = state.paymentStatements?.find((item) => item.id === p.statementId);
+		let statement = state.paymentStatements?.find((item) => item.id === p.statementId);
+		if (p.statementId === null && p.statementVersion === null && validPaymentDate(p.cutDate) && p.documentSelections?.length) {
+			const source = paymentInvoiceSources(state).find((item) => item.id === p.documentSelections[0].id);
+			requireCondition(source, "Revisa las facturas disponibles del corte.");
+			const company = requireStatementCompany(source.company, p.company);
+			const supplierKey = paymentSupplierKey(state, source);
+			requireCondition(!state.paymentStatements?.some((item) => item.period === p.cutDate && item.company === company && paymentSupplierKey(state, item) === supplierKey), "El corte cambió. Vuelve a preparar la solicitud.");
+			statement = {
+				id: null,
+				company,
+				supplier: source.supplier,
+				supplierMasterId: source.supplierMasterId,
+				accountScope: "supplier_company",
+				period: p.cutDate,
+				currency: source.currency,
+				documentId: null
+			};
+		}
 		const condition = statement && supplierPaymentCondition(state, statement);
 		requireCondition(condition?.conditionId === "estado_cuenta", "La condición vigente del proveedor debe ser Pago contra estado de cuenta.");
 		const flexible = Array.isArray(p.documentSelections);
 		if (flexible) requiredText(p.sourceKey, "Referencia de la solicitud del corte");
 		if (state.payments.find((item) => item.source === "estado_cuenta" && item.statementId === statement.id && (!flexible || item.sourceKey === p.sourceKey))) return true;
 		const doc = state.documents.find((item) => item.id === statement.documentId)?.versions?.at(-1);
-		requireCondition(doc?.version === p.statementVersion && doc, "Adjunta o revisa el estado de cuenta del corte.");
+		requireCondition(statement.documentId ? doc && doc.version === p.statementVersion : flexible && p.statementVersion === null && Boolean(p.company), "El adjunto del corte cambió. Vuelve a preparar la solicitud.");
 		const companyScoped = statement.accountScope === "supplier_company" || p.company !== void 0;
 		const available = statementPaymentRows(state, statement, null, { byCompany: companyScoped && flexible });
 		let rows = available;
@@ -45831,7 +45848,7 @@ function applyPaymentAction(state, action) {
 		Object.assign(payment, {
 			cut: statement.period,
 			statementId: statement.id,
-			statementVersion: doc.version,
+			statementVersion: doc?.version ?? null,
 			documentId: statement.documentId,
 			createdBy: actor,
 			createdAt: at
