@@ -129691,10 +129691,14 @@ function releaseTabProblem(state, exp) {
 		},
 		...problem.steps
 	];
+	const dates = !awaiting && oiNumber && problem.missing && costeoSourcesLocked(state, exp) ? problem.steps.map((step) => step.key === problem.missing ? {
+		...step,
+		detail: COSTEO_DELIVERY_LOCK
+	} : step) : problem.steps;
 	return {
 		...problem,
 		label: "Liberación",
-		steps: awaiting || !oiNumber ? steps : problem.steps,
+		steps: awaiting || !oiNumber ? steps : dates,
 		missing: steps.find(pending)?.key,
 		...awaiting ? compras : general
 	};
