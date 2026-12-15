@@ -121632,6 +121632,7 @@ function mirrorRegistrationChoices(state, exp) {
 				holders,
 				externalOccupancy,
 				locked,
+				catalogStatus: rule.availabilityStatus,
 				tracked: Boolean(linked)
 			});
 		} else if (code !== currentCode && rule.available) available.push({
