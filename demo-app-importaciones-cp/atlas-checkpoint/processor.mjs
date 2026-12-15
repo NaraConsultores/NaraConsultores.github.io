@@ -136630,12 +136630,26 @@ function sharedChangeSignal(endpoint, key = realtimeKey()) {
 }
 //#endregion
 //#region src/adapters/web/useSharedPageQuery.js
-function useSharedPageQuery(endpoint, resource, params, { seed = null, enabled = true } = {}) {
+function useSharedPageQuery(endpoint, resource, params, { seed: initialPage = null, enabled = true } = {}) {
 	const [result, setResult] = useState(null);
 	const [attempt, retry] = useState(0);
 	const key = JSON.stringify(params);
+	const scope = JSON.stringify([
+		endpoint,
+		resource,
+		params?.role,
+		params?.actor,
+		params?.actorId,
+		params?.company
+	]);
+	const [reopened, setReopened] = useState(false);
+	const seed = reopened ? null : initialPage;
 	useEffect(() => {
-		if (!endpoint || !enabled) return;
+		if (!endpoint || !enabled) {
+			setResult(null);
+			setReopened(true);
+			return;
+		}
 		const controller = new AbortController();
 		let pendingTimer, pendingCount = 0;
 		let busy = false, again = false, pendingPage = false, loaded = !attempt && seed?.status === "ready" ? seed : null;
@@ -136666,14 +136680,16 @@ function useSharedPageQuery(endpoint, resource, params, { seed = null, enabled =
 					if (loaded && (next.revision < loaded.revision || next.status === "pending")) return;
 					loaded = next.status === "ready" ? next : null;
 					stamp = loaded && screenStampAtRead(loaded, observed);
-					setResult((current) => current?.key === key && current.page?.revision > next.revision ? current : {
+					setResult((current) => current?.scope === scope && current.key === key && current.page?.revision > next.revision ? current : {
 						key,
+						scope,
 						page: next
 					});
 				}
 			} catch (error) {
-				if (!controller.signal.aborted) setResult((current) => current?.key === key && current.page?.status === "ready" || loaded ? current : {
+				if (!controller.signal.aborted) setResult((current) => current?.scope === scope && current.key === key && current.page?.status === "ready" || loaded ? current : {
 					key,
+					scope,
 					error: operationalMessage(error)
 				});
 			} finally {
@@ -136711,21 +136727,24 @@ function useSharedPageQuery(endpoint, resource, params, { seed = null, enabled =
 		resource,
 		enabled,
 		key,
+		scope,
 		attempt,
 		seed
 	]);
-	const current = result?.key === key ? result : null;
-	const pageData = current?.page || seed;
+	const previous = enabled && result?.scope === scope ? result : null;
+	const current = previous?.key === key ? previous : null;
+	const pageData = enabled && (current?.page || seed);
 	return {
 		data: pageData?.status === "ready" ? pageData.data : null,
 		revision: pageData?.revision,
-		filters: pageData?.data?.filters || result?.page?.data?.filters || seed?.data?.filters,
+		filters: pageData?.data?.filters || previous?.page?.data?.filters,
 		error: current?.error || (pageData?.status === "missing" ? "El registro ya no está disponible para este perfil." : null),
 		pending: pageData?.status === "pending",
 		parameterWrite: pageData?.parameterWrite === 1,
 		accept(page) {
-			setResult((current) => current?.key === key && current.page?.revision > page.revision ? current : {
+			setResult((current) => current?.scope === scope && current.key === key && current.page?.revision > page.revision ? current : {
 				key,
+				scope,
 				page
 			});
 		},
