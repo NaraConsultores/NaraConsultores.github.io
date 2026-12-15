@@ -115773,7 +115773,8 @@ function requestIssues(d) {
 		if (d.departurePortId && d.departurePortId === d.arrivalPortId) issues.arrival = "El puerto de llegada debe ser distinto al puerto de despacho.";
 	} else if (d.mode && d.mode !== "Terrestre") {
 		if (!d.departure && !clean$9(d.originCity)) issues.departure = "Indica el punto o la ciudad de origen.";
-		if (!d.arrival && (d.scope === "terminal" || !clean$9(d.destinationCity))) issues.arrival = "Indica el punto de llegada o la ciudad final.";
+		if (!d.arrival && d.scope === "terminal") issues.arrival = d.mode === "Aéreo" ? "Selecciona el aeropuerto de llegada." : "Selecciona el puerto de llegada.";
+		else if (!d.arrival && !clean$9(d.destinationCity)) issues.arrival = "Indica el punto de llegada o la ciudad final.";
 	} else if (d.mode === "Terrestre") {
 		if (!clean$9(d.originCity)) issues.originCity = "Indica la ciudad de origen.";
 		if (!clean$9(d.destinationCity)) issues.destinationCity = "Indica la ciudad final.";
