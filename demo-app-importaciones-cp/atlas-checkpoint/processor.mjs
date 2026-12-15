@@ -138167,9 +138167,37 @@ function alignChargeContext(before, after, stored) {
 	}
 	return aligned;
 }
+function replacesCancelled(payments, id, row, expected) {
+	if (!id || !row.documentId || !row.paymentId || !expected?.paymentId || expected.paymentId === row.paymentId || !equal({
+		...row,
+		paymentId: expected.paymentId
+	}, expected)) return false;
+	const history = payments.filter((p) => p.applications?.some((a) => a.obligationId === id));
+	return history.at(-1)?.id === expected.paymentId && history.some((p) => p.id === row.paymentId && p.status === "remanente_cancelado");
+}
+function alignSummaryFollowups(before, stored) {
+	const exp = stored.expediente;
+	if (!exp?.id || exp.id !== before.expediente?.id || !exp.importaciones?.services?.length || !stored.payments?.length) return stored;
+	const prior = new Map((before.expediente.importaciones?.services || []).map((s) => [s.id, s]));
+	const services = exp.importaciones.services.map((row) => {
+		const expected = prior.get(row.id);
+		return replacesCancelled(stored.payments, row.id, row, expected) ? expected : row;
+	});
+	return {
+		...stored,
+		expediente: {
+			...exp,
+			importaciones: {
+				...exp.importaciones,
+				services
+			}
+		}
+	};
+}
 function mergeWorkspace(resource, before, after, stored, path, purchaseChargeEdit) {
 	if (purchaseChargeEdit && ["servicios-contexto-guardado", "costeo-contexto-reporte"].includes(resource)) stored = alignChargeContext(before, after, stored);
 	if (!before || !after || !stored) return merge(before, after, stored, path);
+	if (resource === "resumen") stored = alignSummaryFollowups(before, stored);
 	if (["servicios-contexto-guardado", "costeo-contexto-reporte"].includes(resource) && stored.expediente?.id && stored.expediente.id === before.expediente?.id && before.expediente.id === after.expediente?.id && Date.parse(stored.expediente.updatedAt) < Date.parse(before.expediente.updatedAt) && Date.parse(before.expediente.updatedAt) < Date.parse(after.expediente.updatedAt)) before = {
 		...before,
 		expediente: {
@@ -138540,10 +138568,13 @@ async function applyServiceWritePages(stored, changes, { allowCreate, purchaseHe
 			if (movedPaymentId && [
 				"resumen",
 				"compras-facturas",
-				"compras-cotejo"
+				"compras-cotejo",
+				"importaciones-agencia",
+				"importaciones-servicios"
 			].includes(resource) && Array.isArray(prior.paymentIds) && Array.isArray(persisted.paymentIds) && !equal(prior.paymentIds, updated.paymentIds)) {
 				const ids = persisted.paymentIds;
-				if (!equal([...prior.paymentIds, movedPaymentId], updated.paymentIds) || new Set(ids).size !== ids.length || ids.includes(movedPaymentId) || !prior.paymentIds.every((id) => ids.includes(id))) mismatch(path + "/paymentIds");
+				const additions = new Set([...prior.paymentIds, movedPaymentId]);
+				if (additions.size !== prior.paymentIds.length + 1 || !Array.isArray(updated.paymentIds) || updated.paymentIds.length !== additions.size || !updated.paymentIds.every((id) => additions.delete(id)) || new Set(ids).size !== ids.length || ids.includes(movedPaymentId) || !prior.paymentIds.every((id) => ids.includes(id))) mismatch(path + "/paymentIds");
 				prior = {
 					...prior,
 					paymentIds: ids
@@ -138567,7 +138598,23 @@ async function applyServiceWritePages(stored, changes, { allowCreate, purchaseHe
 				};
 				updated.members = updated.members.map((m) => summary(m, true));
 			}
-			data = merge(prior, updated, persisted, path);
+			if (resource === "documentos" && prior.documentServiceRows && persisted.documentServiceRows && !equal(prior.documentServiceRows, updated.documentServiceRows)) {
+				const summary = changes.find((c) => c.resource === "resumen" && c.key === key)?.previous.workspace;
+				if (summary?.expediente?.id === key && summary.payments?.length) {
+					const services = new Map(summary.expediente.importaciones?.services?.map((s) => [s.documentId, s]));
+					const rows = new Map(prior.documentServiceRows.map((s) => [s.documentId, s]));
+					const documentServiceRows = persisted.documentServiceRows.map((row) => {
+						const service = services.get(row.documentId);
+						const expected = rows.get(row.documentId);
+						return service && expected && service.paymentId === expected.paymentId && replacesCancelled(summary.payments, service.id, row, expected) ? expected : row;
+					});
+					data = merge(prior, updated, {
+						...persisted,
+						documentServiceRows
+					}, path);
+				}
+			}
+			data ??= merge(prior, updated, persisted, path);
 			if (page.workspaceRetained === true) {
 				if (!change.retainWorkspace || packed(persisted)) mismatch(path);
 				if (change.addService) data = change.addService(data);
