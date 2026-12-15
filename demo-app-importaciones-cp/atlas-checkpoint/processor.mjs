@@ -1250,9 +1250,21 @@ function initializeDocumentCatalog(state) {
 		documentCatalog: structuredClone(DEFAULT_DOCUMENT_CATALOG)
 	};
 }
+function agencyDebitService(document, members) {
+	if (!document?.id || normalize$6(document.type) !== "nota de debito") return;
+	for (const exp of members || []) {
+		if (!document.expedienteIds?.includes(exp.id)) continue;
+		const imp = exp.importaciones;
+		const link = imp?.reimbursementLinks?.find((row) => row.noteDocumentId === document.id);
+		const support = imp?.taxSupports?.find((row) => row.documentId === document.id);
+		const service = imp?.services?.find((item) => normalize$6(item.type) === "agencia" && (link?.serviceId && link.serviceId === item.id || support?.relatedDocumentId && support.relatedDocumentId === item.documentId));
+		if (service) return service;
+	}
+}
 function documentCatalogEntry(document, state) {
 	const catalog = getDocumentCatalog(state);
 	const type = normalize$6(document?.type), version = document?.versions?.at(-1), name = normalize$6(version?.fileName);
+	if (type === "nota de debito" && (!document.catalogTypeId || document.catalogTypeId === "soportes") && agencyDebitService(document, state?.expedientes)) return catalog.find((entry) => entry.id === "agencia") || null;
 	if ((!document?.catalogTypeId || ["servicios", "boletin"].includes(document.catalogTypeId)) && [
 		"factura servicio",
 		"factura de servicio",
@@ -48092,7 +48104,8 @@ function documentFields(state, exp, doc, context, period, common) {
 	const original = doc.versions.at(-1).fileName || doc.title || "";
 	const bl = common && group ? group.shipmentDocument : metadata.number || metadata.reference || shipment.reference || shipment.bl || exp.warehouse?.document;
 	const fallbackNumber = doc.title?.replace(/^\d+\.\s+|\.[a-z0-9]+$/gi, "");
-	const supplier = service?.supplier || metadata.supplier || invoice?.supplier || exp.supplier;
+	const debit = agencyDebitService(doc, context.members);
+	const supplier = debit?.supplier || service?.supplier || metadata.supplier || invoice?.supplier || exp.supplier;
 	return {
 		referencia: common && group ? group.shipmentDocument : exp.id,
 		expediente: exp.id,
@@ -48100,7 +48113,7 @@ function documentFields(state, exp, doc, context, period, common) {
 		oi: oiOf(exp),
 		proveedor: supplier,
 		proveedorCorto: supplierCode(state, exp),
-		numero: service?.number || invoice?.number || metadata.number || fallbackNumber,
+		numero: debit ? ["Nota de débito", tax?.number || metadata.number || fallbackNumber].filter(Boolean).join(" ") : service?.number || invoice?.number || metadata.number || fallbackNumber,
 		boletin: tax?.reference || tax?.number || metadata.reference || metadata.number || service?.number || original.match(/\bL[ -]?\d+\b/i)?.[0] || fallbackNumber,
 		tipoEmbarque: /a[eé]re/i.test(exp.transportType || "") ? "Guia" : "BL",
 		transportista: family === "embarque" && /a[eé]re/i.test(exp.transportType || "") ? shipment.carrier : "",
@@ -114745,7 +114758,7 @@ function visibleSession(state) {
 			tariffHistory: [],
 			sharedServices: (state.privateEvidence.sharedServices || []).filter((row) => row.expedienteIds?.some((id) => ids.has(id)))
 		} : void 0,
-		accountingDeliveryCurrentById: Object.fromEntries(expedientes.map((exp) => [exp.id, accountingDeliveryCurrent(state, exp)])),
+		accountingDeliveryCurrentById: Object.fromEntries(expedientes.map((exp) => [exp.id, state.scopedCosteoReport && state.projectedCaseExpedienteId ? accountingDeliveryVisibleCurrent(state, exp) : accountingDeliveryCurrent(state, exp)])),
 		paymentStatements: roleOf(state) === "Pagos" ? state.paymentStatements || [] : [],
 		paymentSupplierConfig: roleOf(state) === "Pagos" || isPurchaseChief(state) ? state.paymentSupplierConfig || [] : [],
 		comprasOrderSources: state.projectedPurchaseReview ? state.comprasOrderSources : projectOrderSourceBalances(state, (state.comprasOrderSources || []).filter((source) => expedientes.some((exp) => exp.company === source.company && exp.supplier === source.supplier) && canReadDocument(state, state.documents.find((doc) => doc.id === source.versions?.at(-1)?.documentId))).map((source) => ({
@@ -125826,7 +125839,7 @@ async function transferPending(iterable, upload) {
 }
 //#endregion
 //#region src/adapters/web/startupRead.js
-var webCheckpointContract = "af79eb40eba6493922e64d5b26ab16514babedda88a85089a30f7e25db2c6f5d";
+var webCheckpointContract = "a145841d65082708b97d57e1775bcd91f4493c497820075f10c6e8447892693e";
 var webReaderContract = "operativas-6";
 var startupRequest;
 function stateReadPath(simple, contract, after, reader = "", page) {
@@ -129366,6 +129379,7 @@ function accountingDocumentContext(state, folder, documentsByCase, documentLooku
 				]),
 				services: (importaciones?.services || []).filter((item) => item.documentId).map((item) => ({
 					...select(item, [
+						"id",
 						"documentId",
 						"number",
 						"type",
@@ -129376,8 +129390,10 @@ function accountingDocumentContext(state, folder, documentsByCase, documentLooku
 				taxSupports: (importaciones?.taxSupports || []).map((item) => select(item, [
 					"documentId",
 					"number",
-					"reference"
-				]))
+					"reference",
+					"relatedDocumentId"
+				])),
+				reimbursementLinks: (importaciones?.reimbursementLinks || []).map((item) => select(item, ["noteDocumentId", "serviceId"]))
 			},
 			compras: { invoices: (compras?.invoices || []).filter((item) => item.documentId).map((item) => select(item, [
 				"documentId",
@@ -138926,7 +138942,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 }
 async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false, queryScope, canonicalContextIds, privatePurchaseResource = /\/atlas-demo-web-255\/?$/.test("https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/atlas-demo-web-256") ? PURCHASE_REFERENCE_CASE : void 0, privatePurchaseCaseIds } = {}) {
 	const prior = state.checkpoint;
-	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "af79eb40eba6493922e64d5b26ab16514babedda88a85089a30f7e25db2c6f5d" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
+	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "a145841d65082708b97d57e1775bcd91f4493c497820075f10c6e8447892693e" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
 		designVersion: "v18",
 		deferArticleMaster: true,
