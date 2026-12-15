@@ -49937,7 +49937,9 @@ function reduceFinance(state, action) {
 		"advanceLinks"
 	]) next[key] ||= [];
 	const historicalDefaults = action[REPLAY_LEGACY_COSTEO_SOURCES] === true;
+	const serviceMembers = action.type === "PAY_CREATE" && action.payload?.source === "importaciones" ? new Set(action.payload.obligation?.expedienteIds || []) : null;
 	next.expedientes = next.expedientes.map((exp) => {
+		if (serviceMembers && !serviceMembers.has(exp.id)) return exp;
 		if (createsStatementPayment || accountingIds && !accountingIds.has(exp.id)) return exp;
 		if ((singlePayment || addsPayment || appendsCreditNote || linksAdvance || editsStatementSupport) && hasFinanceDefaults(exp.costeo, costeoFields) && hasFinanceDefaults(exp.accounting, accountingFields)) return exp;
 		return {
