@@ -41492,6 +41492,8 @@ function followupHistory(payment) {
 	labels.respuesta_recibida = "Respuesta de soporte recibida";
 	labels.soporte_revisado = "Soporte revisado";
 	const requests = new Map((payment.supportRequests || []).map((row) => [row.id, row]));
+	const firstRequest = payment.events?.find((row) => row.action === "servicio_seguimiento_reactivado" && row.previousRequest)?.previousRequest;
+	const initialDocument = firstRequest ? firstRequest.documentId || void 0 : payment.supportDocumentIds?.[0] || payment.documentId;
 	let reference = payment.initialGetpay?.reference || "";
 	return (payment.events || []).map((record) => {
 		const event = record.action === "reserva" && payment.status === "cubierto_nota" ? {
@@ -41507,6 +41509,7 @@ function followupHistory(payment) {
 		const request = requests.get(event.requestId);
 		const support = event.action === "soporte_solicitado" ? request : request?.response;
 		if (event.action === "getpay_informado") reference = data.reference ?? "";
+		if (event.action === "servicio_seguimiento_reactivado") reference = event.getpayReference ?? "";
 		const label = event.action === "getpay_informado" ? data.registrationOnly ? getpayRegistrationLabel(data.reference) : followupLabel(data.status) : labels[event.action] || event.action?.replaceAll("_", " ") || "Registro anterior";
 		const details = [];
 		if (event.action === "jde_informado") details.push(data.status, data.batch, data.document);
@@ -41519,13 +41522,13 @@ function followupHistory(payment) {
 			})].filter(Boolean).join(" "));
 			if (event.transferReference) details.push("Transferencia " + event.transferReference);
 		}
-		details.push(data.observation || event.observation || support?.observation || creation && payment.comments);
+		details.push(data.observation || event.observation || support?.observation || creation && (firstRequest?.comments ?? payment.comments));
 		return {
 			...event,
 			label,
 			observation: details.filter(Boolean).join(" · "),
 			reference: event.getpayReference ?? data.reference ?? reference,
-			documentId: data.documentId || event.documentId || support?.documentId || (creation ? payment.supportDocumentIds?.[0] || payment.documentId : void 0)
+			documentId: data.documentId || event.documentId || support?.documentId || (creation ? initialDocument : void 0)
 		};
 	}).reverse();
 }
@@ -51545,7 +51548,13 @@ function reduceImportaciones(state, action) {
 					},
 					events: [...previous.events, ...item.events.map((event) => ({
 						...event,
-						action: "servicio_seguimiento_reactivado"
+						action: "servicio_seguimiento_reactivado",
+						documentId: item.documentId,
+						getpayReference: item.getpay?.reference || "",
+						previousRequest: {
+							documentId: previous.supportDocumentIds?.[0] || previous.documentId || null,
+							comments: previous.comments || ""
+						}
 					}))]
 				})
 			};
