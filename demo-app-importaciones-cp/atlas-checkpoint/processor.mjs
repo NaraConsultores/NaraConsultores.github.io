@@ -137010,7 +137010,7 @@ function saveSupplierCatalogRecord(endpoint, api, catalog, expected, onSaved) {
 		return true;
 	};
 }
-lazy(() => import("./chunk-SupplierCatalog-B4bdYj3J.mjs"));
+lazy(() => import("./chunk-SupplierCatalog-CTzlZdEf.mjs"));
 async function openServiceSupplierDialog(api, item, onSaved) {
 	if (!canConfigureCatalog(api.state, "serviceSuppliers")) return;
 	const endpoint = api.adminEndpoint || api.serviceCaptureEndpoint;
