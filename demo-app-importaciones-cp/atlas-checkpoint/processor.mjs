@@ -119682,6 +119682,10 @@ for (const [id, label] of fiscalNames) components.set(key$1(label), {
 	id,
 	udc: null
 });
+function allowsSignedJdeAmount(id, udc, expected21) {
+	if (udc != null && Number(udc) !== Number(id)) return false;
+	return id === "32" || id === "21" && expected21?.amount < 0;
+}
 function expectedForNativeJdeDetail(expected, actual, source) {
 	if (source?.normalized !== false || source.aggregation !== "COMPONENT_RAW_SUM_BEFORE_ROUNDING") return expected;
 	const existing = new Set(expected.map((row) => row.id));
@@ -121437,7 +121441,7 @@ function compareJdeCosts(expected, actual, { legacyTotals = false } = {}) {
 		const key = keyFor(row);
 		requireCondition(expectedMap.has(key), `Concepto JDE sin correspondencia: ${key || "sin código"}.`);
 		const reported = Number(row.amount);
-		requireCondition(Number.isFinite(reported) && (reported >= 0 || key === "32" && (row.udc == null || Number(row.udc) === 32)), "El importe JDE negativo solo es admisible como ajuste UDC 32; su diferencia requiere revisión.");
+		requireCondition(Number.isFinite(reported) && (reported >= 0 || allowsSignedJdeAmount(key, row.udc, expectedMap.get("21"))), "El importe negativo requiere un ajuste UDC 32 o un descuento neto UDC 21 en la liquidación de esta OI.");
 		actualMap.set(key, (actualMap.get(key) || 0) + toCents(reported));
 	}
 	const lines = [...expectedMap.entries()].map(([id, row]) => {
