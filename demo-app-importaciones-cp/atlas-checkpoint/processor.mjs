@@ -128643,7 +128643,7 @@ function projectPaymentMovements(state, documentFor) {
 		original: row.documentId ? documentFor(row.documentId) : void 0,
 		search: {
 			query: observedRecordSearchText(row),
-			supplierCode: supplierFilterText(row.supplierCode || supplierFilterCode(state, row.supplier, row.company))
+			supplierCode: supplierFilterText(supplierFilterCode(state, row.supplier, row.company))
 		}
 	}));
 	return {
