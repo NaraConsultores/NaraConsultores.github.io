@@ -829,6 +829,4545 @@ function authorizedBuyers(provider, state, company) {
 	const entry = (state?.providerBuyers || providerBuyers).find((item) => item.proveedor === provider && (!company || !item.company || item.company === company));
 	return entry ? [entry.principal, ...entry.otros] : [];
 }
+var liquidacionFormatoLayout_default = {
+	source: "SRC-156 / Formato A1:G50 / DEC-174",
+	page: [595.2, 841.8],
+	left: 20.85,
+	top: 53.85,
+	width: 552.8,
+	columns: [
+		90,
+		72,
+		84.6,
+		94.2,
+		81,
+		90,
+		66.6
+	],
+	rowHeights: [
+		25.8,
+		18,
+		14.4,
+		14.4,
+		14.4,
+		14.4,
+		14.4,
+		15.6,
+		16.2,
+		28.2,
+		18,
+		14.4,
+		14.4,
+		14.4,
+		14.4,
+		14.4,
+		18,
+		14.4,
+		14.4,
+		14.4,
+		14.4,
+		14.4,
+		14.4,
+		14.4,
+		14.4,
+		14.4,
+		14.4,
+		14.4,
+		14.4,
+		14.4,
+		14.4,
+		14.4,
+		14.4,
+		14.4,
+		14.4,
+		14.4,
+		14.4,
+		14.4,
+		14.4,
+		14.4,
+		14.4,
+		14.4,
+		14.4,
+		14.4,
+		14.4,
+		27,
+		14.4,
+		32.4,
+		14.4,
+		14.4
+	],
+	merges: [
+		"A2:G2",
+		"B4:D4",
+		"B6:D6",
+		"C48:E48",
+		"C49:E49"
+	],
+	labels: {
+		"A2": "Reporte de Liquidación",
+		"A4": "Factura No.",
+		"E4": "Fecha factura:",
+		"A5": "Declaración No.",
+		"C5": "ID No.",
+		"E5": "Fecha costeo:",
+		"A6": "Proveedor:",
+		"E6": "Doc. Embarque:",
+		"A7": "Control",
+		"C7": "Bultos :",
+		"E7": "T/C C$",
+		"A8": "Mercadería :",
+		"C8": "Incoterm:",
+		"E8": "F.Importación",
+		"A9": "Numero OI:",
+		"C9": "Encargado:",
+		"E9": "F. Meta",
+		"D10": "Dólares",
+		"E10": "Córdobas",
+		"F10": "UDC",
+		"G10": "Estructura",
+		"A11": "Gastos Exteriores",
+		"A12": "Monto",
+		"A13": "Flete",
+		"A14": "Seguro",
+		"A15": "Otros",
+		"A16": "Total gastos exteriores",
+		"A17": "Gastos Internos",
+		"A18": "Póliza de Importación",
+		"A19": "(DAI) Derechos Arancelarios a la Importación",
+		"A20": "(ISC) Impuesto Selectivo de Consumo",
+		"A21": "(ISC) Impuesto Selectivo de Consumo",
+		"A22": "(TSIM) Tasas por Servicios A La Importación",
+		"A23": "(SPE) Servicio Por Trasmision Electronica",
+		"A24": "(SPE) Servicio Por Trasmision Electronica",
+		"A25": "Escáner (servicio por seguridad Aduanera)",
+		"A26": "Almacenaje de Mercancía",
+		"A27": "Total Impuestos",
+		"A28": "1 .Servicios de Agencia",
+		"A29": "Pagos cuenta cliente",
+		"A30": "Transporte local",
+		"A31": "2. Almacén",
+		"A32": "3. Transporte",
+		"A33": "4. Seguro",
+		"A34": "5. Gastos en origen",
+		"A35": "6. Gastos en destino",
+		"A36": "7. Transito Local",
+		"A37": "8. Manejo",
+		"A38": "Total gastos internos",
+		"C39": "Total Gastos Internos",
+		"C40": "Costo Total",
+		"C41": "IVA 15%",
+		"A44": "Observaciones:"
+	},
+	cells: [
+		{
+			"address": "A1",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "B1",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "C1",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "D1",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "E1",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "F1",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "G1",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "A2",
+			"style": {
+				"fontSize": 14,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "B2",
+			"style": {
+				"fontSize": 14,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "C2",
+			"style": {
+				"fontSize": 14,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "D2",
+			"style": {
+				"fontSize": 14,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "E2",
+			"style": {
+				"fontSize": 14,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "F2",
+			"style": {
+				"fontSize": 14,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "G2",
+			"style": {
+				"fontSize": 14,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "A4",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "B4",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "bottom": "thin" }
+			}
+		},
+		{
+			"address": "C4",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "bottom": "thin" }
+			}
+		},
+		{
+			"address": "D4",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "bottom": "thin" }
+			}
+		},
+		{
+			"address": "E4",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "F4",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "bottom": "thin" }
+			}
+		},
+		{
+			"address": "G4",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "A5",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "B5",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "bottom": "thin" }
+			}
+		},
+		{
+			"address": "C5",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "D5",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "bottom": "thin" }
+			}
+		},
+		{
+			"address": "E5",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "F5",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"top": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "G5",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "A6",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "B6",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "bottom": "thin" }
+			}
+		},
+		{
+			"address": "C6",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "bottom": "thin" }
+			}
+		},
+		{
+			"address": "D6",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "bottom": "thin" }
+			}
+		},
+		{
+			"address": "E6",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "F6",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"top": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "A7",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "B7",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "bottom": "thin" }
+			}
+		},
+		{
+			"address": "C7",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "D7",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "bottom": "thin" }
+			}
+		},
+		{
+			"address": "E7",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "F7",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "bottom": "thin" }
+			}
+		},
+		{
+			"address": "A8",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "B8",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "bottom": "thin" }
+			}
+		},
+		{
+			"address": "C8",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "D8",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "bottom": "thin" }
+			}
+		},
+		{
+			"address": "E8",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "left",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "F8",
+			"style": {
+				"fontSize": 12,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "FF0000",
+				"fill": "FBE5D6",
+				"borders": {
+					"top": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "A9",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "B9",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "bottom": "thin" }
+			}
+		},
+		{
+			"address": "C9",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "D9",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "bottom": "thin" }
+			}
+		},
+		{
+			"address": "E9",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "left",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "F9",
+			"style": {
+				"fontSize": 12,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "bottom": "thin" }
+			}
+		},
+		{
+			"address": "D10",
+			"style": {
+				"fontSize": 12,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "E10",
+			"style": {
+				"fontSize": 12,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "F10",
+			"style": {
+				"fontSize": 12,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "G10",
+			"style": {
+				"fontSize": 12,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "A11",
+			"style": {
+				"fontSize": 14,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "left",
+				"fontColor": "000000",
+				"fill": "E7E6E6",
+				"borders": {
+					"left": "thin",
+					"top": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "B11",
+			"style": {
+				"fontSize": 14,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "left",
+				"fontColor": "000000",
+				"fill": "E7E6E6",
+				"borders": {
+					"top": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "C11",
+			"style": {
+				"fontSize": 14,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "left",
+				"fontColor": "000000",
+				"fill": "E7E6E6",
+				"borders": {
+					"top": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "D11",
+			"style": {
+				"fontSize": 14,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "left",
+				"fontColor": "000000",
+				"fill": "E7E6E6",
+				"borders": {
+					"top": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "E11",
+			"style": {
+				"fontSize": 14,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "left",
+				"fontColor": "000000",
+				"fill": "E7E6E6",
+				"borders": {
+					"top": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "F11",
+			"style": {
+				"fontSize": 14,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "left",
+				"fontColor": "000000",
+				"fill": "E7E6E6",
+				"borders": {
+					"top": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "G11",
+			"style": {
+				"fontSize": 14,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "E7E6E6",
+				"borders": {
+					"right": "thin",
+					"top": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "A12",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "thin",
+					"top": "thin"
+				}
+			}
+		},
+		{
+			"address": "D12",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "E12",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "F12",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "G12",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "dashed",
+					"right": "thin",
+					"top": "thin"
+				}
+			}
+		},
+		{
+			"address": "A13",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "D13",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "E13",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "F13",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "G13",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "dashed",
+					"right": "thin"
+				}
+			}
+		},
+		{
+			"address": "A14",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "D14",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "E14",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "F14",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "G14",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "dashed",
+					"right": "thin"
+				}
+			}
+		},
+		{
+			"address": "A15",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "D15",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "E15",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "F15",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "G15",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "dashed",
+					"right": "thin"
+				}
+			}
+		},
+		{
+			"address": "A16",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "thin",
+					"top": "thin"
+				}
+			}
+		},
+		{
+			"address": "B16",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "top": "thin" }
+			}
+		},
+		{
+			"address": "C16",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "top": "thin" }
+			}
+		},
+		{
+			"address": "D16",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "top": "thin" }
+			}
+		},
+		{
+			"address": "E16",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "thin",
+					"right": "thin",
+					"top": "thin"
+				}
+			}
+		},
+		{
+			"address": "F16",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "G16",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "dashed",
+					"right": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "A17",
+			"style": {
+				"fontSize": 14,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "left",
+				"fontColor": "000000",
+				"fill": "E7E6E6",
+				"borders": {
+					"left": "thin",
+					"top": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "B17",
+			"style": {
+				"fontSize": 14,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "left",
+				"fontColor": "000000",
+				"fill": "E7E6E6",
+				"borders": {
+					"top": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "C17",
+			"style": {
+				"fontSize": 14,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "left",
+				"fontColor": "000000",
+				"fill": "E7E6E6",
+				"borders": {
+					"top": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "D17",
+			"style": {
+				"fontSize": 14,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "left",
+				"fontColor": "000000",
+				"fill": "E7E6E6",
+				"borders": {
+					"top": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "E17",
+			"style": {
+				"fontSize": 14,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "left",
+				"fontColor": "000000",
+				"fill": "E7E6E6",
+				"borders": {
+					"top": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "F17",
+			"style": {
+				"fontSize": 14,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "left",
+				"fontColor": "000000",
+				"fill": "E7E6E6",
+				"borders": {
+					"top": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "G17",
+			"style": {
+				"fontSize": 14,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "E7E6E6",
+				"borders": {
+					"right": "thin",
+					"top": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "A18",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": true,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "B18",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "C18",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "E18",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "F18",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "G18",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "dashed",
+					"right": "thin",
+					"top": "thin"
+				}
+			}
+		},
+		{
+			"address": "A19",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "B19",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "C19",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "D19",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "right": "thin" }
+			}
+		},
+		{
+			"address": "E19",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "thin",
+					"right": "thin"
+				}
+			}
+		},
+		{
+			"address": "F19",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "G19",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "dashed",
+					"right": "thin"
+				}
+			}
+		},
+		{
+			"address": "A20",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "B20",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "C20",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "D20",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "E20",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "thin",
+					"right": "thin"
+				}
+			}
+		},
+		{
+			"address": "F20",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "G20",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "dashed",
+					"right": "thin"
+				}
+			}
+		},
+		{
+			"address": "A21",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "",
+				"fontColor": "808080",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "thin",
+					"bottom": "dashed"
+				}
+			}
+		},
+		{
+			"address": "B21",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "",
+				"fontColor": "808080",
+				"fill": "FFFFFF",
+				"borders": { "bottom": "dashed" }
+			}
+		},
+		{
+			"address": "C21",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "",
+				"fontColor": "808080",
+				"fill": "FFFFFF",
+				"borders": { "bottom": "dashed" }
+			}
+		},
+		{
+			"address": "D21",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "",
+				"fontColor": "808080",
+				"fill": "FFFFFF",
+				"borders": {
+					"right": "thin",
+					"bottom": "dashed"
+				}
+			}
+		},
+		{
+			"address": "E21",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "",
+				"fontColor": "808080",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "thin",
+					"bottom": "dashed"
+				}
+			}
+		},
+		{
+			"address": "F21",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "",
+				"fontColor": "808080",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "G21",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "center",
+				"fontColor": "808080",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "dashed",
+					"right": "thin"
+				}
+			}
+		},
+		{
+			"address": "A22",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "B22",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "C22",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "D22",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "right",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "E22",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "F22",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "G22",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "dashed",
+					"right": "thin"
+				}
+			}
+		},
+		{
+			"address": "A23",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "B23",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "C23",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "D23",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "E23",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "F23",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "thin",
+					"right": "dashed"
+				}
+			}
+		},
+		{
+			"address": "G23",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "dashed",
+					"right": "thin"
+				}
+			}
+		},
+		{
+			"address": "A24",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "",
+				"fontColor": "808080",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "B24",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "",
+				"fontColor": "808080",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "C24",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "",
+				"fontColor": "808080",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "D24",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "",
+				"fontColor": "808080",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "E24",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "F24",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "G24",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "dashed",
+					"right": "thin"
+				}
+			}
+		},
+		{
+			"address": "A25",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "B25",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "C25",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "D25",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "E25",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "F25",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "G25",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "dashed",
+					"right": "thin"
+				}
+			}
+		},
+		{
+			"address": "A26",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "B26",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "left",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "C26",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "D26",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"right": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "E26",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "F26",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "G26",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "dashed",
+					"right": "thin"
+				}
+			}
+		},
+		{
+			"address": "A27",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "thin",
+					"top": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "B27",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"top": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "C27",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"top": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "D27",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "bottom": "thin" }
+			}
+		},
+		{
+			"address": "E27",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "thin",
+					"right": "thin",
+					"top": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "F27",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "G27",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "dashed",
+					"right": "thin"
+				}
+			}
+		},
+		{
+			"address": "A28",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "B28",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "left",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "C28",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "right",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "D28",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "right",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "E28",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "F28",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "G28",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "dashed",
+					"right": "thin"
+				}
+			}
+		},
+		{
+			"address": "A29",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "808080",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "B29",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "left",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "C29",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "right",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "D29",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "right",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "E29",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "F29",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "G29",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "dashed",
+					"right": "thin"
+				}
+			}
+		},
+		{
+			"address": "A30",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "808080",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "B30",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "left",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "C30",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "right",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "D30",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "right",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "E30",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "F30",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "G30",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "dashed",
+					"right": "thin"
+				}
+			}
+		},
+		{
+			"address": "A31",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "B31",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "left",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "C31",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "right",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "D31",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "right",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "E31",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "F31",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "G31",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "dashed",
+					"right": "thin"
+				}
+			}
+		},
+		{
+			"address": "A32",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "B32",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "left",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "C32",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "right",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "D32",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "right",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "E32",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "thin",
+					"right": "thin"
+				}
+			}
+		},
+		{
+			"address": "F32",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "thin",
+					"right": "dashed"
+				}
+			}
+		},
+		{
+			"address": "G32",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "dashed",
+					"right": "thin"
+				}
+			}
+		},
+		{
+			"address": "A33",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "B33",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "left",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "C33",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "right",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "D33",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "right",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "E33",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "thin",
+					"right": "thin"
+				}
+			}
+		},
+		{
+			"address": "F33",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "G33",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "dashed",
+					"right": "thin"
+				}
+			}
+		},
+		{
+			"address": "A34",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "B34",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "left",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "C34",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "right",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "D34",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "right",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "E34",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "F34",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "G34",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "dashed",
+					"right": "thin"
+				}
+			}
+		},
+		{
+			"address": "A35",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "B35",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "left",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "C35",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "right",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "D35",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "right",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "E35",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "F35",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "G35",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "dashed",
+					"right": "thin"
+				}
+			}
+		},
+		{
+			"address": "A36",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "B36",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "left",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "C36",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "right",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "D36",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "right",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "E36",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "F36",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "G36",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "dashed",
+					"right": "thin"
+				}
+			}
+		},
+		{
+			"address": "A37",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "B37",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "C37",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "right",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "D37",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "right",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "E37",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "F37",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "G37",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "dashed",
+					"right": "thin"
+				}
+			}
+		},
+		{
+			"address": "A38",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "left",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "thin",
+					"top": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "B38",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"top": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "C38",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "right",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"top": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "D38",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"right": "thin",
+					"top": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "E38",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"top": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "F38",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "G38",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "dashed",
+					"right": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "A39",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "B39",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "C39",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "E39",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "F39",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "G39",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "right": "thin" }
+			}
+		},
+		{
+			"address": "A40",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "B40",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "C40",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "E40",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "F40",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "G40",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "right": "thin" }
+			}
+		},
+		{
+			"address": "A41",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "left": "thin" }
+			}
+		},
+		{
+			"address": "C41",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "D41",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "E41",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "F41",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FBE5D6",
+				"borders": {}
+			}
+		},
+		{
+			"address": "G41",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "right": "thin" }
+			}
+		},
+		{
+			"address": "A42",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"left": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "B42",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "bottom": "thin" }
+			}
+		},
+		{
+			"address": "C42",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "bottom": "thin" }
+			}
+		},
+		{
+			"address": "D42",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "",
+				"fontColor": "808080",
+				"fill": "FFFFFF",
+				"borders": { "bottom": "thin" }
+			}
+		},
+		{
+			"address": "E42",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "",
+				"fontColor": "808080",
+				"fill": "FFFFFF",
+				"borders": { "bottom": "thin" }
+			}
+		},
+		{
+			"address": "F42",
+			"style": {
+				"fontSize": 11,
+				"bold": true,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "bottom": "thin" }
+			}
+		},
+		{
+			"address": "G42",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"right": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "A44",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "B44",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "C44",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "D44",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "E44",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "F44",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "G44",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "A45",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "B45",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"top": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "C45",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"top": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "D45",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"top": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "E45",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"top": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "F45",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {
+					"top": "thin",
+					"bottom": "thin"
+				}
+			}
+		},
+		{
+			"address": "G45",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": true,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "C47",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "D47",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "E47",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "C48",
+			"style": {
+				"fontSize": 20,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "bottom": "thin" }
+			}
+		},
+		{
+			"address": "D48",
+			"style": {
+				"fontSize": 20,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "bottom": "thin" }
+			}
+		},
+		{
+			"address": "E48",
+			"style": {
+				"fontSize": 20,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": { "bottom": "thin" }
+			}
+		},
+		{
+			"address": "A49",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "C49",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "D49",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "E49",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "F49",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		},
+		{
+			"address": "G49",
+			"style": {
+				"fontSize": 11,
+				"bold": false,
+				"italic": false,
+				"underline": false,
+				"align": "center",
+				"fontColor": "000000",
+				"fill": "FFFFFF",
+				"borders": {}
+			}
+		}
+	],
+	logo: "iVBORw0KGgoAAAANSUhEUgAAAk0AAABCCAYAAABKM+KkAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAgY0hSTQAAeiYAAICEAAD6AAAAgOgAAHUwAADqYAAAOpgAABdwnLpRPAAAAAlwSFlzAAAh1QAAIdUBBJy0nQAAN4pJREFUeF7tXQl8XFW9TqrP9T2VKm0yS0JL2ySTliQzae2SmZuURZ4goNgHCMqiIG64gGyiAQG7JDN3krl3klIRWRQpPpVF1OeCC0WQsgpCkSKbSotgWSqotHnfd+5MO5nOcs6dJZNw8vudX5fce+7/fOfcc/73v3z/ujr9oxHQCGgENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAjoBHQCEwkAv3T6oz+1+9q/fi3/qklBOrHzU/mXFXi73Vj9bU0eC3LVEMA66sS69Ztn1N8vRvARaWtWLH+dflX3Fi9Sl+8tq5OnydT7Q2ezOPB4cYDrn9as3HZm5oN8x2zlsdnesK23983tG9Tz0jA22Pv5zdGu7291rv9htXjjwyHPUbygMZI4sB080as9/oiifenm8dIHJr5e/7dF7YivN9rJBeL/vpGOvzLrHafYc1pXBZvajashtkHrHo7wMw8cPXh63Z1YeMirn4j0d24DPgb9hGZc1TJv/uXJjxuxdb3aQSKIbA39opKrl/Vvr2R4f8WeyP2M+6hWXtYseHU/O9bg8OHtAbj75dt7Z1DS/Nh0BqMNcr2k75u3n4Ds2oeJC3gVEJgrJ4KUVNPci8eZt7IyFyPYXVCMVpK5ccTSRzm60kc7Y0kToEC80V/xL7QF7FMb8Reh4P2Gq9hXYd//xz//o0vYt8J5ecuKEmP4P83pxuuexx//0u6oZ8nMn+P6zejj3vE/ZHEhlR/N+Df13oN+1LcP4R7vswD3lHi6uqoRFE+bkaeSLLL05ds8S0f8XIcjaG1b6nT1qzcixS4cI6B/weBaRwY/wz4Poz5+3PmHFXy703G8AFT6Q3SY6ktBLxGohf7RtXWc7F3Be/XY2JvM6z13EN9PbYx88CBt9YWau6kMYybX98WNB8MBM2/yDZcH8unNLUHzfcEQuaf5fuKPdkWir7XnfT6Lo1AQQT6p4VCa/9j9gFr397QZzU7FiJYdnrtQ/zh5PFQdr6Il381Ds/LPBHrRigvt+Fl3wQF5hkoNf/G38cmqkGm5yHbesrMIdJCgk3x/JR8d+D3P8KmdAXkHMCfZ0Lmk/xh63Bar6gAQpGa7Vscnc7xv5aVqUCg/w2+vtGItzdxGfB8bkLmM2LvaOodXqZfVo1ApRCAYnIw1vbOCVnfRfdJC3JZ92LP+gj2pDdXCoNq9dvZObQ3FJznoeiMybXYTliTTsknH/o4Bm2nXF/mGBSw59o6V8+t1nj1c6YyAnC/0BTcbIzs09SXDPnD9kG+SPJDvnDiDG8kmYDS8QMoF3fyiwwv8TYcov+q0U1mK2SzZ4aHhQmWVhKfkYxCOXopl7yOgme9gE3paW5OGO8Pcd0oxnmO1xg+zjGVj3b7+0b39S1eN13EPrwWfrAeMO//DSygDHPjnhglGPPzD19kdMFrAXI9xolBAO7/E2tXaUq9dxH7Sc8UsLi2d0Y7oLj8Q1rJCZkvtu032JVfaYqfraI0BYKxjXPmfOaNE7PS9FMnNwIwk9KKJNxrkdElUBo+ANfaF2BNsnFI/h8arEa5FQ2XB+hOKF2vov2bChee9woOxJfZxHMyG5QY/Ptv6YZr/p59DZSaf6TvF/2JZj8KuS9y4gD6p0FZmo9rvo64p1fcyJx6xiMp9986yHyWJzx8lD+SDDcaa1vp2hPWqCn409SzLuTrTd7tBrdy3oP5e7apJzZ7CkKsh1QjCGC9XlzzShM+WrDHfQ+QTeq4zPbu+JFQml5VUJoemLOo/225l8pYfVt3/HLZvnhdWzA6PNkxrJHX5rUhBg94rzHkY6yPLzKCQGvrdFgTvuHrtX5LBQVKwj9dHXgRG8qQ/RJe6mdTsQGMT/oD/u9u/Hk72q+peKDvH0Ip+x6UmfV45pV07eFQ/Ab+z8psuM+k8pNudANmX4P7qMRchmu+6fj+k+vhWvuE8P2vWPG6BliHnBin8lnEnL6sbWJcYftbcFWeBYVsBZXOhiVWc7PR/6apsJKodIo5UnRZAJ9/0j0LjLa4alSUDeFa3b0OI9aTs5cMzJgKuOox1CACiNnz9drXKe97Yq26W+fYu7bheTvcPDMU2jipP9LaQ/ELlCxDIfOKfEoO91v0tVFBadrZ3hU9sgZXoRaplhBg0HbjsrVNjT3Dyxx3UxJxPCIQ+884/OVeXFiIhNVFxLVYT6A9gL//DvffjL/fCOXhavw9CcvE1xAAfhaecUqjYR3D+CcnTuiSzuaI3SZihZZHvbPeHZ+5F6xcMw+84q2Nh/a/xQ1ec+YMvZH3I/PlP2cvSc5gnyL+CO4zPpMKWn63EtxNkcTdkPmnwOK3GNt9wkrFAz9iUfmTdD1aO3HtFtyzARvhMJ55IjZgg+MUweWT9KuQ2T6cb5VNHeN/SijCxvBF+LPfVTOSuFcozN/E3DCw/zbI8Wu3a8TNutL3vLYQ8B20bjrW2CNKax3vBj48B12tcbwbfsMeFHGVBj42VdzeEfvfs0NrmRE8KX+Y7o94phsVlJwxBG1/NN9g5ywa8qGvbdL9BWPPt3Ss3GdSgqeFrjgC9XAfvcsXHl6EQ/3DeDGHqOQ4B6FMfIq1Hdc/hYPw91AIbsE919MiBOvDKmSafM4PFxVe+j5/n9U+p+fSveccPPRG4aYSfBoTx6lDOZghR0WokMLEcXl7hw8hPYGnz14KfI6glQpjvgBUCCOOlcX6BdpdVKZS7sEiCiYUKMfl+Hvct9YXtj/a2DOyzEmXnzy8ICL4G/OtuJnvgKL1lXcuXf1ftPIJ5dVNw71iY4UMXL8i8QABsJNV+az4W64fUDICCElYgrW+XWW94x1/oKln5V6u1jjeC/IOMeYSH5V/V3kuPiJe4YdiyYOeoA7mhda+C665x6WVnFDslUDnQCCfuMyCU7JaBWO3+Xyfn/TB9BM0fVPzsTRXkg+JwcvYDL4CJeCXjAkp9GLyoE/FDj1IGgAGfDtxTfYZ3j77AwyCJs/S9EVD8CtPnEJUbMZo2WFcFoLXNxbciCL2/RjPUfmy4pihQm4pKoQMhPaEE6eKLEEjcQ36pYvxHjznqVS8V6EA6Rcc12RyNWKgDmuApS1lfSo2lAn9vacnMQ9fwgXXTDa+TKGeAcwmVHD9cI2ACwT4EajqhsZH2ZXl+BAS1lkVS5OReKKW9+Bi8Ld0Dy1tC8b/Las0tYXMTTP3Oz2vkgir1WolpSlkxvUHWLFZeo38nhYWHsowFx/LWB+81E8WeBlhFbBfxMH/R0dJsr7lMxIX895GZM3RbTbZYGNAO1xyx2JcmwuMmwrOJroo3Wx4xLjZGG4F79T7BHeKYa8FZj8VVisqpgxyz7sBWluB9dW0PpEjqvFQ4bqryR/KqB5vkfzfOsN4bWQV1uSsaaHcIiCygpUUF7rkh092+7z0fe9c+vX/YvyeyrOh4P1gMh/6UHLOUVFyoDRdVVcHy3WOH3o22oNDv5FVwAKhGILPYx8sdd70/ZMcAS6cRhzk3h7GKtnfFhaj/O635/H7B6Ek/QTXJmCROYlKkmf/xDsdt9rk/HHcOMlPYPN5vPAGZG1u7LU/WleebLd6xlIJ0sfexJF47sXMbIFbb6MTF5UnVgwBoIxlIPGnd9lIB+PNagp1BsUaNgLrlegFdkKR/MJk3sxrag60MFVDgB8vUJr+orLeaZmfacTnlyokyYCxByvx2Xl6rdMn73vWPw1Ky03ySo65A668T+TDORCKN6Ftke8vti3QFZ1T6rzp+yctAmP1jJURAbsR+yq03L5xBA7SBJxy0w07lqiRuSLuZAr8EINGQU5pI2Or4EEPhSrxmUrSAzAYndxWUIjAgI4gZlA2CDqFHHKlguqvJw9WE/mkaoSNPABFEMH8f1A7RKyXPWFR5qDyP1DuOefVbk3h0UbSS9DaqHZojdXznjR7frXlFh9EuX/qOaZqy8PnUSbnY2HiXf2NfUMhVasq9tpHGHNX6mLHnny2iluQewkVrYLPxfvB8ILWhYl3tnQlPJVtqz3YT9+ewqIoDQJlEszdkqSWsDK91LogFsyrNHWbh0Gp+pd0f8HYPfn2fwSUv62yWOWei/lIXgoErP906uGp/RB3ys0yMtWWPbBwTcOk0iECK9a/gXXbPGFrFQ5nuOFyBHbD0oGDGa4qlCwxQE4JZuypwCabuayY4o9Aygux+TB9Ny/7OAPa4XI6g9l2asvS3dV8ARgDhriyj+DZpEO4N18mGn6/FZapEWbc1UKZBNa6gqyqnFaP+g6KTneHltpd/qWI1xPxZdVtmJ+VIivUsI9j4gA3q2KSUylpBJ+XB+z5PCCrLTOfh/fixFxyiiSRCDJdq4wjn+eJ2F/ypLJMmblWDMdK/h6yfEFFcRH7DCoJqCnOOUbADF/xYaVi0bU2N/QM7Z0LD+5t7V1mGw5Q1HSLnoy0+vMC3Yj3qWBrC8ZWoZ0RCEY/BOXl3Tz8C81VS8jshYLzsqySA1fepvz8THX1rYrxTG2hmJ173vqntXXFPlxJrPL1jfm6ENid1tZhHjE/NNwqo4hw72nvjC9s7YoeDUvb58E7tbLasiMu7dyA0V9wviv53ir1Tf4cbDysAUbKgFwxNIzb2Yrf34SD+1SWD6mFLzqlQRa9eKze03PJPMQwxTHWYlkv5As6rzHkjtagqChFLmDwPMuzpJSnh3PHPQnagt9BuT1xBmkTJvAHcpyseohAgf9+yYeI1JjH6nHQnKkqn9rBVPQQg4ubnGbDn6T1KJfY/Jpl8oRQSiLWHWUmiFUqTUSXfa65wTtxDORSS3dXOuAL45jK4r0L7uwvTlgxZigukAMu9aJznon5TijQeVPgpZYxLpp5YHIGnl0knGC8XJQ116Ha0rXa4ygusW/jAN6MP6WtL9IKTAHrEJSRv+Pw/1Vbt3lSASWnTjmeCePJt6/wHYMlaoOC/DvbggP/k/t9HXwX+rlXoS/J8i/yZWIwZ6iHF7+qbaEZyRfDxXN8QXdsdiA09BmM/edgNv8b3J3S5WPKOT48/48LFiB7tNZ/xNehMfJphycp54u+EwfY73HwXTRDMChPvPm7/JiO1dNqRvqDYlxKqazBixl7VH451HrcC2ZsZCSegIPqZ/lcdoyFgvXwyw1LBprVei/b1fW+3pErFQ+RMVj7PlsNpQkuHXwwJKFcKh1ySkqGQt+sw5fLigO3V3I553kilZJd4wBJbPbcMMMWv1cnc6wA7lSeaHmqxvrJfku4nzoVBJTWEyoXJEou6ePrsyJ4tiQXnCMfs/yycXLiesyLoZA8U85D0WVfW1LEkXu46gSNSPfQD1X6bQ0O5q03R0URCqJK/brn57Sv2TfXTjk/GH0/5HpFRbYKXQsFKLYhH49US/fqFszzCJ4tXYKmQnKOQWG7q7m5xomcGQfgmPjzpILTHYevWrJTp+IuynaS1kxHjkl7Idp3C2eqiXIDz+G6mEOTUCs/Y/VNyxNBzOE1eYkjI9Z2cGvFHQthdX/IsYR4pgdVDhGhuGJOqiEp6R9UCTdVxqJ6LWS5M9uCORPuTVhPNkywNWyXoggZz9lTabI68+4jagpEWRRSkXZfJfdu5jptgptV0K0ojJmZsnuFVpWcXYx+zlVaI8jMhUWuO1P+BbB0Brria5RcXpLxRG4PW1hMbq4LnbIHY/m8kLDmSMcz4VB+ed78NaLYeq6f9uDgoUpZeEHz9lzUBeTLgvJ1rdvxVuA+BL8P7hH8TvxgiboEskrTNVRAtl0WNszzL9xkoFfjnBDPSPEPfbaQmR+H1x8aEYQ8Na1LAIGm9PDwcmw0qIlX5MtQ1MtLDBUIgq3a3OV6EGOxMAYUP87tHqEigviZNfncP5USvimcCMKl9GJRfDPwx6HzpzkHX1kFxVS45r4JbFCmhUH/ySdImQFZHy5bY3ygLEO+E9sC2o74rmrpTjalyDyUK27sxB2i+HV5xgBsGMNItn4y1G93xpL4WPZ6wXUX4Ln/xJ+gybCfxAFONuzy4WjYj6Ff+awwgcPQ4kqt63z9Iq7qDOm5Sq/5iPXNbCVUXW5Yy5HBrPSeYZ2M53hDJlp3/EQcjC9JH45BZKPherjTXpRuQabpy7qZcB0K8eZiLIdFrEdNyYk92NICotw8P1AeBtX6M3PWm1vQvXJ2e8h8lnhA9r/A0vMntIfL18yH0e8LKhi27+GWXPE63P9xFbcr8MGYzD+WYxzsB/09IfDhWLgmgrGrS38P1N8c6TtAUnlYwbRY8gOFE5+SCSKTfmgNXcgA9sZw4j2FWb53VQLHoW9d3mgMvquGhrCHKE7tPwbx51UAX8CcfozKYrXGwVgNObb4DJlR28+oAj+TUzPRvhTu52/4e+2vwtX5eayHk+jyLFtDUDCUHsTAyblrhJUCjPvp+fH32QfhXjneHSjMUFZ+yRitcsnP0kUOLvZX0JI4mK+DS6d3/PpB1m2vNSDK1LBILVLYqViVSwbhgjYshBDYm2Rx5JojGW+11nnqOfWYP8VAbK6LRM7AehXZmw5J7oW1+7Q8PqlCvRkZtsyYUonDSSkFN0JBsHAADiu0G1WtGx2LR7zZeLSHEJgeMqXjb6AgXJ7vPGPQOw7vWxQUkR1Q2lbkmqOWYLQPisX6QDA+JGKugrFP4c8Tyta6oieizyshK2SQVD6D0Z9kKiTt7YN+yHOf9P1C6TMvBuYfLcc42rrMk9q7zc85MWkxE1iuZwB6zSpNtJbg5bq1yAu2NV9WhcrLXIvXMqOMLkdmoBXbZITrJpK4grXtanEs42QC5QOsJd8pOKaI9ZCnZ3BedcaCr19R/FhOYXCu42FnnVaNl4fptf4DUI6mgtQMjLuQWWdpjLjeZvTEHRcC5hNKSuH5zLTQGfYWZsBWbm7H6psNq4GxdOOeQR6u5SNeNynO8rKS6yupUIbH2gn+of3l+y/9SrrtMV9q/EzCArzbsuhWCpafoqVP4V1DrGpiXNwgg65VlBAceD9s61KPlQwsGgjgOdKxQ1B2XmWplExs6AKDVezH8oe+uaO1I5qXPHQug6FVYriCsRc68tSbm9M5tHeh4HW3c5x53/xQ/EDIK+9WC0avz9xToXSdAuykLH60RqFhrVQunpnZex0dNXzGksenWEApXXO+xVOvng4zBZuM5IdlimmmSsFcy3pO5Vjo1eiD2VWFlSZ7B0gjESRbuRcgPU7f4mveDIVBmZ8JLPRViWeqynwsjnqx1qQtAHRvpUvHwL3kw1wia1VO6aR7ZqoyqNM9I/YkSSwYn9i0fChvfbFKzD1pI4olkmTLj+sfKQcJMCgozlNxC2JvQ6H03e7LlKXlJ9JKCN0pnbktLcWwJY0BLE3bZZ+Fa7cw0SCz3/2WDMyAZeIp+T5i2+d15Y9nAqXC+5VKsQRjd6+YQF5CZDaerqLgQulJpJUmWthh3fmZAnZ/DYRWVT0ettg6qt7vGcfTmyyaEouX+WnvolW+6glW+ScJC1vY+rSo8VZk84W1g3EuPyjHV2DlR+Y8gVxbUFJkLBP31DmEihX9Ad7zFL9+x4D7n2or0L40iARRLAPbpQ97+27DuFm4T1VT+BlXlPk1WZrktXW3KICrEhsXsbdWu6yQG+oKZuyWOmfi44SZlbJrjFlzEfshz/5f20VSSlZrJ91czt3D+BZmm7lZJa2d5jEqBz4sKj/Ldte3dccOQB/y2WnB2KZCFDEYT0xNpthQqfPmBjveM2fOZ94IWW+QnStehyLEuygt5i0amIX/2yZ9fzC2obJWZLdIVOk+1oCDmVsiNsBxk5SDpbZKQyv4GIfp3D4TY2Jad+EMHcF4bv+IxXVrQXZZGTx9a/GlK4KAC46PRJPVCGhnfJDK16+QO5K8diI2I2b50bJDZnuWECpH80XWMivz2mLzkfl7liJyxo8g9V4QlBZbq+Pcc9YF5OSiNbWU5hCiurNEMrBYvGuGNaccGIo+kEwAhZDFvuWC4YVSYP24qutIuGHV682BDuQE2fc733W+8GgE6yx39YY86wd4fj1zjgOh6AooDlLuGuewjW1wm+kEi86o9IGNZ7UHza9mz2VrMP5lRSXn8vzrAUSU3ebtCjLtSNEgFJm6Fa8TLOod5j7zQ4Ot5WhtC2PtiCU7HLJulZYXgfTtndGOtLCIuSJxqPRck7+JbtiODvMdpbQW7LHlsKqW+r4o349snAbZukjYeDYju+yQbNOo8kMn9gZw3AzP8oaTFzEzqeghxAB4fLU1gEhwYsVWeXr/NCp4OHCli4Q27Z8E51Ylf0AWiuD5onhnb+rh5Keqd9j1T2s8IN7kjyQO5AeCN2wPMgYrVUKIZYRKalAcfqFkZYJSANexCC6deeAVbwV2d6rgB3nvR6zeBWTrL6WB4+iTeF+OZHmNWcvXkRi1SDkLp/ySiKsJWx/HR9kqEWBfIn677jfsH6uSeZJKpbjc5Vv/HhyOTrUEOVeq84FgbW80rB5mtKo2JqWICgFGcjGC9b+v9lz7RX94CFnRu37qGcStooTg4P6aG3yFG1CB9JHxNK3BgUPGz9SK1yFVXiWeaWempSV71js7L95bBLXLWtlCsefmBC/Myc/EvkXJmWAsGOiEIhoyzxOB8igSXI4mAsydoGxpMkw894GOjv53OOMeA+t5PKlyP679W2vIjJOpvbQWPQ39HAOL5vJ5+w3MmjQKlOBmQkq3/EuGch09iRXVsEyUbwtL94SDuy/Zgk0lgc2lOHeKSKe2NmRmL5VfpvL2KGqQhdcuxXxeI53aLvhZvu7KtC4rPautK8WgOC6DV0hRIPuMkq6DX785MroE8x3H4bU5FeMnbcmQf39UDlEcZijpwnHtg3WLZ7yg/hyUP+I6LqlZyMJDAoRh30YlDAkh+WODEAQO5bgTitZKMd/86Mhf3LssHEzFMOE6agiTBbl6P77wyCIXrmgU2k5cKErpKDZg/GVPxDKB+Qbp9z6VaAGF+sbM8ldOjIt5l/RBinimts4BV5mJnZ3xuUoKSjD29L7dg/7MmaS1A0oe4mzkFAdRb657IG8xZJaJUVQYb21szF0NYr/9Bma0dcWPg0vxJw4twMSwa2dhgxI9/dOIIeb6LZBLfq53YRwD+7kodlxKexVz8U8oXg9BcUq2dkfhda1eJrfr3YCHLL4Ef1Fs4xn3e8SZIH33XG6O1Y4TcD1QbObNxiWdwnIgF1NCIs/bvX3J5W5dE65ldXMjskdoQWNQPzbrXxUL7M+az8crXTMQWVadWGdyqfKpr3MWLa0OjxQO+h5rf6wLpudDUVZQbCp77Z10E4qv1bB1rIo7qlJjEO9O2L6ClpQcy7S+qS8ZwvpD7J8lz6FUWQzJdfVYOpjezavl5h7g9PlamK9i64DvmMcYPiBzjAsWDflwyMozQgfNp/dFyrobnKhQqLiGEOz9q+yDtb1zcCnklU63x/PuK1TXMdAVI5mnPHVBKL4HIz6xWLAguRfrp0EpfFpWoav8dVB2umKnpueqDUqrKsdTZWSkMhn77fwCwflu1lfF7kFZC9baUjossCnSbXWD4N2JjC5IFYItWoW6YoMo1LGo/5RcjM3+OrlDUdRp24ivt4MnRF6Fh/KrkMqSpydxKHlz0P5WbKMc/3uMtTc5kr8WkYIwBS4Fnsr15jCW71aDQ6ohYrZhHf9WDbcqKFYosgxIxTsFhXO0VuQTWaQ9w0dkT7cnPAj3kLxLuGrjiVg3VJlfDsSStVFCpgDGtKI+Rr6rbGzIN6SiNODaja0LB+cxVke1QaG4TOkQ7o5dlH4ndh38LOyqouQEYwi2zx2jR3chlKrfyMsEJSRk7vEuCGtdl/nx2lBIdlvgYNX559yFZmcaO8auqWAnj4uc1S+7P8gXzZ7f8pxAZe7F3zeKqu42GXuVzeU4DLfh0P0+YxeYYsuq69U46KQhQOYR+VngJvgpmoS7Rbgz7kdcy2GV5OuRlj/3hfW0wFBZ9Yfto5CRlcTcPSqnEGbNMQjwGEdRojxFbwf2qvXmdpJEsdIvkMOEL/CT/mhgeRAG2Ks0waCt8AxxbSTxoTSweNbtbt7Pyt1jrRo36Q7/1JclrbhOnbMI9g5FHKGw/VWJCVzECg2fWel1lIkFeauKkMoq77PlnMcUdcrdrOeYw8JcD+uPpXY4xh5mnI5qwzNstMfknxXbidIm78nE2qk3ZyrUm6OlZfCkfBsWM8mgBG2RlQlK30stXeB2y/pp6x7qgsL0iGw/sLK8knIxsgyMfFNkAifemXMegBJaS0oTXYWV/oAveljJXsBK4NjAlNwnmS9yqkDsraLqejhxJDNcSHyXqlE3IRYoLg7WEoNMtBpJKEwiGPNBb8/wcW4zQWTxVr4Om4PglOoZCfh6yVw+jMw/BHwqW5Z2K03O5mmZlc6IdFzALL+hoJRHQMyHuBBlnBRvgNuLRU2LZ1A6smMNJe6FYrAa2CHuRL6x5I5SjAuTFBZbczgc4of3q2gWpBK+KnOR81prbaYi4ukzEXOVt8j3HkoCsPsjsgFNFQx5LRjsL8ZzVGK7dniXVbd8CgPmoZC8XN35KPRu0XIuSto8h3YfP2A8kaH35Yof4UcElIY75A97dxYFN/2T1iAQWNOQ+YrPnx+fib6ekO0PffxjLnih8m0TLd3mYUruwqB5Z7ZCTitTKiNQysVHmVibDrh/CeM4S6VBabtVduzOdbHvZMrLcipq91d8vh+rKaNLofPEd9C66alMoeIB0oU2XCcmZCs2edY9upgxNo3LrB6mHPPQr1Z8EF9+KIJHQ44HZDcvWtvg3z+hViaNLk8W1WWcCFKtj3AyoBDgDauSyhd9zvGLul3WTQ1L1Bl8FfWSOgbfK1vBUP6FddZUn6V0PeLAgA1LfUh++VvbPeHho7gpKj0HF3uMxKF4v6TjfPwo2prmZxIlMQxVt6vsmFxe12uv3L35ijpnyNKTpAAghQfYp5uNy8YRFMpgus+y4Q6VzDnItaXi6yhLcCh26vXmnHp+qEhQxhax7gFWtzH7F3vbNXBBr/RhH0nFCeb8kIXS0ILD+9kaO0hFZhgy5H6e/YHXLkqUqPAzxR8q9JGoWm8Oz9/DnTS3a1UbZJKmAICCdUu7CG5Xp/WAK/UmlbnKLtSLub5e5f5KX0uFfdJYmvjei0Biw/pflU2p2IFDHiS0O5hyjGvPaAS5H9wuPc0Ru43BmSIWqswR89wU/OHk8Y7PXvJQQHA7xv3JiYneZ5D6ZW9iRiKzpbw91rtZJws4fcLJ5rLpWlQr9Fpg3IKoE+nv6LcqTNusVyZ9oKaDwA3re5V2qTjrXYGdu9f+fTowW+aAz7yG1iklDOAyTI/fKfNjFSVglV7rsu9E/ut2IA7y2PT4mO6OD5T7pZ8PF1uzMd5iIIuncmwc45kqWBZnD7kZP6ma8g9XLMIBLmRIQDkbFfX0XtvQc+nedWPFD2XUADsKB6N0UHWlD9HM/lu74xdm7wkp64yURUcoXkGzAHkoitYG47dJjwlZg+BaOmL8GhiDe3OQFiNpDCGTqzJRAXxUqihnyFDb3hocDGXKC/yulh6vZHZiKf3BclYyuavsXlK262gRYm01fBUrkaPJbJgMHmccAw7rO/ElfTWe8VXGQvl7Rw5v7B1ZJgLKDXMf8SXkfM0ru/UajbXvQozVaVDSFMpNMD4l8TkGAZYNyNwd1XMDZ/o9a9eRqC+tIAGLjyBN+0vA5hIcDL/GvyETmaMl3YqyB2HEfgl9XuftMVmTTBlfdXz6p2EurpJZH1nuXlcbiYp8KGh8qkqWoUMA6AYzEFNGLJVAc1hrE0dnjgXY/FwVw0pdDxzgHovvStluohVNhsJj1xpFeRdXONbV4dnfUhtX4gy3z1JZS+lrRZWBSFL+Y42xXQiLYDKCm+eV+x4oDUqcPaQLQHuu0g1upa2gAsjkkhJDxwH9U/lDGhlanbHj82HGAsXtCvxMZExvyao3B4qBtwKLjbIykXcq0LGm0808ti40l8DSJK2cAcM/LFiwcq/MZ+H+s2snpqlwvJkbjKp2D4tt4ssxis3pYYdnRdJa4+Y6ELpBkXoKSsId/ELDnxY24LM9vYnjG8PW4Z6e0f29vaPvhiK3wN83tG9TONaYjwRLMDgb9jkM1JWVGZswCmpa55VM2AlliGVLSEJIN+QsWtGMkX1QN63NScNO9IIs8RCWwqCChnGugcL4LSpIwt0mlNQyK0jj5oN9W48D63Xk/KnWYiLjPOZTvkaYEyD8MpXJSspIFxvkkib/5HrC+vqwG5lY6FqKSDU9X1gLnqXmuDnC+/gxxqTIruuKXhex7t1tcQORpTo797luFBnH5Y49SXKfwTv1MkMD3MyZ23tYvw1Kk7QbNjWWewqV9HAri+p9IqhaodI9LCT/pmUAf66seAvFLpgPdvvMMbXg41PNlRh7oa0jlreqQ1to6HCMX14JCZq3NDePr4FHpm0oIS9LK00h89HZoVXjC15LTpyqwoNSM9/OjtUVAeshU4kcU3ZsqtdBgXxx0lAO5JojBlHjhT6RWWepzVoukFpyQ5PY+Jj2z0NiEza/30ARYn08pF0njk4Fl2eKzWyy2SkXyHaJvtPZO89CGftKii4h3V89xj595pLkDLoPybLbuGxtk5PWf8k8WLJavX0jHY4iBBqDHtsgg7Q/kjxMKES9yCKMWKejCO5XIY8N2a+mew2KwO9FodaIXVklNBf+gvncupXZMnu5fEEl3+M9LmtanghiPmDdUlG8rYfz8AC5FWNPud4z2igysSTlwtz9wxtZPdeNAI6yLBnv41gebs9ak3VUPj29tol5fEi4zxkfxbVUSlPL5tsV95VpcaNbGTJJK8UOz5PlimjSi3gmWJFJsikZg2ZvpuXZzZy5vQfzQfoW1b1y1I0S6VbGfPexNIbigb8FB/6EFW5tCw6HVawkOJTvbmlxeM9y/IAFPR5V6Q+WmzXZ89bebX5OrY/oNW6KajsKbvxGJcWkO3ZK9rhXIK4TfXwcY9kIBfjvVIRhQXsVyqP7puCazJQf5XHuF6VVJvUPrCfeHns/f681gI1xIxQoxcNPenMrugky04tWGdD9Hz4+7misvgEZZbBSjfBgk91QocTAGmVFs2NUhPJFNl4EttJ9SJZd9DnkpPUnL8czYB1KXp9SJjdQGUpZiv4q+gRGJQdpyx8KhWvKCczs+8nfxNiGiaCph9J5qvohklxfaV4dj5E8AHIp0AxY97m1BtCqqIIBLJF2rkPUsdrZx0H5TWAtrke7vpSGfn6kXOpDKHXWLosbC1irrXfridkHJme42Rc9YbhTFeaMbujqZsH2T0Ow9Q2ye9Du64aPcYNHue/BAcbCuQqWltivWCy23HLI9ofDXaneHBSCdfmUU58v+maMfYOKEkLm8PGyjtWD/uAH8n0IQsfPuFGYaXWDkvG47LOEVTCPlY1Wd7o+oSitRn9XI6PuOvzJAHF3LWjeiLm5SyhgCnFQLCvjBgvZ9VLV65htQKJHtLVod6WUJ9WvqaKKUd7NBpYSKCTfZ2XzcaCyZEMk2cWYGZXMJBFXFbbiTjbf7h9al9APSqwoVKEvk4KjvtHmV0gF/QOpE4gLapdNJGs7ZPmO4tjoRvx0pV8eHG5fUVFkaOV0cwALS0xv8jcKGMDCmhD15gr9NPWs3MtrXAJ3tPvm8LMlP6ey3oXrFIpSWjbG4inhCEJcN9mHVPhVY+OqwfOVOUe+xeumY66fVJhrUW8uXSqn2JxX9vc48IPmiNoh567eXDnG4ZR6ianUmxtr64qCSib3z4Lu2GyM/W+y42cs1yzQHWT2FoIVH/dL806RamBe54CrZJzW7iGDJUhk5aVcMu8dg8s7OqJessK7bXAbNlGhhOVOmgqC48A9HyvH2qipPmiV8RmjUJ7gJnNSWck+XVnlKWI/w8w7T8/gvHFgwDzpYa0wspKrxF3RtYFq8bOy/OOz+RUfTp4tuItqUBGSkSkVvH8XDsFvkhiRNBKVVj4KLVDGieGQVahrSEXQ+hc4ZLoqvfBxuMFKI2kJBY0GLK55N9xCss50MvRIbCn70bCdRYMrPf50/4y7w7opXrg6ndUICo/MOA7WcVQYGwlLXRXO5fsJRfdB6WfRfRkerjjP1ziliZxfiKOSlpGYkhYAoRDVmu98z3ECmE3pAGYectlEk9UcQ0vXag9keFJeaYi90t7u1HHM9dMWGj5CycoWMn+bnRof6DA7QfApX+g3aG6es6j/bW5wU84arLIVJxBY/wa4D6U5pIQC2FmgpqUbkGrpHsZb+MKjEbzwX4NC82NBVCeysqQPBpkDJE3zvyq7bhQtX457BWnzKs+kexHEbgzSHv+FCBLM3pGPl0IUqSSHisxFrhUuSdTWwrhuprvR22e9d/qiK129iOVeY8gkmqdixRAYgqHcDX+PiuyO5dTeJDtnWN/PNy4ZblV5RvraRriT1eLYrHurmSJPNngVKy2zO3db3OCOUqlbCUXG7zIwm3UulQgjwfM1fdFQVd8DQb6p+BHJxAw3Fkw3a7HQPe3BoX1xcD0nrYSAiXpeaLCq8WKZ8iOtf39Yav4lKy+LwjJ+Jx8GKHkSV4lFau02V2d/kLZ0x49UUbxIaOnuo5ZWwfhPZMcuigQH94xnKvcayuyvs3Nob1icpK1usHJuylf0uJJyVr1vLsIZ+ydnO/Xn7EtwaN/CA1z5oNxDMRC13x4gAV52QCy/ypjijOfcrZJtloqJ+hbJIjOBoskSG90RLOcge4hO+HVOEDB4mxK3QRaQMw5/2t+HKgYuSBcruWjEPCnFoAil+/4yMpTX0zUpgvnBUJ/mA6PSjMNempICWG9ySUdB0kdb5SDFITrsbiN1NZOQL6lASgnKEINs+c6Pb/E1ZNyXtv7QLc4SI24kTRG7Slu1Wdqp3PxvBeVmGZneEbV4Jlgw/eFE3hR4Nzi5vQelU/ZXSV/HgT+hJIRQGvpVlJxC8UzC1ReMS7OgM1aHzOHZWAcWDp+uIlNrV4xlopR/SI0AJeMZeaXJfIlWMOUHlXAD15NSTFPQBJ1L/7QSHjn5bmWqPckSGY+ChoDpxK/4Ne/wMqnQFghuolvxBXxMthLAFFOyfKNfaZZvKjhCYRJ0BrtjMQTCDHQPDy/H7xnMLWP9mphrHJb156HYgZrAuoXB6HAxni6I67Lismpp5TBgWEVhcCxNcPn2WMeABPXAUhoz1rw9iRXgvvok+mTW2dq0BYvUFVgP0jxkWB/3CyJMuDtF3IpEYwkhltPAmB6VXls8RHvto5w5FFac+czc5ByL94sZrXTlUDkuoVEpRQbq20jrANnukZWP3GGZ8TcNB1+6N5QuMFnLvTtYu6gUMDJXcBlJYMhrGGfYBIXXr1h7D1aps6qofNYx2xPvpRIBKS2Y/mX5U+Cr+S4HuqMnqhz4OBA3tHVd2BxApnG5WyuwZD23QFd0Dggt5+9pIQK9SzB2s4LSAEvL4An58Jy3aHiWUmFdKCysUZfdX3t3fJWCTGA4j50Jt+gMFfzmIvaqFaVWFEu9PNjR0f+OtLztwTX7CmyJM0NuUvsK9wWeuaU04ebtjM8FnlfIr6fYK7TSVXO919yzmN0msu7Iyh2xY9hMrsMB+jsR3+KkS+fMWqKrCan6P3JSksez15IGAF9yH8XhJ71Jpw5hlgu53tOTGB8Thf6bGUQOOgPZTb+K1+1wgrlhTXIC72+kBQIMv6c2GInuSruvyrWgIC8VXGnrQAa+LwgFEfXq3DWhqGzNIAcFg7XVnz5ESeCqqDTBBZpIYg7OlW2skYZrN6isGazFF5qWO359WrZAZfFt3D/kAZO+IIE1rBOQQXY8A8Wh8HzQbWORZ8h2WsqlKzs/O6GIXpqZ1cji3FCa5C20oEfAc79BEldZHJnFinH/WNHF+S9g2VeudSzTD/cs1bWOsf2hZH44GeEkrmkLRk+TP+RQfwzuubaumIlg33PL3rqi5yELbTUUo0uRIRbLtjw7lpbY8/IKSvylwML8BJKwMh2Pvl6V78/cmCtrELIOKvTBOnD3oDTMBWr4xUahMEkXFKY82W5AYNePMV/a3mV+CVh+qmWheQKbwwYf+6D7Fl3RGjRPhpv3GyxALI9FbONsKI8Sy/S1cYmIHwFZptcY6QXPzCdxGFrY0EgqeKvgnBHV30FwyWKSkcRV5GLJRga1oxqYCeMQUcp91WYoTD+nApf91TkL8Ta45rs4OGQPjYpZmVJxSc9AHhL33QaupxsY64BD8wvMWqRLcbIoSplzx2xHjAclWxTmrALXYr09PQPkqGnZUuSt8u65EmTC3CqM33r47SnLoYgbTBXQJpO+k7FqbWOwP96DLeT8ctuEQkmlXGFceNYjCGofF1g9/eAr34Y+8A5Xfn6VEjRgraRLtoo7bD2sgqtcKE3rq2kNK4RHe9fAB1TiceQPxJIKvO6gUpGNEQ78D6lZWuKbWxee/c5c4+cHPuKdlIrWtnXHL881b/OD5jlKiqdCOn4m3pD3VTbZOaBlare8tNKZPxT3BhnrhGLBIXMbG/5vK/7vaffN3EKCSjUMYttag9GTa+U9qOKeofKosXphcu+zlzaBc4YWAJLl4Ust2rxwz3pUVBjwZYr0cLj51DZnWLOsX+RilvYvTXjQFzMAq0U0uZMuShxUrPn2Ai1I/MpkaQ0cBj/i1zcsCRfRksAAezKbVzMYWGX2VK4V2Za9jD1zZW0qm5IKjK/KdPXyK9FR2it72DuuaTF+2bH8X9qv33AwWMQryhAvLRM+KuiCAw3EihXjA2nh3sb8XqswPlkcsq4TH1W3yz6H71Y14/t8B8EKHkmqzLNDrhu2z6+Vw6JTuFTif5E9iKtxHQ7gvwY6B4TlNf3jUA0MqdZL+/WK7LWb6pCFcqEwKGTh0XITy1maJ7Bw6GBguL2y2KDUCIraor0k+5y2UPS9afwcJTF+u+y9Fb5uWyAYHZn8hJYqp2I5rsXGyyrkOdJu8fUm3CgDyqSaTBGHO5CUBNluPlHMNzICtm55IkzJzXpn6uv9ecd6Zj/ucCVZG9F+SRchDtArRHwN4pHgLjy6CfX2+EUsCDYLZHaUA+aJ6oPlcBxrxMRY9GihgDtqj5pVdHXS4iI5t8qHPeNV4NJjHUFL4Rm7mKEZzzTRyiYtwFivd0KOM7ITMtLriaWOVGN5FPAgOzoIa631dNPJ3odrXde2c/OeeMOJI93sJ7Cs78HQ7Ob55biH7mAckANotDjAdVQDLRi7PFv5bd1vcB4C1p9SkQ/WqsvyKacp15w8oSepFrrW5Iy/YYwQZLtJKQBaDWdahh5E7NTRKkoTshx3Zf7ygxFjflQFv3Jf65TfMf8IEs1Ea/CixnKsX90H4o0alo8EGLyrVghU8Pww8+53CCY+OFthopbNQFu6GhwXBeq9kaMm1fD/UHjEQbq7OXFFTzDGBv+/iVl9uP4e8QwEZeP/WEj1JgSefo8WIxx2ccScnC9iRvoSHyI1AtOlG5YMNDOY97U2uan0/hMRyIu4FJYAsZ4h3jxkqtEwN7flcm0yHR1zeBHmCTUPUftQFKGlRcO9XOL+iMUagg/gILVZlNlZw9J97rI80J0N2UuSR+G5Yi7EvIDVnnFktMRhTa8jL1shqw3nF3N7DsaJ+C3xnkBZLAuOTCDBeklc0dQzFEC/eIYkHiKN301hZfW3kxmEkOu7qlgLvMPWsepPrNwdTqxQfAiWlN/hoHyKcUP4+3aSMFa7ISbm76QVyB4t5PksFQYVeTCWi3OtBwYtQ8m5XqUvXov6aCRZzvmDgr/L8LzvAbuHWNBXFDQuFT9hVYr9Gf3+GkrTCXMXR73twfizsv36AlHy9YkfcqwxJkr23rJcx/lySrQ8IZjCQ+Z3ET910qIqU4JU7s2phZ4ZSI6vMGzid+xWcGRiMGjNSNyLzR709uMDyTks1qxDUO2p6PN80UR5i8RQuuGwiO76HX8fTpwPJesLLLALxecTTA9GWZX/QbD6+1iA12+MIih7uNV/QMIjXFHIQhBBi3lMwbUA7YTIAGtiE6gpmK7uR4o7CRHpkq1Go+Ka7wClMuXtG15OS4oolwPajFJkchQka7U/PHxUmiMICgXWm9xYIccR6flp7EFtQygtsveW5Tqw4UMGBLAnT2FdRVklP1X8eHGKXZyFvkdLkgdKD+L6BvAuHsdix8REBL/L4tgrlJH6aqx1ZgKyYLGsbJnXua3BV8lxcQ9rDyV66YJq6zZjOOwuwUH39aq3UMzMFWwNxeEsVVnmL4y/Pxdm88HojTEmVPsjY3b+ORir5+8R93QclNALUSRXuf9seaBkWAi6P7M1OBSim3H2koEZsNKMSsvNMyn1w/MJitc66XvLMffdZJqPr4Hi93m6MB1+rz3P50qu66nfN1xVzRGzjUHQ2GROpmmegdHYRBlA/jMRC2RY95FUE//3ZzTWkYOlAKnhhvXBqRAPNKUnGfNLd081mkJsCws1v7kUmXJZtKioy/Y5TtYqYpSWr1zvjcqYc2HjuOrHb6rc7GVxLCPPV/HXsIR5MoybX1/8ARN7BeeCFplqt+bmy96Ua+Ru5Mm3B5DKwM24VA58KjlunpF5Ty7KBYzpLbL9ZuMoe1+5rlPYgyd2sU+tp2MDxeKjNYdcS4wFAqHjESTVFCy8ZCbnV3LvyLH5Av6mFh56NBoBjYBGQCOgEdAIaATcIVA/5+Cb3lg3pk1+7uDTd2kENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAjoBHQCGgENAIaAY2ARkAj8FpD4P8BBsC+u5s7vRoAAAAASUVORK5CYII="
+};
+//#endregion
+//#region src/modules/administracion/costConcepts.js
+var COST_UDC_CODES = [
+	21,
+	31,
+	32,
+	35,
+	79,
+	80,
+	81,
+	99,
+	280,
+	282,
+	283,
+	300,
+	311,
+	540,
+	541
+];
+var DISCOUNT_REPORT_LABEL = "9. Descuento";
+var shortLabels = {
+	13: "Flete",
+	14: "Seguro",
+	15: "Otros",
+	19: "DAI",
+	20: "ISC",
+	21: "Otros ISC",
+	22: "TSIM",
+	23: "SPE",
+	24: "SPE adicional",
+	25: "Escáner",
+	26: "Almacenaje",
+	28: "Agencia",
+	29: "Cuenta del cliente",
+	30: "Transporte local",
+	31: "Almacén",
+	32: "Transporte",
+	33: "Seguro",
+	34: "Gastos en origen",
+	35: "Gastos en destino",
+	36: "Tránsito local",
+	37: "Manejo"
+};
+var REPORT_ROWS = [
+	13,
+	14,
+	15,
+	19,
+	20,
+	21,
+	22,
+	23,
+	24,
+	25,
+	26,
+	28,
+	29,
+	30,
+	31,
+	32,
+	33,
+	34,
+	35,
+	36,
+	37,
+	51
+].map((row) => ({
+	row,
+	label: row === 51 ? DISCOUNT_REPORT_LABEL : liquidacionFormatoLayout_default.labels[`A${row}`],
+	shortLabel: row === 51 ? DISCOUNT_REPORT_LABEL : shortLabels[row],
+	block: row < 19 ? "external" : row < 28 ? "customs" : "internment"
+}));
+var reference$1 = [
+	[
+		"flete-exterior",
+		"Flete exterior",
+		21,
+		13
+	],
+	[
+		"seguro-exterior",
+		"Seguro exterior",
+		31,
+		14
+	],
+	[
+		"spe",
+		"Transmisión electrónica",
+		81,
+		23
+	],
+	[
+		"seguridad",
+		"Seguridad aduanera",
+		80,
+		25
+	],
+	[
+		"almacenaje",
+		"Almacenaje de mercancía",
+		79,
+		26
+	],
+	[
+		"agencia",
+		"Servicios de agencia",
+		280,
+		28
+	],
+	[
+		"cuenta-cliente",
+		"Pagos por cuenta del cliente",
+		283,
+		29
+	],
+	[
+		"transporte-local",
+		"Transporte local",
+		540,
+		30
+	],
+	[
+		"almacen",
+		"Almacén fiscal",
+		300,
+		31
+	],
+	[
+		"transporte",
+		"Transporte de internación",
+		21,
+		32
+	],
+	[
+		"seguro",
+		"Seguro de internación",
+		31,
+		33
+	],
+	[
+		"destino",
+		"Gastos en destino",
+		282,
+		35
+	],
+	[
+		"transito",
+		"Tránsito local",
+		282,
+		36
+	],
+	[
+		"manejo",
+		"Manejo",
+		282,
+		37
+	],
+	[
+		"descuento",
+		"Descuento",
+		21,
+		51
+	]
+].map(([id, label, udc, reportRow]) => ({
+	id: `h1-${id}`,
+	label,
+	udc,
+	reportRow,
+	active: true,
+	version: 1,
+	source: reportRow === 51 ? "DEC-20261207-ATLAS-DESCUENTO-LIQUIDACION-01" : "SRC-156 / Formato; DEC-176",
+	block: REPORT_ROWS.find((row) => row.row === reportRow).block
+}));
+var discount = reference$1.find((item) => item.reportRow === 51);
+function costConceptCatalog(state) {
+	const catalog = state?.catalogs?.costConcepts || reference$1;
+	return catalog.some((item) => item.id === discount.id) ? catalog : [...catalog, discount];
+}
+function validateCostConcept(values, previous) {
+	const { udc, reportRow, ...fields } = values;
+	const explicitlyExcluded = udc === "no_aplica" && reportRow === "no_aplica";
+	if (!explicitlyExcluded && (udc === "no_aplica" || reportRow === "no_aplica")) throw Error("Selecciona No aplica en UDC y ubicación para excluir el concepto del costeo.");
+	const excludesCosting = explicitlyExcluded || (udc == null || udc === "") && (reportRow == null || reportRow === "");
+	const versions = [...previous?.versions || [], ...previous ? [{
+		...previous,
+		versions: void 0
+	}] : []];
+	const version = (previous?.version || 0) + 1;
+	if (excludesCosting) return {
+		...fields,
+		udc: null,
+		reportRow: null,
+		block: null,
+		costable: false,
+		version,
+		versions
+	};
+	const row = REPORT_ROWS.find((row) => row.row === Number(reportRow));
+	if (row && [
+		19,
+		20,
+		21
+	].includes(row.row)) throw Error("DAI e ISC se registran en el boletín de Servicios.");
+	if (!row) throw Error("Selecciona una ubicación de gasto o selecciona No aplica en ambos campos.");
+	if (!COST_UDC_CODES.includes(Number(udc))) throw Error("Selecciona un UDC del catálogo o selecciona No aplica en ambos campos.");
+	return {
+		...fields,
+		...fields.costable === false && { costable: true },
+		udc: Number(udc),
+		reportRow: row.row,
+		block: row.block,
+		version,
+		versions
+	};
+}
+function resolveCostConcept(state, line) {
+	const snapshot = line.costConceptSnapshot;
+	if (snapshot?.costable === false && snapshot.id && snapshot.udc == null && snapshot.reportRow == null && snapshot.block == null) return snapshot;
+	if (snapshot && REPORT_ROWS.some((row) => row.row === snapshot.reportRow && row.block === snapshot.block) && COST_UDC_CODES.includes(Number(snapshot.udc))) return snapshot;
+	const catalog = costConceptCatalog(state);
+	if (line.costConceptId) return catalog.find((item) => item.id === line.costConceptId) || null;
+	const discountRow = Number(line.reportRow) === 51;
+	const matches = catalog.filter((item) => item.costable !== false && item.block === (line.block || line.costBlock) && Number(item.udc) === Number(line.udc) && item.reportRow === 51 === discountRow);
+	return matches.length === 1 ? matches[0] : null;
+}
+function assignCostConcept(state, line, id) {
+	const entry = costConceptCatalog(state).find((item) => item.id === id && item.active !== false);
+	if (!entry) throw Error("Selecciona un concepto de costo activo.");
+	const snapshot = {
+		id: entry.id,
+		label: entry.label,
+		udc: entry.udc,
+		reportRow: entry.reportRow,
+		block: entry.block,
+		version: entry.version,
+		source: entry.source || "Catálogo de conceptos",
+		...entry.costable === false && { costable: false }
+	};
+	const costing = entry.costable === false ? {
+		costable: false,
+		costTreatment: "excluded"
+	} : line.costConceptSnapshot?.costable === false ? {
+		costable: true,
+		costTreatment: "cost"
+	} : {};
+	return {
+		...line,
+		...costing,
+		costConceptId: entry.id,
+		costConceptSnapshot: snapshot,
+		block: entry.block,
+		udc: entry.udc,
+		reportRow: entry.reportRow
+	};
+}
+function reportRowFor(charge) {
+	const tax = String(charge.id || "").split(":").at(-1);
+	if (charge.importedTax || [
+		"dai",
+		"isc",
+		"otros-isc"
+	].includes(tax)) return {
+		dai: 19,
+		isc: 20,
+		"otros-isc": 21
+	}[tax] || null;
+	return REPORT_ROWS.some((row) => row.row === Number(charge.reportRow)) ? Number(charge.reportRow) : null;
+}
+//#endregion
+//#region src/modules/importaciones/serviceDraft.js
+var serviceAmount = (value) => Number(String(value ?? "").replace(/(?:C\$|US\$|NIO|USD|\s|,)/g, ""));
+var roundService = (value) => Math.round((Number(value) + Number.EPSILON) * 100) / 100;
+var discountConcept = (row) => row.costConceptId === "h1-descuento" || Number(row.reportRow) === 51;
+var isDiscountService = (rows = []) => rows.reduce((total, row) => total + serviceAmount(row.amount), 0) < 0 && rows.every((row) => serviceAmount(row.amount) >= 0 || discountConcept(row));
+[
+	{
+		id: "boletin-seguridad",
+		description: "Seguridad aduanera",
+		udc: 80,
+		costConceptId: "h1-seguridad"
+	},
+	{
+		id: "boletin-transmision",
+		description: "Transmisión electrónica",
+		udc: 81,
+		costConceptId: "h1-spe"
+	},
+	{
+		id: "boletin-almacenaje",
+		description: "Almacenaje de mercancías",
+		udc: 79,
+		costConceptId: "h1-almacenaje"
+	}
+].map((row) => ({
+	...row,
+	amount: 0,
+	taxable: true,
+	costable: true,
+	block: "customs"
+}));
+function ordinarySupport(form) {
+	const type = form["Tipo de servicio"];
+	return Boolean(form._import_noAdditionalPayment && !form._import_insurancePolicy && type && ![
+		"Boletín de impuestos",
+		"Impuestos",
+		"Seguro"
+	].includes(type) && ![
+		form._import_dai,
+		form._import_isc,
+		form._import_otherIsc
+	].some((v) => serviceAmount(v) > 0));
+}
+function usesLineVat(form) {
+	return ordinarySupport(form) && !form._import_legacySupport;
+}
+function serviceTotals(rows, form = {}) {
+	if (usesLineVat(form)) form = {
+		...form,
+		_import_noAdditionalPayment: false
+	};
+	const exempt = Boolean(form._import_vatExempt ?? form.vatExempt), bulletin = Boolean(form._import_noAdditionalPayment ?? form.noAdditionalPayment);
+	const subtotal = roundService(rows.reduce((sum, row) => sum + serviceAmount(row.amount), 0)), byLine = !rows.length || rows.some((row) => typeof row.taxable === "boolean");
+	const taxable = exempt || bulletin ? 0 : byLine ? roundService(rows.filter((row) => row.taxable).reduce((sum, row) => sum + serviceAmount(row.amount), 0)) : serviceAmount(form["Subtotal gravado"] || 0);
+	const untaxed = exempt || bulletin ? subtotal : byLine ? roundService(subtotal - taxable) : serviceAmount(form["No gravado"] ?? subtotal);
+	const iva = bulletin ? serviceAmount(form._import_bulletinIva ?? form.iva ?? 0) : roundService(taxable * .15);
+	const dai = bulletin ? serviceAmount(form._import_dai ?? form.dai ?? 0) : 0, isc = bulletin ? serviceAmount(form._import_isc ?? form.isc ?? 0) : 0;
+	return {
+		subtotal: roundService(taxable + untaxed),
+		taxable,
+		untaxed,
+		iva,
+		total: roundService(taxable + untaxed + iva + dai + isc),
+		vatCalculated: byLine || exempt,
+		...bulletin ? {
+			dai,
+			isc
+		} : {}
+	};
+}
+//#endregion
+//#region src/modules/importaciones/serviceDocumentKind.js
+var taxFields = [
+	"dai",
+	"isc",
+	"otherIsc"
+];
+function serviceDocumentKind(service) {
+	if (service.insurancePolicy || service.noAdditionalPayment && service.type === "Seguro") return "insurance";
+	if (service.noAdditionalPayment && (["Boletín de impuestos", "Impuestos"].includes(service.type) || taxFields.some((field) => Number(service[field]) > 0))) return "bulletin";
+	return "service";
+}
 //#endregion
 //#region src/state/documentNaming.js
 var DOCUMENT_NAME_FIELDS = {
@@ -1274,7 +5813,7 @@ function documentCatalogEntry(document, state) {
 		const service = (document.expedienteIds || []).map((id) => state?.expedientes?.find((exp) => exp.id === id)).flatMap((exp) => exp?.importaciones?.services || []).find((item) => item.documentId === document.id);
 		const serviceType = normalize$6(service?.type);
 		const freight = ["transporte", "transportes"].includes(serviceType) && service.concepts?.some((concept) => [21, 540].includes(Number(concept.udc)) || /\bflete\b/.test(normalize$6(concept.description)));
-		const family = service && (type === "boletin" ? "boletin" : {
+		const family = service && (type === "boletin" && !(service.noAdditionalPayment && serviceType && serviceDocumentKind(service) === "service") ? "boletin" : {
 			agencia: "agencia",
 			almacen: "almacen",
 			flete: "flete"
@@ -2657,7 +7196,7 @@ var supportedTypes = [
 	"OS",
 	"0S"
 ];
-var columns$3 = {
+var columns$2 = {
 	company: 0,
 	order: 1,
 	type: 2,
@@ -2692,7 +7231,7 @@ function pedidoStatus(row) {
 }
 var pedidoCurrency = (value) => clean$24(value).toUpperCase() === "COR" ? "NIO" : clean$24(value).toUpperCase();
 function pedidoInScope(cells, context) {
-	return code$2(cells[columns$3.company]) === code$2(context.referenceCompanyCode) && code$2(cells[columns$3.supplier]) === code$2(context.referenceSupplierCode) && (!context.currency || pedidoCurrency(cells[columns$3.currency]) === pedidoCurrency(context.currency));
+	return code$2(cells[columns$2.company]) === code$2(context.referenceCompanyCode) && code$2(cells[columns$2.supplier]) === code$2(context.referenceSupplierCode) && (!context.currency || pedidoCurrency(cells[columns$2.currency]) === pedidoCurrency(context.currency));
 }
 function requirePedidoScope(context) {
 	if (!clean$24(context.referenceCompanyCode) || !clean$24(context.referenceSupplierCode)) throw Error("Para cargar Pedidos JDE, confirma el código JDE de la compañía y del proveedor del expediente.");
@@ -2705,7 +7244,7 @@ function decimal(value, label, location) {
 function parsePedidoLine(cells, context, source = { row: "sin identificar" }) {
 	const location = source.sheet ? `Hoja «${source.sheet}», fila ${source.row}` : `Fila ${source.row} de Pedidos`;
 	if (!Array.isArray(cells) || cells.length !== PEDIDOS_HEADERS.length) throw Error(`${location}: se esperan las 228 columnas de Pedidos JDE.`);
-	const get = (field) => clean$24(cells[columns$3[field]]);
+	const get = (field) => clean$24(cells[columns$2[field]]);
 	const order = get("order"), orderType = get("type"), suffix = get("suffix");
 	const orderLine = get("line"), shortArticle = get("shortArticle"), jdeArticle = get("article");
 	if (![
@@ -2732,8 +7271,8 @@ function parsePedidoLine(cells, context, source = { row: "sin identificar" }) {
 		orderSupplierCode: get("supplier"),
 		orderSuffix: suffix,
 		orderCurrency,
-		quantity: decimal(get("quantity"), PEDIDOS_HEADERS[columns$3.quantity], location),
-		unitCost: decimal(get(costColumn), PEDIDOS_HEADERS[columns$3[costColumn]], location),
+		quantity: decimal(get("quantity"), PEDIDOS_HEADERS[columns$2.quantity], location),
+		unitCost: decimal(get(costColumn), PEDIDOS_HEADERS[columns$2[costColumn]], location),
 		unit: get("unit"),
 		description: [get("description"), get("description2")].filter(Boolean).join(" "),
 		nativeJde: {
@@ -2999,7 +7538,7 @@ function configuredProjectionConcepts(config) {
 	}));
 }
 //#endregion
-//#region ../../../../../../../../MarlonAntonioVendaña/.codex/worktrees/atlas-reposicion-compania-20261211/atlas-gestion-compras/04_DEMO/02_app/node_modules/pdf-lib/dist/pdf-lib.esm.js
+//#region ../../../../../../../.codex/worktrees/atlas-reposicion-compania-20261211/atlas-gestion-compras/04_DEMO/02_app/node_modules/pdf-lib/dist/pdf-lib.esm.js
 /*! *****************************************************************************
 Copyright (c) Microsoft Corporation. All rights reserved.
 Licensed under the Apache License, Version 2.0 (the "License"); you may not use
@@ -32949,4462 +37488,6 @@ var PDFButton = function(_super) {
 	};
 	return PDFButton;
 }(PDFField);
-var liquidacionFormatoLayout_default = {
-	source: "SRC-156 / Formato A1:G50 / DEC-174",
-	page: [595.2, 841.8],
-	left: 20.85,
-	top: 53.85,
-	width: 552.8,
-	columns: [
-		90,
-		72,
-		84.6,
-		94.2,
-		81,
-		90,
-		66.6
-	],
-	rowHeights: [
-		25.8,
-		18,
-		14.4,
-		14.4,
-		14.4,
-		14.4,
-		14.4,
-		15.6,
-		16.2,
-		28.2,
-		18,
-		14.4,
-		14.4,
-		14.4,
-		14.4,
-		14.4,
-		18,
-		14.4,
-		14.4,
-		14.4,
-		14.4,
-		14.4,
-		14.4,
-		14.4,
-		14.4,
-		14.4,
-		14.4,
-		14.4,
-		14.4,
-		14.4,
-		14.4,
-		14.4,
-		14.4,
-		14.4,
-		14.4,
-		14.4,
-		14.4,
-		14.4,
-		14.4,
-		14.4,
-		14.4,
-		14.4,
-		14.4,
-		14.4,
-		14.4,
-		27,
-		14.4,
-		32.4,
-		14.4,
-		14.4
-	],
-	merges: [
-		"A2:G2",
-		"B4:D4",
-		"B6:D6",
-		"C48:E48",
-		"C49:E49"
-	],
-	labels: {
-		"A2": "Reporte de Liquidación",
-		"A4": "Factura No.",
-		"E4": "Fecha factura:",
-		"A5": "Declaración No.",
-		"C5": "ID No.",
-		"E5": "Fecha costeo:",
-		"A6": "Proveedor:",
-		"E6": "Doc. Embarque:",
-		"A7": "Control",
-		"C7": "Bultos :",
-		"E7": "T/C C$",
-		"A8": "Mercadería :",
-		"C8": "Incoterm:",
-		"E8": "F.Importación",
-		"A9": "Numero OI:",
-		"C9": "Encargado:",
-		"E9": "F. Meta",
-		"D10": "Dólares",
-		"E10": "Córdobas",
-		"F10": "UDC",
-		"G10": "Estructura",
-		"A11": "Gastos Exteriores",
-		"A12": "Monto",
-		"A13": "Flete",
-		"A14": "Seguro",
-		"A15": "Otros",
-		"A16": "Total gastos exteriores",
-		"A17": "Gastos Internos",
-		"A18": "Póliza de Importación",
-		"A19": "(DAI) Derechos Arancelarios a la Importación",
-		"A20": "(ISC) Impuesto Selectivo de Consumo",
-		"A21": "(ISC) Impuesto Selectivo de Consumo",
-		"A22": "(TSIM) Tasas por Servicios A La Importación",
-		"A23": "(SPE) Servicio Por Trasmision Electronica",
-		"A24": "(SPE) Servicio Por Trasmision Electronica",
-		"A25": "Escáner (servicio por seguridad Aduanera)",
-		"A26": "Almacenaje de Mercancía",
-		"A27": "Total Impuestos",
-		"A28": "1 .Servicios de Agencia",
-		"A29": "Pagos cuenta cliente",
-		"A30": "Transporte local",
-		"A31": "2. Almacén",
-		"A32": "3. Transporte",
-		"A33": "4. Seguro",
-		"A34": "5. Gastos en origen",
-		"A35": "6. Gastos en destino",
-		"A36": "7. Transito Local",
-		"A37": "8. Manejo",
-		"A38": "Total gastos internos",
-		"C39": "Total Gastos Internos",
-		"C40": "Costo Total",
-		"C41": "IVA 15%",
-		"A44": "Observaciones:"
-	},
-	cells: [
-		{
-			"address": "A1",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "B1",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "C1",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "D1",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "E1",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "F1",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "G1",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "A2",
-			"style": {
-				"fontSize": 14,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "B2",
-			"style": {
-				"fontSize": 14,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "C2",
-			"style": {
-				"fontSize": 14,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "D2",
-			"style": {
-				"fontSize": 14,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "E2",
-			"style": {
-				"fontSize": 14,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "F2",
-			"style": {
-				"fontSize": 14,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "G2",
-			"style": {
-				"fontSize": 14,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "A4",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "B4",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "bottom": "thin" }
-			}
-		},
-		{
-			"address": "C4",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "bottom": "thin" }
-			}
-		},
-		{
-			"address": "D4",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "bottom": "thin" }
-			}
-		},
-		{
-			"address": "E4",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "F4",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "bottom": "thin" }
-			}
-		},
-		{
-			"address": "G4",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "A5",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "B5",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "bottom": "thin" }
-			}
-		},
-		{
-			"address": "C5",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "D5",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "bottom": "thin" }
-			}
-		},
-		{
-			"address": "E5",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "F5",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"top": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "G5",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "A6",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "B6",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "bottom": "thin" }
-			}
-		},
-		{
-			"address": "C6",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "bottom": "thin" }
-			}
-		},
-		{
-			"address": "D6",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "bottom": "thin" }
-			}
-		},
-		{
-			"address": "E6",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "F6",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"top": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "A7",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "B7",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "bottom": "thin" }
-			}
-		},
-		{
-			"address": "C7",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "D7",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "bottom": "thin" }
-			}
-		},
-		{
-			"address": "E7",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "F7",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "bottom": "thin" }
-			}
-		},
-		{
-			"address": "A8",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "B8",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "bottom": "thin" }
-			}
-		},
-		{
-			"address": "C8",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "D8",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "bottom": "thin" }
-			}
-		},
-		{
-			"address": "E8",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "left",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "F8",
-			"style": {
-				"fontSize": 12,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "FF0000",
-				"fill": "FBE5D6",
-				"borders": {
-					"top": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "A9",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "B9",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "bottom": "thin" }
-			}
-		},
-		{
-			"address": "C9",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "D9",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "bottom": "thin" }
-			}
-		},
-		{
-			"address": "E9",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "left",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "F9",
-			"style": {
-				"fontSize": 12,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "bottom": "thin" }
-			}
-		},
-		{
-			"address": "D10",
-			"style": {
-				"fontSize": 12,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "E10",
-			"style": {
-				"fontSize": 12,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "F10",
-			"style": {
-				"fontSize": 12,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "G10",
-			"style": {
-				"fontSize": 12,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "A11",
-			"style": {
-				"fontSize": 14,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "left",
-				"fontColor": "000000",
-				"fill": "E7E6E6",
-				"borders": {
-					"left": "thin",
-					"top": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "B11",
-			"style": {
-				"fontSize": 14,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "left",
-				"fontColor": "000000",
-				"fill": "E7E6E6",
-				"borders": {
-					"top": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "C11",
-			"style": {
-				"fontSize": 14,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "left",
-				"fontColor": "000000",
-				"fill": "E7E6E6",
-				"borders": {
-					"top": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "D11",
-			"style": {
-				"fontSize": 14,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "left",
-				"fontColor": "000000",
-				"fill": "E7E6E6",
-				"borders": {
-					"top": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "E11",
-			"style": {
-				"fontSize": 14,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "left",
-				"fontColor": "000000",
-				"fill": "E7E6E6",
-				"borders": {
-					"top": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "F11",
-			"style": {
-				"fontSize": 14,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "left",
-				"fontColor": "000000",
-				"fill": "E7E6E6",
-				"borders": {
-					"top": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "G11",
-			"style": {
-				"fontSize": 14,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "E7E6E6",
-				"borders": {
-					"right": "thin",
-					"top": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "A12",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "thin",
-					"top": "thin"
-				}
-			}
-		},
-		{
-			"address": "D12",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "E12",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "F12",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "G12",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "dashed",
-					"right": "thin",
-					"top": "thin"
-				}
-			}
-		},
-		{
-			"address": "A13",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "D13",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "E13",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "F13",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "G13",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "dashed",
-					"right": "thin"
-				}
-			}
-		},
-		{
-			"address": "A14",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "D14",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "E14",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "F14",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "G14",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "dashed",
-					"right": "thin"
-				}
-			}
-		},
-		{
-			"address": "A15",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "D15",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "E15",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "F15",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "G15",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "dashed",
-					"right": "thin"
-				}
-			}
-		},
-		{
-			"address": "A16",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "thin",
-					"top": "thin"
-				}
-			}
-		},
-		{
-			"address": "B16",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "top": "thin" }
-			}
-		},
-		{
-			"address": "C16",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "top": "thin" }
-			}
-		},
-		{
-			"address": "D16",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "top": "thin" }
-			}
-		},
-		{
-			"address": "E16",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "thin",
-					"right": "thin",
-					"top": "thin"
-				}
-			}
-		},
-		{
-			"address": "F16",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "G16",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "dashed",
-					"right": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "A17",
-			"style": {
-				"fontSize": 14,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "left",
-				"fontColor": "000000",
-				"fill": "E7E6E6",
-				"borders": {
-					"left": "thin",
-					"top": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "B17",
-			"style": {
-				"fontSize": 14,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "left",
-				"fontColor": "000000",
-				"fill": "E7E6E6",
-				"borders": {
-					"top": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "C17",
-			"style": {
-				"fontSize": 14,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "left",
-				"fontColor": "000000",
-				"fill": "E7E6E6",
-				"borders": {
-					"top": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "D17",
-			"style": {
-				"fontSize": 14,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "left",
-				"fontColor": "000000",
-				"fill": "E7E6E6",
-				"borders": {
-					"top": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "E17",
-			"style": {
-				"fontSize": 14,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "left",
-				"fontColor": "000000",
-				"fill": "E7E6E6",
-				"borders": {
-					"top": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "F17",
-			"style": {
-				"fontSize": 14,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "left",
-				"fontColor": "000000",
-				"fill": "E7E6E6",
-				"borders": {
-					"top": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "G17",
-			"style": {
-				"fontSize": 14,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "E7E6E6",
-				"borders": {
-					"right": "thin",
-					"top": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "A18",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": true,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "B18",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "C18",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "E18",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "F18",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "G18",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "dashed",
-					"right": "thin",
-					"top": "thin"
-				}
-			}
-		},
-		{
-			"address": "A19",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "B19",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "C19",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "D19",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "right": "thin" }
-			}
-		},
-		{
-			"address": "E19",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "thin",
-					"right": "thin"
-				}
-			}
-		},
-		{
-			"address": "F19",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "G19",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "dashed",
-					"right": "thin"
-				}
-			}
-		},
-		{
-			"address": "A20",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "B20",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "C20",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "D20",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "E20",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "thin",
-					"right": "thin"
-				}
-			}
-		},
-		{
-			"address": "F20",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "G20",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "dashed",
-					"right": "thin"
-				}
-			}
-		},
-		{
-			"address": "A21",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "",
-				"fontColor": "808080",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "thin",
-					"bottom": "dashed"
-				}
-			}
-		},
-		{
-			"address": "B21",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "",
-				"fontColor": "808080",
-				"fill": "FFFFFF",
-				"borders": { "bottom": "dashed" }
-			}
-		},
-		{
-			"address": "C21",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "",
-				"fontColor": "808080",
-				"fill": "FFFFFF",
-				"borders": { "bottom": "dashed" }
-			}
-		},
-		{
-			"address": "D21",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "",
-				"fontColor": "808080",
-				"fill": "FFFFFF",
-				"borders": {
-					"right": "thin",
-					"bottom": "dashed"
-				}
-			}
-		},
-		{
-			"address": "E21",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "",
-				"fontColor": "808080",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "thin",
-					"bottom": "dashed"
-				}
-			}
-		},
-		{
-			"address": "F21",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "",
-				"fontColor": "808080",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "G21",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "center",
-				"fontColor": "808080",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "dashed",
-					"right": "thin"
-				}
-			}
-		},
-		{
-			"address": "A22",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "B22",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "C22",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "D22",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "right",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "E22",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "F22",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "G22",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "dashed",
-					"right": "thin"
-				}
-			}
-		},
-		{
-			"address": "A23",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "B23",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "C23",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "D23",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "E23",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "F23",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "thin",
-					"right": "dashed"
-				}
-			}
-		},
-		{
-			"address": "G23",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "dashed",
-					"right": "thin"
-				}
-			}
-		},
-		{
-			"address": "A24",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "",
-				"fontColor": "808080",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "B24",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "",
-				"fontColor": "808080",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "C24",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "",
-				"fontColor": "808080",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "D24",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "",
-				"fontColor": "808080",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "E24",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "F24",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "G24",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "dashed",
-					"right": "thin"
-				}
-			}
-		},
-		{
-			"address": "A25",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "B25",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "C25",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "D25",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "E25",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "F25",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "G25",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "dashed",
-					"right": "thin"
-				}
-			}
-		},
-		{
-			"address": "A26",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "B26",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "left",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "C26",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "D26",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"right": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "E26",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "F26",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "G26",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "dashed",
-					"right": "thin"
-				}
-			}
-		},
-		{
-			"address": "A27",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "thin",
-					"top": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "B27",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"top": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "C27",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"top": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "D27",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "bottom": "thin" }
-			}
-		},
-		{
-			"address": "E27",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "thin",
-					"right": "thin",
-					"top": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "F27",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "G27",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "dashed",
-					"right": "thin"
-				}
-			}
-		},
-		{
-			"address": "A28",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "B28",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "left",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "C28",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "right",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "D28",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "right",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "E28",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "F28",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "G28",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "dashed",
-					"right": "thin"
-				}
-			}
-		},
-		{
-			"address": "A29",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "808080",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "B29",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "left",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "C29",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "right",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "D29",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "right",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "E29",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "F29",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "G29",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "dashed",
-					"right": "thin"
-				}
-			}
-		},
-		{
-			"address": "A30",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "808080",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "B30",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "left",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "C30",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "right",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "D30",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "right",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "E30",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "F30",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "G30",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "dashed",
-					"right": "thin"
-				}
-			}
-		},
-		{
-			"address": "A31",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "B31",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "left",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "C31",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "right",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "D31",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "right",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "E31",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "F31",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "G31",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "dashed",
-					"right": "thin"
-				}
-			}
-		},
-		{
-			"address": "A32",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "B32",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "left",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "C32",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "right",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "D32",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "right",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "E32",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "thin",
-					"right": "thin"
-				}
-			}
-		},
-		{
-			"address": "F32",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "thin",
-					"right": "dashed"
-				}
-			}
-		},
-		{
-			"address": "G32",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "dashed",
-					"right": "thin"
-				}
-			}
-		},
-		{
-			"address": "A33",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "B33",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "left",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "C33",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "right",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "D33",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "right",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "E33",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "thin",
-					"right": "thin"
-				}
-			}
-		},
-		{
-			"address": "F33",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "G33",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "dashed",
-					"right": "thin"
-				}
-			}
-		},
-		{
-			"address": "A34",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "B34",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "left",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "C34",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "right",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "D34",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "right",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "E34",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "F34",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "G34",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "dashed",
-					"right": "thin"
-				}
-			}
-		},
-		{
-			"address": "A35",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "B35",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "left",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "C35",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "right",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "D35",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "right",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "E35",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "F35",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "G35",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "dashed",
-					"right": "thin"
-				}
-			}
-		},
-		{
-			"address": "A36",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "B36",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "left",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "C36",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "right",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "D36",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "right",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "E36",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "F36",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "G36",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "dashed",
-					"right": "thin"
-				}
-			}
-		},
-		{
-			"address": "A37",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "B37",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "C37",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "right",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "D37",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "right",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "E37",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "F37",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "G37",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "dashed",
-					"right": "thin"
-				}
-			}
-		},
-		{
-			"address": "A38",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "left",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "thin",
-					"top": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "B38",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"top": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "C38",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "right",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"top": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "D38",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"right": "thin",
-					"top": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "E38",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"top": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "F38",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "G38",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "dashed",
-					"right": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "A39",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "B39",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "C39",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "E39",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "F39",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "G39",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "right": "thin" }
-			}
-		},
-		{
-			"address": "A40",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "B40",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "C40",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "E40",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "F40",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "G40",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "right": "thin" }
-			}
-		},
-		{
-			"address": "A41",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "left": "thin" }
-			}
-		},
-		{
-			"address": "C41",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "D41",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "E41",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "F41",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FBE5D6",
-				"borders": {}
-			}
-		},
-		{
-			"address": "G41",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "right": "thin" }
-			}
-		},
-		{
-			"address": "A42",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"left": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "B42",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "bottom": "thin" }
-			}
-		},
-		{
-			"address": "C42",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "bottom": "thin" }
-			}
-		},
-		{
-			"address": "D42",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "",
-				"fontColor": "808080",
-				"fill": "FFFFFF",
-				"borders": { "bottom": "thin" }
-			}
-		},
-		{
-			"address": "E42",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "",
-				"fontColor": "808080",
-				"fill": "FFFFFF",
-				"borders": { "bottom": "thin" }
-			}
-		},
-		{
-			"address": "F42",
-			"style": {
-				"fontSize": 11,
-				"bold": true,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "bottom": "thin" }
-			}
-		},
-		{
-			"address": "G42",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"right": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "A44",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "B44",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "C44",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "D44",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "E44",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "F44",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "G44",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "A45",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "B45",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"top": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "C45",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"top": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "D45",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"top": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "E45",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"top": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "F45",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {
-					"top": "thin",
-					"bottom": "thin"
-				}
-			}
-		},
-		{
-			"address": "G45",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": true,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "C47",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "D47",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "E47",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "C48",
-			"style": {
-				"fontSize": 20,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "bottom": "thin" }
-			}
-		},
-		{
-			"address": "D48",
-			"style": {
-				"fontSize": 20,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "bottom": "thin" }
-			}
-		},
-		{
-			"address": "E48",
-			"style": {
-				"fontSize": 20,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": { "bottom": "thin" }
-			}
-		},
-		{
-			"address": "A49",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "C49",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "D49",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "E49",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "F49",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		},
-		{
-			"address": "G49",
-			"style": {
-				"fontSize": 11,
-				"bold": false,
-				"italic": false,
-				"underline": false,
-				"align": "center",
-				"fontColor": "000000",
-				"fill": "FFFFFF",
-				"borders": {}
-			}
-		}
-	],
-	logo: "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"
-};
-//#endregion
-//#region src/modules/administracion/costConcepts.js
-var COST_UDC_CODES = [
-	21,
-	31,
-	32,
-	35,
-	79,
-	80,
-	81,
-	99,
-	280,
-	282,
-	283,
-	300,
-	311,
-	540,
-	541
-];
-var DISCOUNT_REPORT_LABEL = "9. Descuento";
-var shortLabels = {
-	13: "Flete",
-	14: "Seguro",
-	15: "Otros",
-	19: "DAI",
-	20: "ISC",
-	21: "Otros ISC",
-	22: "TSIM",
-	23: "SPE",
-	24: "SPE adicional",
-	25: "Escáner",
-	26: "Almacenaje",
-	28: "Agencia",
-	29: "Cuenta del cliente",
-	30: "Transporte local",
-	31: "Almacén",
-	32: "Transporte",
-	33: "Seguro",
-	34: "Gastos en origen",
-	35: "Gastos en destino",
-	36: "Tránsito local",
-	37: "Manejo"
-};
-var REPORT_ROWS = [
-	13,
-	14,
-	15,
-	19,
-	20,
-	21,
-	22,
-	23,
-	24,
-	25,
-	26,
-	28,
-	29,
-	30,
-	31,
-	32,
-	33,
-	34,
-	35,
-	36,
-	37,
-	51
-].map((row) => ({
-	row,
-	label: row === 51 ? DISCOUNT_REPORT_LABEL : liquidacionFormatoLayout_default.labels[`A${row}`],
-	shortLabel: row === 51 ? DISCOUNT_REPORT_LABEL : shortLabels[row],
-	block: row < 19 ? "external" : row < 28 ? "customs" : "internment"
-}));
-var reference$1 = [
-	[
-		"flete-exterior",
-		"Flete exterior",
-		21,
-		13
-	],
-	[
-		"seguro-exterior",
-		"Seguro exterior",
-		31,
-		14
-	],
-	[
-		"spe",
-		"Transmisión electrónica",
-		81,
-		23
-	],
-	[
-		"seguridad",
-		"Seguridad aduanera",
-		80,
-		25
-	],
-	[
-		"almacenaje",
-		"Almacenaje de mercancía",
-		79,
-		26
-	],
-	[
-		"agencia",
-		"Servicios de agencia",
-		280,
-		28
-	],
-	[
-		"cuenta-cliente",
-		"Pagos por cuenta del cliente",
-		283,
-		29
-	],
-	[
-		"transporte-local",
-		"Transporte local",
-		540,
-		30
-	],
-	[
-		"almacen",
-		"Almacén fiscal",
-		300,
-		31
-	],
-	[
-		"transporte",
-		"Transporte de internación",
-		21,
-		32
-	],
-	[
-		"seguro",
-		"Seguro de internación",
-		31,
-		33
-	],
-	[
-		"destino",
-		"Gastos en destino",
-		282,
-		35
-	],
-	[
-		"transito",
-		"Tránsito local",
-		282,
-		36
-	],
-	[
-		"manejo",
-		"Manejo",
-		282,
-		37
-	],
-	[
-		"descuento",
-		"Descuento",
-		21,
-		51
-	]
-].map(([id, label, udc, reportRow]) => ({
-	id: `h1-${id}`,
-	label,
-	udc,
-	reportRow,
-	active: true,
-	version: 1,
-	source: reportRow === 51 ? "DEC-20261207-ATLAS-DESCUENTO-LIQUIDACION-01" : "SRC-156 / Formato; DEC-176",
-	block: REPORT_ROWS.find((row) => row.row === reportRow).block
-}));
-var discount = reference$1.find((item) => item.reportRow === 51);
-function costConceptCatalog(state) {
-	const catalog = state?.catalogs?.costConcepts || reference$1;
-	return catalog.some((item) => item.id === discount.id) ? catalog : [...catalog, discount];
-}
-function validateCostConcept(values, previous) {
-	const { udc, reportRow, ...fields } = values;
-	const explicitlyExcluded = udc === "no_aplica" && reportRow === "no_aplica";
-	if (!explicitlyExcluded && (udc === "no_aplica" || reportRow === "no_aplica")) throw Error("Selecciona No aplica en UDC y ubicación para excluir el concepto del costeo.");
-	const excludesCosting = explicitlyExcluded || (udc == null || udc === "") && (reportRow == null || reportRow === "");
-	const versions = [...previous?.versions || [], ...previous ? [{
-		...previous,
-		versions: void 0
-	}] : []];
-	const version = (previous?.version || 0) + 1;
-	if (excludesCosting) return {
-		...fields,
-		udc: null,
-		reportRow: null,
-		block: null,
-		costable: false,
-		version,
-		versions
-	};
-	const row = REPORT_ROWS.find((row) => row.row === Number(reportRow));
-	if (row && [
-		19,
-		20,
-		21
-	].includes(row.row)) throw Error("DAI e ISC se registran en el boletín de Servicios.");
-	if (!row) throw Error("Selecciona una ubicación de gasto o selecciona No aplica en ambos campos.");
-	if (!COST_UDC_CODES.includes(Number(udc))) throw Error("Selecciona un UDC del catálogo o selecciona No aplica en ambos campos.");
-	return {
-		...fields,
-		...fields.costable === false && { costable: true },
-		udc: Number(udc),
-		reportRow: row.row,
-		block: row.block,
-		version,
-		versions
-	};
-}
-function resolveCostConcept(state, line) {
-	const snapshot = line.costConceptSnapshot;
-	if (snapshot?.costable === false && snapshot.id && snapshot.udc == null && snapshot.reportRow == null && snapshot.block == null) return snapshot;
-	if (snapshot && REPORT_ROWS.some((row) => row.row === snapshot.reportRow && row.block === snapshot.block) && COST_UDC_CODES.includes(Number(snapshot.udc))) return snapshot;
-	const catalog = costConceptCatalog(state);
-	if (line.costConceptId) return catalog.find((item) => item.id === line.costConceptId) || null;
-	const discountRow = Number(line.reportRow) === 51;
-	const matches = catalog.filter((item) => item.costable !== false && item.block === (line.block || line.costBlock) && Number(item.udc) === Number(line.udc) && item.reportRow === 51 === discountRow);
-	return matches.length === 1 ? matches[0] : null;
-}
-function assignCostConcept(state, line, id) {
-	const entry = costConceptCatalog(state).find((item) => item.id === id && item.active !== false);
-	if (!entry) throw Error("Selecciona un concepto de costo activo.");
-	const snapshot = {
-		id: entry.id,
-		label: entry.label,
-		udc: entry.udc,
-		reportRow: entry.reportRow,
-		block: entry.block,
-		version: entry.version,
-		source: entry.source || "Catálogo de conceptos",
-		...entry.costable === false && { costable: false }
-	};
-	const costing = entry.costable === false ? {
-		costable: false,
-		costTreatment: "excluded"
-	} : line.costConceptSnapshot?.costable === false ? {
-		costable: true,
-		costTreatment: "cost"
-	} : {};
-	return {
-		...line,
-		...costing,
-		costConceptId: entry.id,
-		costConceptSnapshot: snapshot,
-		block: entry.block,
-		udc: entry.udc,
-		reportRow: entry.reportRow
-	};
-}
-function reportRowFor(charge) {
-	const tax = String(charge.id || "").split(":").at(-1);
-	if (charge.importedTax || [
-		"dai",
-		"isc",
-		"otros-isc"
-	].includes(tax)) return {
-		dai: 19,
-		isc: 20,
-		"otros-isc": 21
-	}[tax] || null;
-	return REPORT_ROWS.some((row) => row.row === Number(charge.reportRow)) ? Number(charge.reportRow) : null;
-}
 //#endregion
 //#region src/modules/administracion/incoterms.js
 var FORMATO_INCOTERMS = [
@@ -37535,58 +37618,6 @@ function convertCostCurrency(value, currency, usdToNio, sourceExchangeRate) {
 }
 function acceptsRecordedCurrency(state, code) {
 	return ["USD", "NIO"].includes(code) || currencyOptions(state).some((option) => option.value === code);
-}
-//#endregion
-//#region src/modules/importaciones/serviceDraft.js
-var serviceAmount = (value) => Number(String(value ?? "").replace(/(?:C\$|US\$|NIO|USD|\s|,)/g, ""));
-var roundService = (value) => Math.round((Number(value) + Number.EPSILON) * 100) / 100;
-var discountConcept = (row) => row.costConceptId === "h1-descuento" || Number(row.reportRow) === 51;
-var isDiscountService = (rows = []) => rows.reduce((total, row) => total + serviceAmount(row.amount), 0) < 0 && rows.every((row) => serviceAmount(row.amount) >= 0 || discountConcept(row));
-[
-	{
-		id: "boletin-seguridad",
-		description: "Seguridad aduanera",
-		udc: 80,
-		costConceptId: "h1-seguridad"
-	},
-	{
-		id: "boletin-transmision",
-		description: "Transmisión electrónica",
-		udc: 81,
-		costConceptId: "h1-spe"
-	},
-	{
-		id: "boletin-almacenaje",
-		description: "Almacenaje de mercancías",
-		udc: 79,
-		costConceptId: "h1-almacenaje"
-	}
-].map((row) => ({
-	...row,
-	amount: 0,
-	taxable: true,
-	costable: true,
-	block: "customs"
-}));
-function serviceTotals(rows, form = {}) {
-	const exempt = Boolean(form._import_vatExempt ?? form.vatExempt), bulletin = Boolean(form._import_noAdditionalPayment ?? form.noAdditionalPayment);
-	const subtotal = roundService(rows.reduce((sum, row) => sum + serviceAmount(row.amount), 0)), byLine = !rows.length || rows.some((row) => typeof row.taxable === "boolean");
-	const taxable = exempt || bulletin ? 0 : byLine ? roundService(rows.filter((row) => row.taxable).reduce((sum, row) => sum + serviceAmount(row.amount), 0)) : serviceAmount(form["Subtotal gravado"] || 0);
-	const untaxed = exempt || bulletin ? subtotal : byLine ? roundService(subtotal - taxable) : serviceAmount(form["No gravado"] ?? subtotal);
-	const iva = bulletin ? serviceAmount(form._import_bulletinIva ?? form.iva ?? 0) : roundService(taxable * .15);
-	const dai = bulletin ? serviceAmount(form._import_dai ?? form.dai ?? 0) : 0, isc = bulletin ? serviceAmount(form._import_isc ?? form.isc ?? 0) : 0;
-	return {
-		subtotal: roundService(taxable + untaxed),
-		taxable,
-		untaxed,
-		iva,
-		total: roundService(taxable + untaxed + iva + dai + isc),
-		vatCalculated: byLine || exempt,
-		...bulletin ? {
-			dai,
-			isc
-		} : {}
-	};
 }
 //#endregion
 //#region src/modules/costeo/vatBulletins.js
@@ -50014,6 +50045,18 @@ var nonnegative = (value, label) => {
 	if (!Number.isFinite(number) || number < 0) throw Error(`${label} debe ser un número no negativo.`);
 	return number;
 };
+function serviceLineVat(payload) {
+	return payload.serviceVatByLine === true && payload.noAdditionalPayment && !payload.insurancePolicy && [
+		"Agencia",
+		"Almacén",
+		"Transporte",
+		"Otro"
+	].includes(payload.serviceType) && ![
+		payload.dai,
+		payload.isc,
+		payload.otherIsc
+	].some((value) => Number(value) > 0);
+}
 function serviceTaxes(payload) {
 	if (payload.serviceType === "Boletín de impuestos" && !payload.noAdditionalPayment) throw Error("El boletín de impuestos se registra sin pago adicional.");
 	const dai = nonnegative(payload.dai, "DAI"), isc = nonnegative(payload.isc, "ISC");
@@ -51347,7 +51390,7 @@ function reduceImportaciones(state, action) {
 			const taxDetails = serviceTaxes(p);
 			const totals = p.vatCalculated || p.vatExempt || p.noAdditionalPayment && p.amountBasis === "net" ? serviceTotals(concepts, {
 				vatExempt: p.vatExempt,
-				noAdditionalPayment: p.noAdditionalPayment,
+				noAdditionalPayment: p.noAdditionalPayment && !serviceLineVat(p),
 				iva: p.iva,
 				...taxDetails
 			}) : null;
@@ -51374,7 +51417,7 @@ function reduceImportaciones(state, action) {
 			const doc = reuseInsurance ? { documentId: insuranceSource.id } : addDocument({
 				id: `${serviceId}-document`,
 				expedienteIds,
-				type: p.noAdditionalPayment && !discountOnly && p.serviceType !== "Seguro" ? "Boletín" : "Factura de servicio",
+				type: p.noAdditionalPayment && !discountOnly && !serviceLineVat(p) && p.serviceType !== "Seguro" ? "Boletín" : "Factura de servicio",
 				title: number,
 				file: p.file,
 				metadata: {
@@ -51446,6 +51489,7 @@ function reduceImportaciones(state, action) {
 				sourceDocumentId: text$5(p.sourceDocumentId),
 				vatExempt: Boolean(p.vatExempt),
 				...taxDetails,
+				...serviceLineVat(p) ? { serviceVatByLine: true } : {},
 				...p.amountBasis === "net" ? { amountBasis: "net" } : {},
 				type: p.serviceType || "Agencia",
 				date,
@@ -51682,7 +51726,7 @@ function reduceImportaciones(state, action) {
 			});
 			const totals = p.vatCalculated || p.vatExempt || p.noAdditionalPayment && p.amountBasis === "net" ? serviceTotals(concepts, {
 				vatExempt: p.vatExempt,
-				noAdditionalPayment: p.noAdditionalPayment,
+				noAdditionalPayment: p.noAdditionalPayment && !serviceLineVat(p),
 				iva: p.iva,
 				...taxDetails
 			}) : null;
@@ -51782,7 +51826,7 @@ function reduceImportaciones(state, action) {
 				documents: next.documents.map((doc) => doc.id === original.documentId ? {
 					...doc,
 					...identityChanged && !original.insurancePolicy ? { title: number } : {},
-					type: p.noAdditionalPayment && !discountOnly ? "Boletín" : "Factura de servicio",
+					type: p.noAdditionalPayment && !discountOnly && !serviceLineVat(p) ? "Boletín" : "Factura de servicio",
 					metadata: {
 						...doc.metadata,
 						...identity,
@@ -51799,6 +51843,7 @@ function reduceImportaciones(state, action) {
 				noAdditionalPayment: Boolean(p.noAdditionalPayment),
 				vatExempt: Boolean(p.vatExempt),
 				...taxDetails,
+				...serviceLineVat(p) ? { serviceVatByLine: true } : {},
 				...p.amountBasis === "net" ? { amountBasis: "net" } : {},
 				type: p.serviceType || original.type,
 				date,
@@ -130732,18 +130777,6 @@ function projectImportGeneral(state, exp, listing, group, related, documents, pu
 	context.timeGoals = { rows: timeGoalCandidates(state, exp) };
 	context.documents = context.documents.filter((doc) => doc.id === exp.importaciones?.returned?.documentId || doc.id === context.expediente.costeo.followup.returns[0]?.evidenceId);
 	return context;
-}
-//#endregion
-//#region src/modules/importaciones/serviceDocumentKind.js
-var taxFields = [
-	"dai",
-	"isc",
-	"otherIsc"
-];
-function serviceDocumentKind(service) {
-	if (service.insurancePolicy || service.noAdditionalPayment && service.type === "Seguro") return "insurance";
-	if (service.noAdditionalPayment && (["Boletín de impuestos", "Impuestos"].includes(service.type) || taxFields.some((field) => Number(service[field]) > 0))) return "bulletin";
-	return "service";
 }
 //#endregion
 //#region src/modules/importaciones/tariffMonetarySources.js
