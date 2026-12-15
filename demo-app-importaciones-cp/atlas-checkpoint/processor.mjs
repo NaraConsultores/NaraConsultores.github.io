@@ -124617,13 +124617,21 @@ async function prepareSession(options = {}) {
 }
 function reduceSession(state, action) {
 	if (action.type === "SESSION_REPLACE") return action.state;
-	if (action.type === "UI_SET") return {
-		...state,
-		ui: {
+	if (action.type === "UI_SET") {
+		const ui = {
 			...state.ui,
 			...action.payload
-		}
-	};
+		};
+		if (state.transportSeedPage && (ui.transportKey !== state.ui.transportKey || ui.transportNew !== state.ui.transportNew || ui.actor !== state.ui.actor || ui.role !== state.ui.role)) return {
+			...state,
+			ui,
+			transportSeedPage: null
+		};
+		return {
+			...state,
+			ui
+		};
+	}
 	if (state.processedActions?.includes(action.id)) return state;
 	assertRoleCommand(state, action);
 	const approvals = validateDocumentIdentity(state, action);
