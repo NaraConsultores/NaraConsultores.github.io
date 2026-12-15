@@ -115555,30 +115555,6 @@ function invalidateChangedTariffGroups(state, action) {
 //#region src/modules/transportista/requestDetails.js
 var clean$9 = (value) => String(value ?? "").trim();
 var key$2 = (value) => clean$9(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-var modes = [
-	"Marítimo",
-	"Aéreo",
-	"Terrestre"
-];
-var cargoTypes = [
-	"Regular",
-	"Peligrosa",
-	"Refrigerada",
-	"Sobredimensionada"
-];
-var incoterms = [
-	"EXW",
-	"FCA",
-	"FAS",
-	"FOB",
-	"CFR",
-	"CIF",
-	"CPT",
-	"CIP",
-	"DAP",
-	"DPU",
-	"DDP"
-];
 var cubicDivisors = {
 	mm: 1e9,
 	cm: 1e6,
@@ -115596,19 +115572,21 @@ var active = (rows) => (rows || []).filter((row) => row.active !== false);
 function choiceRows(state, catalog) {
 	return active(state.catalogs?.[catalog]).filter((row) => clean$9(row.label));
 }
+function transportLabels(state, catalog) {
+	return [...new Set(choiceRows(state, catalog).map((row) => row.label))];
+}
 function transportChoices(state) {
 	return {
-		mode: [...new Set([...modes, ...choiceRows(state, "transportTypes").map((row) => row.label)])],
-		cargoType: [...new Set([...cargoTypes, ...choiceRows(state, "cargoTypes").map((row) => row.label)])],
-		incoterm: [...new Set([...incoterms, ...incotermOptions(state)])]
+		mode: transportLabels(state, "transportTypes"),
+		cargoType: transportLabels(state, "cargoTypes"),
+		incoterm: transportLabels(state, "incoterms")
 	};
 }
 function merchandiseSuppliers(state, company) {
 	return supplierDirectory(state).filter((row) => row.type === "merchandise" && row.enabled).map((row) => row.record).filter((row) => !company || (row.associatedCompanies?.length ? row.associatedCompanies.some((label) => key$2(label) === key$2(company)) : !row.company || key$2(row.company) === key$2(company)));
 }
 function countries(state) {
-	const rows = choiceRows(state, "origins");
-	return rows.some((row) => key$2(row.label) === "nicaragua") ? rows : [...rows, { label: "Nicaragua" }];
+	return choiceRows(state, "origins");
 }
 function importerOptions(state, supplier, company) {
 	if (!supplier) return {
@@ -115697,7 +115675,7 @@ var money = (item) => item.currency + " " + Number(item.amount ?? item.total).to
 	maximumFractionDigits: 2
 });
 var offerMoney = (offer) => offerTotals(offer).map(money).join(" · ");
-function normalizeDetails(state, raw) {
+function normalizeDetails(state, raw, previous = {}) {
 	const details = Object.fromEntries(textFields.map((field) => [field, clean$9(raw[field])]));
 	const choices = transportChoices(state);
 	for (const [field, rows] of [
@@ -115706,7 +115684,16 @@ function normalizeDetails(state, raw) {
 		["destinationCountry", countries(state)],
 		...Object.entries(choices).map(([field, labels]) => [field, labels.map((label) => ({ label }))]),
 		...details.portCatalogPolicy === "1" && details.mode === "Marítimo" ? [] : [["departure", terminals(state, details.mode, details.mode === "Marítimo" ? "" : details.originCountry)], ["arrival", terminals(state, details.mode, details.mode === "Marítimo" ? "" : details.destinationCountry)]]
-	]) if (details[field] && !rows.some((row) => row.label === details[field])) throw Error("Selecciona un valor vigente para " + fieldLabel(field) + ".");
+	]) {
+		if ([
+			"mode",
+			"cargoType",
+			"incoterm",
+			"originCountry",
+			"destinationCountry"
+		].includes(field) && details[field] === previous?.[field]) continue;
+		if (details[field] && !rows.some((row) => row.label === details[field])) throw Error("Selecciona un valor vigente para " + fieldLabel(field) + ".");
+	}
 	if (details.portCatalogPolicy === "1" && details.mode === "Marítimo") {
 		const arrivalCountry = details.arrivalPortCountry || details.destinationCountry;
 		const ports = [[
@@ -115909,6 +115896,7 @@ function matchingLogistics(exp, details, individual, carrier, cargoType = "") {
 //#endregion
 //#region src/modules/transportista/domain.js
 var TRANSPORT_QUOTE_POLICY = "DEC-20261209-ATLAS-TRANSPORTISTA-OFERTA-VINCULO-01";
+var REPLAY_TRANSPORT_LABELS = Symbol("recorded transport labels");
 var REPLAY_LEGACY_TRANSPORT_QUOTE = Symbol("legacy transport quote");
 var clean$8 = (value) => String(value ?? "").trim();
 var ensure = (ok, message) => {
@@ -116140,7 +116128,7 @@ function reduceTransport(state, action) {
 	if (action.type === "TRANSPORT_CREATE") {
 		ensure(!request && clean$8(p.requestKey), "La solicitud ya existe o carece de identificador.");
 		if (!p.details) ensure(clean$8(p.origin) && clean$8(p.summary), "Indica el origen y los datos recibidos de la carga.");
-		const details = p.details && normalizeDetails(state, p.details);
+		const details = p.details && normalizeDetails(state, p.details, action[REPLAY_TRANSPORT_LABELS] ? p.details : void 0);
 		if (details && p.prepare) checkReady(details);
 		const year = String(action.at).slice(0, 4);
 		const count = (state[SCOPED_TRANSPORT_ANNUAL_COUNT] ?? requests.filter((item) => item.code.startsWith("CT-" + year + "-")).length) + 1;
@@ -116175,7 +116163,7 @@ function reduceTransport(state, action) {
 			case "TRANSPORT_EDIT": {
 				ensure(isTransportDraft(request), "La solicitud ya inició su cotización o está cerrada.");
 				ensure(legacy || canEditTransportDraft(scopeState, request), "Puedes editar tus borradores antes de que Importaciones los gestione.");
-				const details = normalizeDetails(state, p.details || {});
+				const details = normalizeDetails(state, p.details || {}, action[REPLAY_TRANSPORT_LABELS] ? p.details : request.details);
 				if (p.prepare) checkReady(details);
 				request = {
 					...request,
@@ -125306,6 +125294,7 @@ function applyJournalEntries(state, entries) {
 		if (action.companyPolicy === 1 && ["PAY_IMPORT_STATEMENT", "PAY_SAVE_SUPPLIER_PAYMENT_CONFIG"].includes(action.type)) action[recordedOpeningImport] = true;
 		if (action.type === "IMPORT_SAVE_SERVICE" && !action.serviceInvoiceScopePolicy) action[REPLAY_LEGACY_SERVICE_INVOICE] = true;
 		if (action.type === "ADMIN_SAVE_CATALOG" && action.payload?.catalog === "ports" && !action.portCatalogPolicy) action[REPLAY_LEGACY_PORT_CATALOG] = true;
+		if (action.type === "TRANSPORT_CREATE" || action.type === "TRANSPORT_EDIT") action[REPLAY_TRANSPORT_LABELS] = true;
 		if (action.type.startsWith("TRANSPORT_") && !action.transportRolePolicy) action[REPLAY_LEGACY_TRANSPORT_ROLE] = true;
 		if (action.type === "TRANSPORT_OFFER" && !action.transportQuotePolicy) action[REPLAY_LEGACY_TRANSPORT_QUOTE] = true;
 		if (action.type === "IMPORT_UPDATE_SERVICE" && !action.servicePaymentCorrectionPolicy) action[REPLAY_LEGACY_SERVICE_PAYMENT_EDIT] = true;
