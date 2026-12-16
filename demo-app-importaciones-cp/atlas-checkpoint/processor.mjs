@@ -124727,7 +124727,7 @@ function reduceSession(state, action) {
 		const group = operationalShipment(state, selected);
 		if (group?.tariffReview) {
 			if (!shipmentTariffCase(state, selected).importaciones.review.confirmed) throw Error("Concilia y confirma los aranceles vigentes del embarque antes de entregar.");
-			shipmentDeliveries = operationalMembers(state, group).filter((member) => !tariffDeliveryCurrent(member)).map((member) => {
+			shipmentDeliveries = operationalMembers(state, group).filter((member) => !tariffDeliveryCurrent(member) || member.id === selected.id && action.payload.returnReply).map((member) => {
 				const invoice = importInvoice(member);
 				const delivery = {
 					...action,
@@ -124738,6 +124738,7 @@ function reduceSession(state, action) {
 						invoiceDocumentId: invoice?.documentId
 					}
 				};
+				if (member.id !== selected.id) delete delivery.payload.returnReply;
 				assertRoleCommand(state, delivery);
 				return delivery;
 			});
