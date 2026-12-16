@@ -1,7 +1,7 @@
 {
   "name": "gestion-compras-apex-demo",
   "private": true,
-  "version": "0.16.247-demo.122",
+  "version": "0.16.247-demo.123",
   "type": "module",
   "scripts": {
     "dev": "vite",
