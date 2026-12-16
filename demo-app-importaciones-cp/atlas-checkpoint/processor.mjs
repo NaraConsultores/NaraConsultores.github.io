@@ -117366,7 +117366,9 @@ var clean$5 = (value) => String(value ?? "").trim();
 var versionId = (value) => /^[1-9]\d*$/.test(clean$5(value));
 function sharedOrderReviewAllowed(exp) {
 	const source = exp?.compras?.jde?.versions?.at(-1);
-	return Boolean(exp) && (!source?.rows?.length || source.kind === "supabase-shared");
+	const invoices = exp?.compras?.invoices || [];
+	const delivered = !exp?.importaciones?.returned && invoices.length > 0 && invoices.every((item) => item.status === "Entregada" && !item.translationRequired);
+	return Boolean(exp) && (!source?.rows?.length || source.kind === "supabase-shared" || !delivered);
 }
 function sharedSourceRows(exp, matches) {
 	const groups = /* @__PURE__ */ new Map(), references = /* @__PURE__ */ new Set();
@@ -125949,7 +125951,7 @@ async function transferPending(iterable, upload) {
 }
 //#endregion
 //#region src/adapters/web/startupRead.js
-var webCheckpointContract = "e74c398ead3a673e12ae20247f69efb94b6fc4e63f6cc38d8e29ef7972bb5d38";
+var webCheckpointContract = "0759a7a8ca4562a33b61cb888e333357ec68ea8a11ed20c2c4d8a91087beb02e";
 var webReaderContract = "operativas-6";
 var startupRequest;
 function stateReadPath(simple, contract, after, reader = "", page) {
@@ -139111,7 +139113,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 }
 async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false, queryScope, canonicalContextIds, privatePurchaseResource = /\/atlas-demo-web-255\/?$/.test("https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/atlas-demo-web-256") ? PURCHASE_REFERENCE_CASE : void 0, privatePurchaseCaseIds } = {}) {
 	const prior = state.checkpoint;
-	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "e74c398ead3a673e12ae20247f69efb94b6fc4e63f6cc38d8e29ef7972bb5d38" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
+	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "0759a7a8ca4562a33b61cb888e333357ec68ea8a11ed20c2c4d8a91087beb02e" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
 		designVersion: "v18",
 		deferArticleMaster: true,
