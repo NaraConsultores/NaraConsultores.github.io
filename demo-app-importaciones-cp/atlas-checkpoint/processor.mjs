@@ -120702,6 +120702,11 @@ function refreshedGroupCharges(state, group, legacyVat, legacyDai, lookup) {
 	const old = group.draft.charges.filter((row) => !row.serviceSource && !row.purchaseSource);
 	return (legacyDai ? old : old.map((row) => bulletinDaiCharge(state, row, row.taxSourceExpedienteId))).concat(sourceRows.filter((row) => row.serviceSource || row.purchaseSource));
 }
+function sourceRevision(previous) {
+	const draft = clone$1(previous);
+	delete draft.exchangeRateCorrection;
+	return draft;
+}
 function refreshDraftSources(state, legacyVat = false, legacyDai = false, affectedCases) {
 	const groups = affectedCases ? state.costingGroups.filter((group) => group.expedienteIds.some((id) => affectedCases.has(id))) : state.costingGroups || [];
 	for (const group of groups) if (group.draft && !group.versions.length && (group.fromImportaciones || group.shipmentMembershipPending)) group.draft.fob = fromCents(group.expedienteIds.reduce((sum, id) => sum + toCents(sourceFob(expFor(state, id), state)), 0));
@@ -122545,7 +122550,7 @@ function reduceCosteoFollowup(source, action) {
 				else ensureEditable(item.costeo.followup);
 			}
 			owner.draft = {
-				...clone$1(prior),
+				...sourceRevision(prior),
 				exchangeRate: configuredRate(state),
 				exchangeRateVersion: state.costeoConfig.exchangeRate.version,
 				sourceRefresh: {
@@ -122558,7 +122563,7 @@ function reduceCosteoFollowup(source, action) {
 			if (group && !action[REPLAY_PREVIOUS_TARIFF_DISTRIBUTION]) owner.draft.costeoTariffDistribution = distribution;
 			if (group) for (const id of ids) {
 				const target = expFor(state, id).costeo.followup;
-				target.draft = clone$1(current(target));
+				target.draft = sourceRevision(current(target));
 				target.pendingServiceSnapshot = null;
 				target.status = "draft";
 				invalidateApplication(target);
@@ -123322,7 +123327,7 @@ function reduceCosteoFollowup(source, action) {
 				const group = getCosteoGroup(state, exp.id), previous = current(group || followup);
 				const target = group || followup;
 				target.draft = {
-					...clone$1(previous),
+					...sourceRevision(previous),
 					fob: previous.fob,
 					iva: previous.iva,
 					charges: clone$1(previous.charges).map((row) => ({
@@ -123335,6 +123340,7 @@ function reduceCosteoFollowup(source, action) {
 				const pendingIds = group ? group.expedienteIds : [exp.id];
 				for (const id of pendingIds) {
 					const member = expFor(state, id), pending = member.costeo.followup.pendingTaxSnapshot;
+					if (group && member.costeo.followup.draft) delete member.costeo.followup.draft.exchangeRateCorrection;
 					if (usesRegisteredCostSources(state)) {
 						delete member.costeo.followup.pendingTaxSnapshot;
 						continue;
