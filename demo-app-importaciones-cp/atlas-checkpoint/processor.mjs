@@ -45116,6 +45116,11 @@ var amountOf = (row) => row.amountCents ?? toCents(row.amount);
 var paidOf = (row) => row.paidCents ?? toCents(row.paid || 0);
 var cancelledOf = (row) => row.cancelledCents ?? toCents(row.cancelled || 0);
 var active$1 = (row) => amountOf(row) > paidOf(row) + cancelledOf(row);
+function releasedServicePayment(state, service) {
+	if (!service?.paymentId) return false;
+	const related = (state.payments || []).filter((payment) => payment.id === service.paymentId || payment.applications?.some((row) => row.obligationId === service.id));
+	return related.some((payment) => payment.id === service.paymentId) && related.every((payment) => payment.status === "remanente_cancelado" && !hasGetPayId(payment) && !payment.disbursements?.length && !payment.statementId && !payment.revolvingException && !payment.proformaReferences?.length && !payment.creditNoteApplications?.length && payment.creditStatus !== "reservada" && (!payment.jde?.status || payment.jde.status === "pendiente") && payment.applications?.some((row) => row.obligationId === service.id) && payment.applications.every((row) => amountOf(row) > 0 && !paidOf(row) && cancelledOf(row) === amountOf(row)));
+}
 function pendingInvoiceRequest(payment) {
 	return !payment.statementId && !payment.proformaReferences?.length && !payment.revolvingException && !payment.disbursements?.length && (!payment.jde?.status || payment.jde.status === "pendiente") && (payment.applications || []).every((row) => !paidOf(row) && !cancelledOf(row));
 }
@@ -51716,7 +51721,8 @@ function reduceImportaciones(state, action) {
 			const discountOnly = p.noAdditionalPayment && isDiscountService(p.concepts);
 			const amount = discountOnly && Number.isFinite(Number(p.total)) && Number(p.total) < 0 ? Number(p.total) : positive(p.total, "Total"), date = validDate$1(p.date, "Fecha de factura");
 			const paymentEdit = sameWorkflow && hasPaymentRequest ? reviewInvoicePaymentEdit(next, exp, original, next.obligations.find((item) => item.id === original.id), amount, action) : null;
-			if (sameWorkflow && hasPaymentRequest && !paymentEdit) throw Error("El seguimiento ya no está pendiente. Pide a Pagos que revise la solicitud.");
+			const released = sameWorkflow && releasedServicePayment(next, original);
+			if (sameWorkflow && hasPaymentRequest && !paymentEdit && !released) throw Error("El seguimiento ya no está pendiente. Pide a Pagos que revise la solicitud.");
 			const concepts = serviceConceptRows(p, state, action);
 			if (original.insurancePolicy && (p.serviceType !== "Seguro" || concepts.some((concept) => concept.reportRow !== 33 || concept.costable === false))) throw Error("Clasifica la prima como Seguro de internación para que llegue a Costeo.");
 			const taxDetails = serviceTaxes({
@@ -51781,7 +51787,7 @@ function reduceImportaciones(state, action) {
 					expedienteIds
 				} : item)
 			};
-			if (!paymentEdit && payment && original.paymentId) next = {
+			if (!released && !paymentEdit && payment && original.paymentId) next = {
 				...next,
 				payments: next.payments.map((item) => item.id === payment.id ? {
 					...item,
