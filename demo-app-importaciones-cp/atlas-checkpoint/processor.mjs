@@ -115691,7 +115691,7 @@ function freightInvoices(state, request) {
 	const offer = chosenOffer(request), scope = shipmentScope(state, request.link);
 	if (!scope || !offer || !scope.members.every((exp) => canReadExpediente(state, exp))) return [];
 	const ids = new Set(scope.members.map((exp) => exp.id)), found = /* @__PURE__ */ new Map();
-	for (const exp of scope.members) for (const service of exp.importaciones?.services || []) if ((service.supplierId ? service.supplierId === offer.carrierId : service.supplier === offer.carrier) && service.documentId && service.number && Number(service.total) > 0 && !service.noAdditionalPayment && service.expedienteIds?.length && service.expedienteIds.every((id) => ids.has(id)) && state.documents.some((doc) => doc.id === service.documentId && doc.versions?.length)) found.set(service.id, service);
+	for (const exp of scope.members) for (const service of exp.importaciones?.services || []) if (Boolean(service.supplierId) && service.supplierId === offer.carrierId && service.documentId && service.number && Number(service.total) > 0 && !service.noAdditionalPayment && service.expedienteIds?.length && service.expedienteIds.every((id) => ids.has(id)) && state.documents.some((doc) => doc.id === service.documentId && doc.versions?.length)) found.set(service.id, service);
 	return [...found.values()];
 }
 function transportServiceLinks(state, expedienteId) {
@@ -116072,7 +116072,7 @@ function reduceTransport(state, action) {
 			case "TRANSPORT_INVOICE": {
 				availableScope(scopeState, request.link);
 				const invoice = freightInvoices(scopeState, request).find((row) => row.id === p.serviceId);
-				ensure(invoice && (invoice.supplierId || p.confirmIssuer === true), "Confirma la factura registrada de este transportista para la carga.");
+				ensure(invoice, "Confirma la factura registrada de este transportista para la carga.");
 				if (request.invoices.includes(invoice.id)) return state;
 				ensure(!requests.some((other) => other.invoices.includes(invoice.id)), "La factura ya está vinculada a otra solicitud.");
 				request = {
@@ -125392,7 +125392,7 @@ async function transferPending(iterable, upload) {
 }
 //#endregion
 //#region src/adapters/web/startupRead.js
-var webCheckpointContract = "f9fd8a1b685dd5d4744e51ad2630926cfa3a268921b53de9bd35487227e8e9db";
+var webCheckpointContract = "fe1327fc21befee5d723499b12b5a070c78ec93e3646b584ca4a2b0d5128e2d9";
 var webReaderContract = "operativas-6";
 var startupRequest;
 function stateReadPath(simple, contract, after, reader = "", page) {
@@ -138538,7 +138538,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 }
 async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false, queryScope, canonicalContextIds, privatePurchaseResource = /\/atlas-demo-web-255\/?$/.test("https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/atlas-demo-web-256") ? PURCHASE_REFERENCE_CASE : void 0, privatePurchaseCaseIds } = {}) {
 	const prior = state.checkpoint;
-	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "f9fd8a1b685dd5d4744e51ad2630926cfa3a268921b53de9bd35487227e8e9db" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
+	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "fe1327fc21befee5d723499b12b5a070c78ec93e3646b584ca4a2b0d5128e2d9" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
 		designVersion: "v18",
 		deferArticleMaster: true,
