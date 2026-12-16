@@ -116772,7 +116772,11 @@ function reduceAgencyDocuments(state, action) {
 			id: invoiceId,
 			number,
 			incoterm,
-			...p.noCommercialValue === true && { noCommercialValue: true },
+			...p.noCommercialValue === true && {
+				noCommercialValue: true,
+				requiresArticleDetail: false,
+				translationRequired: false
+			},
 			date: "",
 			documentDate: "",
 			currency: exp.compras.currency || "USD",
@@ -116783,7 +116787,7 @@ function reduceAgencyDocuments(state, action) {
 			lines: [],
 			total: 0,
 			translations: [],
-			status: "Detalle pendiente",
+			status: p.noCommercialValue ? "En proceso" : "Detalle pendiente",
 			versions: [{
 				version: 1,
 				incoterm,
@@ -118644,7 +118648,9 @@ function reduceCompras(state, action) {
 		if (proformas && !proformaDocumentOnly) throw new Error("Las proformas múltiples corresponden a la apertura documental por proforma.");
 		if (proformas && reference !== proformas[0].number) throw new Error("La referencia inicial debe coincidir con la primera proforma.");
 		const primaryFile = documentaryInvoices?.[0].file || proformas?.[0].file || p.file;
-		const lines = type === "aviso" || proformaDocumentOnly || invoiceDocumentOnly ? [] : validateLines(p.lines, {
+		const supportOnly = type === "factura" && p.noCommercialValue === true;
+		if (supportOnly && p.lines?.length) throw Error("Una factura sin valor comercial no admite artículos.");
+		const lines = type === "aviso" || proformaDocumentOnly || invoiceDocumentOnly || supportOnly ? [] : validateLines(p.lines, {
 			descriptions: type === "op" && p.designVersion !== "v18",
 			reviewed: p.captureMethod === "ocr"
 		});
@@ -118661,7 +118667,7 @@ function reduceCompras(state, action) {
 		}, action);
 		const id = identity?.id || p.newExpedienteId || state[SCOPED_LEGACY_OPENING_ID] || nextLegacyExpedienteId(state.expedientes.map((item) => item.id));
 		if (state.expedientes.some((item) => item.id === id)) throw new Error("El expediente ya existe; no se sobrescribió.");
-		const date = invoiceDate(p.documentDate ?? p.date), charges = normalizeInvoiceCharges(p.charges, lineTotal(lines)), total = invoiceFinancialTotal(lines, charges);
+		const date = invoiceDate(p.documentDate ?? p.date), charges = normalizeInvoiceCharges(supportOnly ? {} : p.charges, lineTotal(lines)), total = invoiceFinancialTotal(lines, charges);
 		const invoiceId = type === "factura" ? uniqueInvoiceId(state, id, reference) : null;
 		if (proformaDocumentOnly && p.proformaTotal !== void 0 && (!Number.isFinite(p.proformaTotal) || p.proformaTotal <= 0 || Math.round(p.proformaTotal * 100) / 100 !== p.proformaTotal)) throw new Error("Importe total de la proforma inválido.");
 		const compras = {
@@ -118682,14 +118688,18 @@ function reduceCompras(state, action) {
 			invoices: type === "factura" ? [{
 				id: invoiceId,
 				number: reference,
-				...p.noCommercialValue === true && { noCommercialValue: true },
+				...supportOnly && {
+					noCommercialValue: true,
+					requiresArticleDetail: false,
+					translationRequired: false
+				},
 				incoterm: validateIncoterm(state, p.incoterm),
 				date,
 				documentDate: date,
 				sourceOnly: state.ui?.dataProfile === "REAL_LOCAL",
 				lines,
 				total,
-				...p.charges ? { charges } : {},
+				...!supportOnly && p.charges ? { charges } : {},
 				translations: [],
 				status: "En proceso"
 			}] : [],
@@ -118712,15 +118722,19 @@ function reduceCompras(state, action) {
 		if (documentaryInvoices) compras.invoices = documentaryInvoices.map((header) => ({
 			id: uniqueInvoiceId(state, id, header.number),
 			number: header.number,
-			...header.noCommercialValue && { noCommercialValue: true },
+			...header.noCommercialValue && {
+				noCommercialValue: true,
+				requiresArticleDetail: false,
+				translationRequired: false
+			},
 			date: header.date,
 			documentDate: header.date,
 			incoterm: header.incoterm,
 			sourceOnly: state.ui?.dataProfile === "REAL_LOCAL",
 			lines: [],
-			total: null,
+			total: header.noCommercialValue ? 0 : null,
 			translations: [],
-			status: "Detalle pendiente"
+			status: header.noCommercialValue ? "En proceso" : "Detalle pendiente"
 		}));
 		const shipment = validatedOpeningShipment(state, p);
 		const exp = {
@@ -119180,7 +119194,9 @@ function reduceCompras(state, action) {
 	}
 	if (action.type === "COMPRA_ADD_INVOICE") {
 		assertPurchaseInvoiceAdditionAllowed(state, exp, action);
-		const noDetail = p.requiresArticleDetail === false;
+		if (p.noCommercialValue === true && p.lines?.length) throw Error("Una factura sin valor comercial no admite artículos.");
+		const supportOnly = p.noCommercialValue === true;
+		const noDetail = supportOnly || p.requiresArticleDetail === false;
 		const number = required(p.number, "Número de factura");
 		if (noDetail && p.lines?.length) throw Error("La factura sin detalle de artículos debe guardar únicamente cargos.");
 		const lines = noDetail ? [] : validateLines(p.lines);
@@ -119199,8 +119215,8 @@ function reduceCompras(state, action) {
 			metadata: purchaseOriginalMetadata(p.file)
 		}, action);
 		const date = invoiceDate(p.documentDate ?? p.date);
-		const charges = normalizeInvoiceCharges(p.charges, lineTotal(lines)), total = invoiceFinancialTotal(lines, charges);
-		if (noDetail && ![
+		const charges = normalizeInvoiceCharges(supportOnly ? {} : p.charges, lineTotal(lines)), total = invoiceFinancialTotal(lines, charges);
+		if (noDetail && !supportOnly && ![
 			"freight",
 			"insurance",
 			"otherExpenses"
@@ -119226,7 +119242,7 @@ function reduceCompras(state, action) {
 			lines,
 			total,
 			...detail,
-			...p.charges ? {
+			...!supportOnly && p.charges ? {
 				charges,
 				costeoChargeSource: true
 			} : {},
@@ -119243,7 +119259,7 @@ function reduceCompras(state, action) {
 				lines: copy$1(lines),
 				total,
 				...detail,
-				...p.charges ? { charges: copy$1(charges) } : {},
+				...!supportOnly && p.charges ? { charges: copy$1(charges) } : {},
 				at: action.at
 			}]
 		};
@@ -119296,8 +119312,9 @@ function reduceCompras(state, action) {
 		if (p.chargesOnly) {
 			const invoice = getInvoice(exp, p.invoiceId);
 			if (p.expectedVersion !== (invoice.versions?.at(-1)?.version || 1)) throw new Error("La factura cambió. Ábrela de nuevo antes de guardar los cargos.");
+			if (invoice.noCommercialValue) throw Error("Una factura sin valor comercial solo admite el adjunto.");
 			const charges = normalizeInvoiceCharges(p.charges, lineTotal(invoice.lines));
-			if (invoice.requiresArticleDetail === false && ![
+			if (!invoice.noCommercialValue && invoice.requiresArticleDetail === false && ![
 				"freight",
 				"insurance",
 				"otherExpenses"
@@ -119328,7 +119345,10 @@ function reduceCompras(state, action) {
 				invoices: data.invoices.map((item) => item.id === invoice.id ? updated : item)
 			} }, action, `Cargos de ${invoice.number} actualizados: ${reason}`, invoice.documentId);
 		}
-		const invoice = getInvoice(exp, p.invoiceId), noDetail = invoice.requiresArticleDetail === false;
+		const invoice = getInvoice(exp, p.invoiceId);
+		const supportOnly = p.noCommercialValue ?? invoice.noCommercialValue;
+		if (supportOnly && p.lines?.length) throw Error("Una factura sin valor comercial no admite artículos.");
+		const noDetail = supportOnly || invoice.requiresArticleDetail === false;
 		if (noDetail && p.lines?.length) throw Error("La factura sin detalle de artículos debe guardar únicamente cargos.");
 		const lines = noDetail ? [] : validateLines(p.lines), reason = required(p.reason, "Observación del cambio");
 		if (p.orderSuggestion) {
@@ -119345,8 +119365,8 @@ function reduceCompras(state, action) {
 			company: exp.company,
 			supplier: exp.supplier
 		});
-		const charges = normalizeInvoiceCharges(p.charges ?? invoice.charges, lineTotal(lines));
-		if (noDetail && ![
+		const charges = normalizeInvoiceCharges(supportOnly ? {} : p.charges ?? invoice.charges, lineTotal(lines));
+		if (noDetail && !supportOnly && ![
 			"freight",
 			"insurance",
 			"otherExpenses"
@@ -119381,12 +119401,16 @@ function reduceCompras(state, action) {
 				date: invoiceDate(p.documentDate ?? p.date),
 				documentDate: invoiceDate(p.documentDate ?? p.date)
 			} : {},
-			...p.charges ? {
+			...supportOnly ? {
+				charges: {},
+				costeoChargeSource: false
+			} : p.charges ? {
 				charges,
 				costeoChargeSource: true
 			} : {}
 		});
 		if (noDetail) Object.assign(updated, {
+			requiresArticleDetail: false,
 			sourceOnly: false,
 			translationRequired: false,
 			status: invoice.status
@@ -119943,6 +119967,7 @@ function purchaseFobForCosteo(exp) {
 	if (exp.purchaseFobUSD != null) return exp.purchaseFobUSD;
 	let cents = 0;
 	for (const invoice of exp.compras?.invoices || []) {
+		if (invoice.noCommercialValue) continue;
 		const currency = invoice.currency || exp.compras.currency || "USD";
 		const invoiceCents = invoiceFobCents(invoice.lines || [], currency);
 		if (invoiceCents == null) return 0;
@@ -119967,7 +119992,7 @@ function sourceFob(exp, state) {
 	if (current(cost.followup)) return current(cost.followup).fob;
 	if (cost.followup?.draft) return cost.followup.draft.fob;
 	const invoice = exp.compras?.invoices?.find((row) => row.id === exp.compras?.selectedInvoiceId);
-	if (invoice?.lines?.length) return fromCents(invoice.lines.reduce((sum, row) => sum + toCents(Number(row.quantity || 0) * Number(row.unitCost || 0)), 0));
+	if (!invoice?.noCommercialValue && invoice?.lines?.length) return fromCents(invoice.lines.reduce((sum, row) => sum + toCents(Number(row.quantity || 0) * Number(row.unitCost || 0)), 0));
 	return cost.entryReady || cost.versions?.length ? Number(cost.draft?.fob || 0) : 0;
 }
 function sourceObligation(state, id) {
@@ -120313,7 +120338,7 @@ var purchaseChargeTypes = [
 function purchaseCharges(exp, registered = false) {
 	if (registered) {
 		const compras = exp?.compras || {};
-		return (compras.invoices || []).flatMap((invoice) => purchaseChargeTypes.flatMap(({ key, ...type }) => {
+		return (compras.invoices || []).filter((invoice) => !invoice.noCommercialValue).flatMap((invoice) => purchaseChargeTypes.flatMap(({ key, ...type }) => {
 			const value = netPurchaseCharge(invoice.charges, key);
 			if (!(value > 0)) return [];
 			return [{
@@ -120334,7 +120359,7 @@ function purchaseCharges(exp, registered = false) {
 	}
 	const delivery = exp?.costeo?.receivedPackage;
 	const invoice = exp?.compras?.invoices?.find((row) => row.id === delivery?.invoiceId);
-	if (!invoice?.charges || !(invoice.costeoChargeSource || delivery?.documentIds?.includes(invoice.documentId))) return [];
+	if (invoice?.noCommercialValue || !invoice?.charges || !(invoice.costeoChargeSource || delivery?.documentIds?.includes(invoice.documentId))) return [];
 	return purchaseChargeTypes.flatMap(({ key, ...type }) => {
 		const value = netPurchaseCharge(invoice.charges, key);
 		if (!(value > 0)) return [];
@@ -125924,7 +125949,7 @@ async function transferPending(iterable, upload) {
 }
 //#endregion
 //#region src/adapters/web/startupRead.js
-var webCheckpointContract = "f2f4cbd14f3cf88e7e1eaeb65db3b7f6a069e1a7b4fca03a6e1e66b3449980f6";
+var webCheckpointContract = "7b5a9073c2122f01f7919bb68454aab985205bc982c722aaadd62d019e8b321e";
 var webReaderContract = "operativas-6";
 var startupRequest;
 function stateReadPath(simple, contract, after, reader = "", page) {
@@ -139086,7 +139111,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 }
 async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false, queryScope, canonicalContextIds, privatePurchaseResource = /\/atlas-demo-web-255\/?$/.test("https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/atlas-demo-web-256") ? PURCHASE_REFERENCE_CASE : void 0, privatePurchaseCaseIds } = {}) {
 	const prior = state.checkpoint;
-	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "f2f4cbd14f3cf88e7e1eaeb65db3b7f6a069e1a7b4fca03a6e1e66b3449980f6" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
+	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "7b5a9073c2122f01f7919bb68454aab985205bc982c722aaadd62d019e8b321e" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
 		designVersion: "v18",
 		deferArticleMaster: true,
