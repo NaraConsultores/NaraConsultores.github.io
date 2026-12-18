@@ -1,0 +1,1 @@
+var e=`/demo_apex_casapellas/assets/pdf.worker.min-Dswkl-cV.mjs`;export{e as default};

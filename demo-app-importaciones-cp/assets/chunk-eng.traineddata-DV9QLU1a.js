@@ -1,0 +1,1 @@
+var e=`/demo_apex_casapellas/assets/ocr-CYZ2qwst/eng.traineddata.gz`;export{e as default};
