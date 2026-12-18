@@ -274,6 +274,22 @@ function deletionProblem(state, exp, { previousPolicy = false } = {}) {
 	}
 	return "Solo Administrador o las jefaturas autorizadas pueden eliminar expedientes.";
 }
+function releaseArchivedOi(exp, updated) {
+	if (!exp?.importaciones?.oiNumber) return exp;
+	if (updated) {
+		if (updated.importaciones?.oiNumber) return exp;
+	} else {
+		const source = exp.importaciones.review?.sources?.oi;
+		if (source?.documentId || source?.rows?.length) return exp;
+	}
+	return {
+		...exp,
+		importaciones: {
+			...exp.importaciones,
+			oiNumber: ""
+		}
+	};
+}
 function reduceExpedienteLifecycle(state, action) {
 	if (action.type === "EXPEDIENTE_RESTORE") {
 		const exp = state.expedientes.find((item) => item.id === action.payload.expedienteId);
@@ -294,7 +310,7 @@ function reduceExpedienteLifecycle(state, action) {
 		return {
 			...state,
 			expedientes: state.expedientes.map((row) => row === exp ? {
-				...row,
+				...releaseArchivedOi(row),
 				lifecycle: null
 			} : row),
 			history: [...state.history || [], event]
@@ -324,7 +340,7 @@ function reduceExpedienteLifecycle(state, action) {
 	return {
 		...state,
 		expedientes: state.expedientes.map((item) => item.id === exp.id ? {
-			...item,
+			...releaseArchivedOi(item),
 			lifecycle
 		} : item),
 		history: [...state.history || [], {
@@ -40614,10 +40630,24 @@ function indexStatementAccountMovements(state, { accountFor = (scope) => revolvi
 			}
 		});
 	}
-	const independent = new Set((state.payments || []).filter((row) => row.source === "independiente").flatMap((row) => (row.applications || []).map((item) => item.obligationId)));
+	const independent = /* @__PURE__ */ new Map();
+	for (const payment of state.payments || []) {
+		if (payment.source !== "independiente") continue;
+		for (const { obligationId } of payment.applications || []) if (payment.status === "remanente_cancelado") {
+			if (!independent.has(obligationId)) independent.set(obligationId, null);
+		} else if (!independent.get(obligationId)) independent.set(obligationId, payment);
+	}
 	for (const row of state.obligations || []) {
-		if (row.withdrawnInvoice || row.type === "proforma" || /^PROFORMA[-:]/i.test(row.id) || independent.has(row.id) && !row.expedienteIds?.length) continue;
-		invoice(row, row, row.type === "debit" ? row.withoutNote ? "Saldo en contra sin nota" : "Nota de débito" : "Factura");
+		if (row.withdrawnInvoice || row.type === "proforma" || /^PROFORMA[-:]/i.test(row.id)) continue;
+		if (!row.expedienteIds?.length && independent.has(row.id)) {
+			const payment = independent.get(row.id);
+			if (!payment) continue;
+			invoice({
+				...row,
+				date: row.date || row.documentDate || localDateKey(row.createdAt || payment.createdAt),
+				documentId: row.documentId || payment.documentId
+			}, row, "Documento independiente");
+		} else invoice(row, row, row.type === "debit" ? row.withoutNote ? "Saldo en contra sin nota" : "Nota de débito" : "Factura");
 		const previous = row.openingPaidCents ?? toCents(row.openingPaid || 0);
 		if (previous > 0) insert(row, {
 			id: "previo:" + row.id,
@@ -42631,7 +42661,7 @@ var STANDARD_TRANSLATION_TEMPLATE = Object.freeze({
 		"General",
 		"General"
 	],
-	"requireBox": true,
+	"requireBox": false,
 	"label": "Traducción estándar",
 	"version": 1,
 	"currency": "USD",
@@ -44476,6 +44506,10 @@ function purchaseInvoiceReviewFacts(state, exp, review, condition = supplierPaym
 		difference: review ? compareAdvanceOrders(ordersForAdvance(state, exp.id), review) : null
 	};
 }
+function onlyNonPayableInvoices(exp) {
+	const invoices = exp.compras?.invoices;
+	return Boolean(invoices?.length) && invoices.every((invoice) => invoice.noCommercialValue === true);
+}
 function purchasePaymentStartProblem(condition, exp, advance, invoicePriority = true) {
 	if (!condition) return "Administración debe confirmar la condición de pago del proveedor.";
 	if (condition.documents === "corte") return "Pago contra estado de cuenta. Prepara la solicitud desde el corte en Pagos.";
@@ -44484,7 +44518,7 @@ function purchasePaymentStartProblem(condition, exp, advance, invoicePriority = 
 	if (invoicePriority && advance && exp.compras.invoices?.length) return "El expediente ya tiene factura. Solicita el seguimiento sobre la factura.";
 	if (!invoicePriority && !advance && condition.documents === "proformas") return "Esta condición de pago se tramita con las proformas del expediente.";
 	if (advance && !(proformaDocument(exp.compras)?.total > 0)) return "Confirma al menos una proforma para solicitar seguimiento de pago.";
-	if (!advance && exp.compras.invoices?.length && exp.compras.invoices.every((row) => row.noCommercialValue)) return "Las facturas sin valor comercial solo sirven como soporte.";
+	if (!advance && onlyNonPayableInvoices(exp)) return "Las facturas sin valor comercial no generan pagos al proveedor.";
 	if (!advance && !exp.compras.invoices?.length) return "Confirma al menos una factura para solicitar seguimiento de pago.";
 	return "";
 }
@@ -44685,7 +44719,7 @@ var hasInvoiceAmount = (invoice) => {
 	const cents = toCents(invoice.total);
 	return Number.isSafeInteger(cents) && cents > 0;
 };
-var pendingValidation = (invoice) => invoice.sourceOnly && invoice.requiresArticleDetail !== false;
+var pendingValidation = (invoice, condition) => condition?.requirements?.invoiceMatch !== false && invoice.sourceOnly && invoice.requiresArticleDetail !== false;
 function relatedPaymentLedger(state) {
 	const byExpediente = Map.groupBy((state.obligations || []).flatMap((obligation) => (obligation.expedienteIds || []).map((id) => ({
 		id,
@@ -44792,7 +44826,7 @@ function paymentDocumentCatalog(state, { correctingDocuments, selectedIds, onDoc
 					for (const obligation of invoiceFinancialObligations(scoped, exp, invoice)) known.add(obligation.id);
 					return false;
 				});
-				const byValidation = Map.groupBy(withAmount, (invoice) => Boolean(pendingValidation(invoice)));
+				const byValidation = Map.groupBy(withAmount, (invoice) => Boolean(pendingValidation(invoice, condition)));
 				const review = (reviewGate || condition?.requirements?.invoiceMatch) && withAmount.length ? purchaseInvoiceReviewFacts(state, exp, void 0, condition) : null;
 				const pendingAdvance = settlementProblem(scoped, exp, condition);
 				const byId = new Map(withAmount.map((invoice) => [invoice.id, invoice]));
@@ -45357,7 +45391,7 @@ function recordReplenishment(state, payment, action, event) {
 	requireCondition(validPaymentDate(p.date) && p.date > scope.openingDate && p.date <= localDateKey(event.at), "Indique una fecha efectiva posterior al cierre del saldo inicial y hasta hoy.");
 	const amount = money$3(p.amount, { positive: true }), amountCents = toCents(amount);
 	const pending = getPaymentBalances(payment).reservedCents;
-	requireCondition(amountCents > 0 && amountCents <= pending, "El desembolso debe estar dentro del importe pendiente de la reposición.");
+	requireCondition(amountCents > 0 && amountCents === pending, "La reposición debe pagarse completa.");
 	const transferReference = assertTransferReference(state, p.transferReference, true);
 	const proof = p.file || !p.confirmedInFollowup ? addFinanceDocument(state, {
 		type: "comprobante-pago",
@@ -45384,7 +45418,7 @@ function recordReplenishment(state, payment, action, event) {
 		...row,
 		action: "desembolso_confirmado"
 	});
-	payment.status = amountCents === pending ? "pagado" : "parcial";
+	payment.status = "pagado";
 }
 function creditNoteExpediente(state, note, expedienteId) {
 	if (!expedienteId) return null;
@@ -46027,7 +46061,14 @@ function applyPaymentAction(state, action) {
 		const independentRequest = p.independentRequest === true;
 		const standardRequest = fromBoard || purchaseSelections !== void 0 || purchaseAdvanceForm || serviceRequest || independentRequest;
 		const creditRequest = creditRequestAmounts(p.creditNotes);
-		if (fromBoard) requireCondition((!action.role || ["Admin", "Pagos"].includes(action.role)) && !p.obligation && !p.allocations && !p.purchaseInvoiceIds && p.sourceKey && Array.isArray(p.documentSelections) && p.documentSelections.every((row) => typeof row?.id === "string" && row.id) && (p.files === void 0 || Array.isArray(p.files) && p.files.every((file) => file?.name)), "Usa Documentos del módulo de Pagos para reservar ese saldo.");
+		if (fromBoard) requireCondition((!action.role || [
+			"Admin",
+			"Pagos",
+			"Compras",
+			"JefeCompras",
+			"Importaciones",
+			"JefeImportaciones"
+		].includes(action.role)) && !p.obligation && !p.allocations && !p.purchaseInvoiceIds && p.sourceKey && Array.isArray(p.documentSelections) && p.documentSelections.every((row) => typeof row?.id === "string" && row.id) && (p.files === void 0 || Array.isArray(p.files) && p.files.every((file) => file?.name)), "Usa Documentos del módulo de Pagos para reservar ese saldo.");
 		const consolidated = p.purchaseInvoiceIds !== void 0;
 		if (consolidated) requireCondition(p.source === "compras" && p.expedienteId && Array.isArray(p.purchaseInvoiceIds) && !p.obligation && !p.allocations && !p.revolvingException, "La solicitud conjunta debe corresponder a las facturas de un expediente de Compras.");
 		if (purchaseSelections !== void 0) requireCondition(consolidated && p.useSupplierCondition && p.sourceKey && Array.isArray(purchaseSelections) && purchaseSelections.length && purchaseSelections.every((row) => typeof row?.id === "string" && row.id) && new Set(purchaseSelections.map((row) => row.id)).size === purchaseSelections.length && (p.files === void 0 || Array.isArray(p.files) && p.files.every((file) => file?.name)), "Selecciona los documentos de la solicitud de Compras.");
@@ -46036,7 +46077,10 @@ function applyPaymentAction(state, action) {
 		if (independentRequest) requireCondition(p.source === "independiente" && (!action.role || [
 			"Admin",
 			"Pagos",
-			"JefeCompras"
+			"Compras",
+			"JefeCompras",
+			"Importaciones",
+			"JefeImportaciones"
 		].includes(action.role)) && p.sourceKey && p.obligation && p.obligation.expedienteIds?.length === 0 && p.allocations?.length === 1 && p.allocations[0]?.obligationId === p.obligation.id && Array.isArray(p.files) && p.files.length && p.files.every((file) => file?.name), "El seguimiento independiente requiere una referencia y su soporte.");
 		const previous = p.sourceKey && state.payments.find((item) => item.sourceKey === p.sourceKey);
 		if (previous) {
@@ -46651,6 +46695,7 @@ function applyPaymentAction(state, action) {
 				requireCondition(cents <= balance.totalCents - balance.paidCents, "El desembolso supera el importe pendiente de la factura vinculada.");
 			}
 			const totalCents = applied.reduce((sum, item) => sum + item.amountCents, 0);
+			requireCondition(totalCents === getPaymentBalances(payment).reservedCents, "La solicitud debe pagarse completa.");
 			const total = fromCents(totalCents);
 			if (p.amount !== void 0) requireCondition(toCents(money$3(p.amount, { positive: true })) === totalCents, "Las aplicaciones deben sumar el importe de este desembolso.");
 			const proof = p.file ? addFinanceDocument(state, {
@@ -46688,7 +46733,7 @@ function applyPaymentAction(state, action) {
 				action: "desembolso_confirmado"
 			});
 			if (payment.creditStatus === "reservada") setCreditApplicationStatus(payment, "aplicada", p.date);
-			payment.status = getPaymentBalances(payment).reserved === 0 ? "pagado" : "parcial";
+			payment.status = "pagado";
 			break;
 		}
 		case "PAY_CANCEL_REMAINDER": {
@@ -48144,12 +48189,15 @@ function accountingFolderSearch({ members, group }, state = {}) {
 //#region src/modules/administracion/ports.js
 var normalized$1 = (value) => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
 var portCountry = (row) => row?.country || row?.origin || "";
-var isAirTerminal = (row) => /\b(?:aeropuerto|airport|aéreo|air)\b/i.test(row.type || row.mode || row.label || "");
+var PORT_TYPES = ["Marítimo", "Aéreo"];
+var portType = (row) => /\b(?:aeropuerto|airport|aéreo|air)\b/i.test(row?.type || row?.mode || row?.label || "") ? "Aéreo" : "Marítimo";
+var isAirTerminal = (row) => portType(row) === "Aéreo";
 var REPLAY_LEGACY_PORT_CATALOG = Symbol("legacy port catalog");
 var PORT_FIELDS = [
 	"country",
 	"unLocode",
-	"aliases"
+	"aliases",
+	"type"
 ];
 var regionNames = new Intl.DisplayNames("es", {
 	type: "region",
@@ -48161,23 +48209,30 @@ var countryAliases = {
 	HK: ["Hong Kong"],
 	KR: ["Corea, República de"]
 };
-function portOptions(state, country) {
-	return (state.catalogs?.ports || []).filter((row) => row.active !== false && row.label && !isAirTerminal(row) && country && normalized$1(portCountry(row)) === normalized$1(country));
+function portOptions(state, country, mode = "Marítimo") {
+	const type = mode === "Aéreo" ? "Aéreo" : "Marítimo";
+	return (state.catalogs?.ports || []).filter((row) => row.active !== false && row.label && portType(row) === type && country && normalized$1(portCountry(row)) === normalized$1(country));
 }
 function validatePort(state, item, catalog, previous) {
+	if (item.type && !PORT_TYPES.includes(item.type) && item.type !== previous?.type) throw Error("Selecciona el tipo de terminal.");
+	const type = portType(item);
 	const country = portCountry(item).trim();
 	const unLocode = String(item.unLocode || "").toUpperCase().replace(/\s/g, "");
 	const aliases = String(item.aliases || "").trim();
-	if (!country && !unLocode && previous && !portCountry(previous) && !previous.unLocode) return { aliases };
+	if (!country && !unLocode && previous && !portCountry(previous) && !previous.unLocode) return {
+		aliases,
+		type
+	};
 	if (![...state.catalogs?.origins || [], { label: "Nicaragua" }].some((row) => row.active !== false && normalized$1(row.label) === normalized$1(country))) throw Error("Selecciona un país activo del catálogo.");
 	if (!/^[A-Z]{2}[A-Z2-9]{3}$/.test(unLocode)) throw Error("Indica un UN/LOCODE válido de cinco caracteres.");
 	const prefix = unLocode.slice(0, 2);
 	if (![regionNames.of(prefix), ...countryAliases[prefix] || []].some((name) => normalized$1(name) === normalized$1(country))) throw Error("El país debe coincidir con el prefijo del UN/LOCODE.");
-	if (catalog.some((row) => row.id !== item.id && String(row.unLocode || "").replace(/\s/g, "").toUpperCase() === unLocode)) throw Error("Ya existe un puerto con ese UN/LOCODE.");
+	if (catalog.some((row) => row.id !== item.id && portType(row) === type && String(row.unLocode || "").replace(/\s/g, "").toUpperCase() === unLocode)) throw Error("Ya existe una ubicación de ese tipo con ese UN/LOCODE.");
 	return {
 		country,
 		unLocode,
-		aliases
+		aliases,
+		type
 	};
 }
 var demoPortReferences = [
@@ -48428,6 +48483,23 @@ function nationalizationPlaceOptions(state, type) {
 function validateNationalizationPlace(state, next, previous = {}) {
 	if (!next?.location || next.type === previous.type && next.location === previous.location) return;
 	if (!nationalizationPlaceOptions(state, next.type).includes(next.location)) throw Error("Selecciona un lugar configurado para el tipo de nacionalización indicado.");
+}
+function supplierPlaceOptions(state, type) {
+	return type ? nationalizationPlaceOptions(state, type) : [];
+}
+function supplierNationalization(state, master) {
+	const type = master?.nationalizedIn || "";
+	const location = master?.nationalizationPlace || "";
+	const types = state.catalogs?.nationalizedIn;
+	if (types?.length && !types.some((row) => row.active !== false && row.label === type)) return {
+		type: "",
+		location: ""
+	};
+	const places = state.catalogs?.nationalizationPlaces;
+	return {
+		type,
+		location: type && !types?.some((row) => row.label === location) && (!places?.length || !types?.length || supplierPlaceOptions(state, type).includes(location)) ? location : ""
+	};
 }
 //#endregion
 //#region src/modules/importaciones/agencyLocks.js
@@ -49587,9 +49659,15 @@ function reduceFinance(state, action) {
 		].includes(action.type);
 		const canRegisterCreditNote = action.type === "PAY_RECORD_CREDIT_NOTE" && role === "compras" && action.payload?.expedienteId;
 		const canEditPaymentProfile = action.role === "JefeCompras" && action.type === "PAY_SAVE_SUPPLIER_PAYMENT_CONFIG" && !action.payload?.statementId;
+		const canRequest = [
+			"Compras",
+			"JefeCompras",
+			"Importaciones",
+			"JefeImportaciones"
+		].includes(action.role) && (["PAY_CREATE_STATEMENT_REQUEST", "PAY_CREATE_REVOLVING_REPLENISHMENT"].includes(action.type) || action.type === "PAY_CREATE" && ["documentos", "independiente"].includes(action.payload?.source));
 		const canReplyToAccounting = action.type === "ACCOUNT_RESPOND_FOLDER_RETURN" && role === "costeo";
 		const canManageOriginPause = action.type === "PAY_SET_FOLLOWUP_PAUSE" && ["JefeCompras", "JefeImportaciones"].includes(action.role);
-		requireCondition(/admin/.test(role) || role === area && action.type !== "ACCOUNT_RESPOND_FOLDER_RETURN" || canReplyToAccounting || action.type === "PAY_RECORD_PRIOR" && action.role === "JefeCompras" || canEditPaymentProfile || canRegisterCreditNote || canManageOriginPause || isResponse && [
+		requireCondition(/admin/.test(role) || role === area && action.type !== "ACCOUNT_RESPOND_FOLDER_RETURN" || canReplyToAccounting || canRequest || action.type === "PAY_RECORD_PRIOR" && action.role === "JefeCompras" || canEditPaymentProfile || canRegisterCreditNote || canManageOriginPause || isResponse && [
 			"importaciones",
 			"compras",
 			"comprador"
@@ -50574,8 +50652,9 @@ function reduceImportaciones(state, action) {
 			};
 			if (Object.hasOwn(p.shipment || {}, "departurePortId")) {
 				const id = text$5(p.shipment.departurePortId);
-				const selected = portOptions(state, shipment.originCountry).find((port) => port.id === id);
-				if (id && !selected) throw Error("Selecciona un puerto de despacho del país de procedencia.");
+				const mode = p.opening?.transportType || exp.transportType || shipment.mode;
+				const selected = portOptions(state, shipment.originCountry, mode).find((port) => port.id === id);
+				if (id && !selected) throw Error("Selecciona una ubicación vigente de la modalidad y el país de procedencia.");
 				shipment.departurePortId = id;
 				shipment.departurePort = selected?.label || "";
 			}
@@ -112214,8 +112293,6 @@ function validateShipmentDateOrder(values, changed, scope) {
 	}
 }
 var shipmentStatus = (values) => SHIPMENT_DATE_ORDER.slice().reverse().find((field) => values[field.key])?.status || "Sin fecha embarque";
-//#endregion
-//#region src/modules/transportista/tariffRequirements.js
 var tariffRequirements = [
 	"Flete internacional",
 	"Recolección",
@@ -113126,7 +113203,10 @@ function reduceV18(state, action) {
 		if (values.id && !previous) throw new Error("El registro del catálogo no existe.");
 		const observed = previous?.source?.kind === "AIRTABLE_SNAPSHOT";
 		const active = observed && values.active == null ? previous.active ?? null : values.active === void 0 ? previous?.active ?? true : Boolean(values.active);
-		if (catalog.some((item) => item.id !== previous?.id && norm$2(item.label) === norm$2(label) && (p.catalog !== "ports" || norm$2(portCountry(item)) === norm$2(portCountry(values) || portCountry(previous))))) throw new Error("El registro ya existe en este catálogo.");
+		if (catalog.some((item) => item.id !== previous?.id && norm$2(item.label) === norm$2(label) && (p.catalog !== "ports" || portType(item) === portType({
+			...previous,
+			...values
+		}) && norm$2(portCountry(item)) === norm$2(portCountry(values) || portCountry(previous))))) throw new Error("El registro ya existe en este catálogo.");
 		const recordMeta = observed ? {
 			...meta$2("CATALOGOS"),
 			decision_id: "DEC-061",
@@ -113251,6 +113331,7 @@ function enrichV18Opening(previous, next, action) {
 	const exp = next.expedientes.find((item) => !existingIds.has(item.id)), p = action.payload || {};
 	if (!exp) return next;
 	const master = getSupplierMaster(previous, exp.supplier, exp.company);
+	const customs = master && supplierNationalization(previous, master);
 	if ((previous.supplierMasters || []).some((row) => norm$2(row.label) === norm$2(exp.supplier) && norm$2(row.company) === norm$2(exp.company) && row.active === false) && !master) throw new Error("El proveedor está inactivo para esta compañía en el maestro de la demo.");
 	const importer = text$2(p.importer || master?.importer), transportType = text$2(p.transportType || p.mode);
 	if (!importer || !transportType) throw new Error("Selecciona importador y tipo de transporte antes de abrir el expediente.");
@@ -113290,8 +113371,8 @@ function enrichV18Opening(previous, next, action) {
 			nationalization: {
 				...exp.importaciones?.nationalization,
 				...p.nationalization,
-				type: p.nationalization?.type ?? master?.nationalizedIn ?? exp.importaciones?.nationalization?.type ?? "",
-				location: p.nationalization?.location ?? master?.nationalizationPlace ?? exp.importaciones?.nationalization?.location ?? ""
+				type: p.nationalization?.type ?? customs?.type ?? exp.importaciones?.nationalization?.type ?? "",
+				location: p.nationalization?.location ?? customs?.location ?? exp.importaciones?.nationalization?.location ?? ""
 			},
 			shipment: {
 				...exp.importaciones?.shipment,
@@ -114201,6 +114282,7 @@ function canReadPayment(state, payment) {
 	if (!payment) return false;
 	if (isWarehouseRole(state)) return false;
 	if (isAdmin(state) || roleOf(state) === "Pagos") return true;
+	if (["JefeCompras", "JefeImportaciones"].includes(roleOf(state)) && (payment.source === "independiente" || payment.kind === "revolving_replenishment") && payment.events?.[0]?.role === roleOf(state)) return true;
 	if (["Compras", "Importaciones"].includes(roleOf(state))) {
 		const actor = normalize$3(state.ui?.actor || profileOf(state)?.name);
 		const assigned = (state.providerBuyers || providerBuyers).some((entry) => normalize$3(entry.proveedor) === normalize$3(payment.supplier) && normalize$3(entry.company || "Casa Pellas") === normalize$3(payment.company) && [entry.principal, ...entry.otros || []].some((name) => actor && normalize$3(name) === actor));
@@ -114584,7 +114666,19 @@ function assertRoleCommand(state, action) {
 	if (type === "IMPORT_REACCEPT_COMPRAS") allowed ||= role === "Compras";
 	if (["COST_RESPOND_RETURN", "COST18_RESPOND_RETURN"].includes(type)) allowed = role === "Importaciones";
 	if (type === "ACCOUNT_RESPOND_FOLDER_RETURN") allowed = role === "Costeo";
+	if (["PAY_CREATE_STATEMENT_REQUEST", "PAY_CREATE_REVOLVING_REPLENISHMENT"].includes(type)) allowed ||= [
+		"Compras",
+		"JefeCompras",
+		"Importaciones",
+		"JefeImportaciones"
+	].includes(roleOf(effective));
 	if (type === "PAY_CREATE") allowed ||= ["Compras", "Importaciones"].includes(role);
+	if (type === "PAY_SAVE_STATEMENT_PROJECTION" && !p.statementId && p.scope) allowed ||= [
+		"Compras",
+		"JefeCompras",
+		"Importaciones",
+		"JefeImportaciones"
+	].includes(roleOf(effective));
 	if (type === "PAY_RECORD_PRIOR") allowed = roleOf(effective) === "JefeCompras";
 	if (type === "PAY_RECORD_CREDIT_NOTE") allowed ||= role === "Compras" && Boolean(p.expedienteId);
 	if (type === "PAY_SET_FOLLOWUP_PAUSE") allowed = followupPauseOwner(state.payments.find((item) => item.id === p.paymentId))?.role === roleOf(effective);
@@ -114611,7 +114705,12 @@ function assertRoleCommand(state, action) {
 		require(roleOf(effective) === "Compras" && type !== "COMPRA_SELECT_INVOICE" ? buyerCanManage(effective, exp) : canReadExpediente(effective, exp), "El expediente no pertenece al alcance del rol activo.");
 	}
 	if (p.paymentId) require(canReadPayment(effective, state.payments.find((pay) => pay.id === p.paymentId)), "La gestión no pertenece al alcance del rol activo.");
-	if (type === "PAY_CREATE" && role !== "Pagos" && !(isPurchaseChief(effective) && p.independentRequest === true)) for (const allocation of p.allocations || []) {
+	if (type === "PAY_CREATE" && role !== "Pagos" && !([
+		"Compras",
+		"JefeCompras",
+		"Importaciones",
+		"JefeImportaciones"
+	].includes(roleOf(effective)) && p.source === "independiente" && p.independentRequest === true)) for (const allocation of p.allocations || []) {
 		const ob = state.obligations.find((item) => item.id === allocation.obligationId) || p.obligation;
 		require(ob?.expedienteIds?.length && ob.expedienteIds.every((id) => canReadExpediente(effective, state.expedientes.find((exp) => exp.id === id))), "Solo puedes solicitar pagos derivados de expedientes de tu alcance.");
 	}
@@ -115283,6 +115382,15 @@ function choiceRows(state, catalog) {
 function transportLabels(state, catalog) {
 	return [...new Set(choiceRows(state, catalog).map((row) => row.label))];
 }
+function transportCargoChoices(state, mode) {
+	return mode ? [...new Set(cargoOptionsForTransport(state, mode).filter(clean$8))] : [];
+}
+var isFcl = (details) => details.mode === "Marítimo" && details.cargoType === "FCL";
+var containerSize = /^\d+'\s*(?:[A-Z][A-Z0-9 -]*\s*)?\([1-9]\d*\)(?:\s+\d+'\s*(?:[A-Z][A-Z0-9 -]*\s*)?\([1-9]\d*\))*$/i;
+function transportShipmentSizes(state) {
+	return transportLabels(state, "shipmentSizes").filter((label) => containerSize.test(label));
+}
+var incompatibleCargo = "El tipo de carga no corresponde a la modalidad de transporte seleccionada.";
 function transportChoices(state) {
 	return {
 		mode: transportLabels(state, "transportTypes"),
@@ -115331,6 +115439,8 @@ var initialDetails = () => ({
 	cargoType: "",
 	mode: "",
 	description: "",
+	shipmentSize: "",
+	shipmentSizePolicy: "",
 	weight: "",
 	packages: "",
 	pallets: "",
@@ -115386,12 +115496,14 @@ var offerMoney = (offer) => offerTotals(offer).map(money).join(" · ");
 function normalizeDetails(state, raw, previous = {}) {
 	const details = Object.fromEntries(textFields.map((field) => [field, clean$8(raw[field])]));
 	const choices = transportChoices(state);
+	const maritime = details.mode === "Marítimo";
+	const usePortId = maritime && details.portCatalogPolicy === "1" || details.mode === "Aéreo" && details.portCatalogPolicy === "2";
 	for (const [field, rows] of [
 		["company", choiceRows(state, "companies")],
 		["originCountry", countries(state)],
 		["destinationCountry", countries(state)],
 		...Object.entries(choices).map(([field, labels]) => [field, labels.map((label) => ({ label }))]),
-		...details.portCatalogPolicy === "1" && details.mode === "Marítimo" ? [] : [["departure", terminals(state, details.mode, details.mode === "Marítimo" ? "" : details.originCountry)], ["arrival", terminals(state, details.mode, details.mode === "Marítimo" ? "" : details.destinationCountry)]]
+		...usePortId ? [] : [["departure", terminals(state, details.mode, details.mode === "Marítimo" ? "" : details.originCountry)], ["arrival", terminals(state, details.mode, details.mode === "Marítimo" ? "" : details.destinationCountry)]]
 	]) {
 		if ([
 			"mode",
@@ -115402,8 +115514,12 @@ function normalizeDetails(state, raw, previous = {}) {
 		].includes(field) && details[field] === previous?.[field]) continue;
 		if (details[field] && !rows.some((row) => row.label === details[field])) throw Error("Selecciona un valor vigente para " + fieldLabel(field) + ".");
 	}
-	if (details.portCatalogPolicy === "1" && details.mode === "Marítimo") {
-		const arrivalCountry = details.arrivalPortCountry || details.destinationCountry;
+	if (details.cargoType && (details.mode !== previous?.mode || details.cargoType !== previous?.cargoType) && !transportCargoChoices(state, details.mode).includes(details.cargoType)) throw Error(incompatibleCargo);
+	if (isFcl(details)) {
+		if (details.shipmentSize && details.shipmentSize !== previous?.shipmentSize && !transportShipmentSizes(state).includes(details.shipmentSize)) throw Error("Selecciona un tamaño de embarque vigente.");
+	} else details.shipmentSize = "";
+	if (usePortId) {
+		const arrivalCountry = maritime ? details.arrivalPortCountry || details.destinationCountry : details.destinationCountry;
 		const ports = [[
 			"departure",
 			"departurePortId",
@@ -115414,11 +115530,11 @@ function normalizeDetails(state, raw, previous = {}) {
 			arrivalCountry
 		]];
 		for (const [name, id, country] of ports) {
-			const selected = details[id] && portOptions(state, country).find((port) => port.id === details[id]);
+			const selected = details[id] && portOptions(state, country, details.mode).find((port) => port.id === details[id]);
 			if (details[id] && !selected) throw Error("Selecciona un valor vigente para " + fieldLabel(name) + ".");
 			details[name] = selected?.label || "";
 		}
-		if (details.departurePortId && details.departurePortId === details.arrivalPortId) throw Error("El puerto de llegada debe ser distinto al puerto de despacho.");
+		if (maritime && details.departurePortId && details.departurePortId === details.arrivalPortId) throw Error("El puerto de llegada debe ser distinto al puerto de despacho.");
 	} else {
 		delete details.portCatalogPolicy;
 		delete details.departurePortId;
@@ -115450,7 +115566,7 @@ function fieldLabel(field) {
 		mode: "Modalidad"
 	}[field] || field;
 }
-function requestIssues(d) {
+function requestIssues(d, state, { includeLegacyPallets = true } = {}) {
 	const issues = {};
 	for (const field of [
 		"mode",
@@ -115459,11 +115575,15 @@ function requestIssues(d) {
 		"originCountry",
 		"destinationCountry"
 	]) if (!clean$8(d[field])) issues[field] = "Selecciona " + fieldLabel(field).toLowerCase() + ".";
-	if (!(Number(d.weight) > 0 && Number.isFinite(Number(d.weight)))) issues.weight = "Ingresa un peso mayor que cero.";
+	if (state && d.mode && d.cargoType && !transportCargoChoices(state, d.mode).includes(d.cargoType)) issues.cargoType = incompatibleCargo;
+	const containerRequest = isFcl(d) && (d.shipmentSizePolicy === "1" || Boolean(d.shipmentSize));
+	if (containerRequest && !clean$8(d.shipmentSize)) issues.shipmentSize = "Selecciona el tamaño de embarque. Es obligatorio.";
+	if (containerRequest && d.shipmentSize && state && !transportShipmentSizes(state).includes(d.shipmentSize)) issues.shipmentSize = "Selecciona un tamaño de embarque vigente.";
+	if ((!containerRequest || clean$8(d.weight)) && !(Number(d.weight) > 0 && Number.isFinite(Number(d.weight)))) issues.weight = "Ingresa un peso mayor que cero.";
 	const rows = d.packing || [];
 	const count = (value) => Number.isInteger(Number(value)) && Number(value) > 0;
-	if (!count(d.packages) && !count(d.pallets) && !rows.some((row) => count(row.quantity))) issues.packing = "Ingresa la cantidad de bultos o embalajes.";
-	if ([d.packages, d.pallets].some((value) => value !== "" && (!Number.isInteger(Number(value)) || Number(value) < 0))) issues.packing = "Ingresa cantidades enteras no negativas.";
+	if (!containerRequest && !count(d.packages) && (!includeLegacyPallets || !count(d.pallets)) && !rows.some((row) => count(row.quantity))) issues.packing = "Ingresa la cantidad de bultos o embalajes.";
+	if ((includeLegacyPallets ? [d.packages, d.pallets] : [d.packages]).some((value) => value !== "" && (!Number.isInteger(Number(value)) || Number(value) < 0))) issues.packing = "Ingresa cantidades enteras no negativas.";
 	for (const row of rows) if ([
 		row.length,
 		row.width,
@@ -115494,7 +115614,7 @@ function requestSubject(request) {
 		request.code
 	].filter(Boolean).join(" | ");
 }
-function structuredBody(d, contact = "", respectPickup = false) {
+function structuredBody(d, contact = "", respectPickup = false, { includeLegacyPallets = true } = {}) {
 	const lines = [
 		["Compañía", d.company],
 		["Referencia interna", d.reference],
@@ -115504,9 +115624,10 @@ function structuredBody(d, contact = "", respectPickup = false) {
 		["Incoterm", d.incoterm],
 		["Tipo de carga", d.cargoType],
 		["Mercancía", d.description],
+		["Tamaño de embarque", d.shipmentSize],
 		["Peso total", d.weight && d.weight + " kg"],
 		["Bultos", d.packages],
-		["Pallets", d.pallets],
+		...includeLegacyPallets ? [["Pallets", d.pallets]] : [],
 		["Volumen", selectedVolume(d) > 0 && formatVolume(selectedVolume(d)) + " m³"],
 		["Origen", [d.originCountry, d.originCity].filter(Boolean).join(" · ")],
 		["Despacho", d.departure],
@@ -115569,26 +115690,30 @@ function offerRateSnapshot(state, totals, at) {
 		rates: Object.fromEntries(rates)
 	};
 }
-function matchingLogistics(exp, details, individual, carrier, cargoType = "") {
+function matchingLogistics(exp, details, individual, carrier, cargoType = "", replaceTerms = false) {
 	if (!details) return exp;
 	if (key$2(exp.transportType || exp.importaciones?.shipment?.mode) && details.mode && key$2(exp.transportType || exp.importaciones?.shipment?.mode) !== key$2(details.mode)) return exp;
 	const previous = exp.importaciones || {};
 	const shipment = { ...previous.shipment };
-	const maritime = details.mode === "Marítimo";
+	const usesTerminal = details.mode === "Marítimo" || details.mode === "Aéreo" && details.portCatalogPolicy === "2";
 	const compatibleCountry = !shipment.originCountry || key$2(shipment.originCountry) === key$2(details.originCountry);
 	const compatiblePort = !shipment.departurePort || key$2(shipment.departurePort) === key$2(details.departure);
 	const proposed = {
 		originCountry: details.originCountry,
-		departurePort: maritime && (!details.departurePortId || compatibleCountry) ? details.departure : "",
-		...maritime && compatibleCountry && compatiblePort && details.departurePortId && { departurePortId: details.departurePortId },
+		departurePort: usesTerminal && (!details.departurePortId || compatibleCountry) ? details.departure : "",
+		...usesTerminal && compatibleCountry && compatiblePort && details.departurePortId && { departurePortId: details.departurePortId },
 		cargoType,
 		...individual && {
 			packages: details.packages,
 			cbm: selectedVolume(details) > 0 ? selectedVolume(details) : ""
 		}
 	};
-	for (const [field, value] of Object.entries(proposed)) if ((shipment[field] === void 0 || shipment[field] === null || shipment[field] === "") && value !== "") shipment[field] = value;
-	const transport = previous.transport?.provider || !carrier ? previous.transport : {
+	for (const [field, value] of Object.entries(proposed)) if ((replaceTerms && [
+		"cargoType",
+		"packages",
+		"cbm"
+	].includes(field) || shipment[field] === void 0 || shipment[field] === null || shipment[field] === "") && value != null && value !== "") shipment[field] = value;
+	const transport = !replaceTerms && previous.transport?.provider || !carrier ? previous.transport : {
 		...previous.transport,
 		provider: carrier
 	};
@@ -115622,28 +115747,203 @@ function requestStatus(request) {
 	if (request.mail.length) return "Enviada";
 	return request.pending ? "Pendiente de envío" : "Borrador";
 }
-function applyWinningTerms(state, exp, details, offer, individual) {
-	if (details.mode && clean$8(exp.transportType || exp.importaciones?.shipment?.mode) && !sameBL(exp.transportType || exp.importaciones?.shipment?.mode, details.mode)) return exp;
-	const cargo = cargoOptionsForTransport(state, details.mode).find((item) => sameBL(item, details.cargoType));
-	const updated = matchingLogistics(exp, details, individual, offer.carrier, cargo);
-	const dates = getFollowupDates(updated);
-	const existingEtd = dates.etd, existingEta = dates.eta;
-	const estimate = (value) => {
-		try {
-			return validateV18Date(value);
-		} catch {
-			return "";
+var termKeys = [
+	"mode",
+	"carrier",
+	"cargoType",
+	"packages",
+	"cbm",
+	"etd",
+	"eta"
+];
+var dateTermKeys = ["etd", "eta"];
+var fieldKeys = [
+	"carrier",
+	"cargoType",
+	"packages",
+	"cbm",
+	"originCountry",
+	"departurePort",
+	"etd",
+	"eta"
+];
+var fieldSnapshotKeys = [
+	"mode",
+	...fieldKeys,
+	"departurePortId"
+];
+var estimate = (value) => {
+	try {
+		return validateV18Date(value);
+	} catch {
+		return "";
+	}
+};
+var numberTerm = (value) => clean$8(value) !== "" && Number.isFinite(Number(value)) ? String(Number(value)) : clean$8(value);
+function transportLinkTerms(exp, details, offer) {
+	const shipment = exp.importaciones?.shipment || {}, dates = getFollowupDates(exp);
+	const current = {
+		mode: clean$8(exp.transportType || shipment.mode),
+		carrier: clean$8(exp.importaciones?.transport?.provider),
+		cargoType: clean$8(shipment.cargoType),
+		packages: numberTerm(shipment.packages),
+		cbm: numberTerm(shipment.cbm),
+		etd: clean$8(dates.etd),
+		eta: clean$8(dates.eta)
+	};
+	const proposed = {
+		mode: clean$8(details.mode),
+		carrier: clean$8(offer.carrier),
+		cargoType: clean$8(details.cargoType),
+		packages: numberTerm(details.packages),
+		cbm: selectedVolume(details) > 0 ? String(selectedVolume(details)) : "",
+		etd: estimate(offer.departure),
+		eta: estimate(offer.arrival)
+	};
+	const applicable = !current.mode || !proposed.mode || sameBL(current.mode, proposed.mode);
+	const conflicts = termKeys.filter((key) => key !== "mode" && current[key] && proposed[key] && !sameBL(current[key], proposed[key]));
+	const incomingDates = {
+		etd: proposed.etd || current.etd,
+		eta: proposed.eta || current.eta
+	};
+	const canUseOfferDates = !incomingDates.etd || !incomingDates.eta || incomingDates.etd <= incomingDates.eta;
+	return {
+		current,
+		proposed,
+		applicable,
+		conflicts,
+		dateConflict: conflicts.some((key) => dateTermKeys.includes(key)),
+		incomingDates,
+		canUseOfferDates
+	};
+}
+function transportLinkFields(exp, details, offer) {
+	const base = transportLinkTerms(exp, details, offer), shipment = exp.importaciones?.shipment || {};
+	const terminal = details.mode === "Marítimo" || details.mode === "Aéreo" && details.portCatalogPolicy === "2";
+	const current = {
+		...base.current,
+		originCountry: clean$8(shipment.originCountry),
+		departurePort: clean$8(shipment.departurePort),
+		departurePortId: clean$8(shipment.departurePortId)
+	};
+	const proposed = {
+		...base.proposed,
+		originCountry: clean$8(details.originCountry),
+		departurePort: terminal ? clean$8(details.departure) : "",
+		departurePortId: terminal ? clean$8(details.departurePortId) : ""
+	};
+	const differentTerminalId = current.departurePortId && proposed.departurePortId && current.departurePortId !== proposed.departurePortId;
+	const conflicts = fieldKeys.filter((key) => current[key] && proposed[key] && (!sameBL(current[key], proposed[key]) || key === "departurePort" && differentTerminalId));
+	return {
+		...base,
+		current,
+		proposed,
+		conflicts
+	};
+}
+function transportFieldSelection(preview, fields) {
+	const { current, proposed, conflicts } = preview;
+	const selected = new Set(fields), apply = new Set(fieldKeys.filter((key) => proposed[key] && (!current[key] || selected.has(key))));
+	const value = (key) => apply.has(key) ? proposed[key] : current[key];
+	const skipped = [];
+	const defer = (key) => {
+		if (apply.delete(key)) skipped.push(key);
+	};
+	const differentCountries = current.originCountry && proposed.originCountry && !sameBL(current.originCountry, proposed.originCountry);
+	const differentTerminals = conflicts.includes("departurePort") || current.departurePort && !proposed.departurePort;
+	let problem = "";
+	if (differentCountries && apply.has("departurePort") && !apply.has("originCountry")) if (selected.has("departurePort")) problem = "El puerto o aeropuerto de la cotización pertenece a otra procedencia. Selecciona también la procedencia.";
+	else defer("departurePort");
+	if (differentCountries && differentTerminals && apply.has("originCountry") && !apply.has("departurePort")) problem = "Para actualizar la procedencia, selecciona también su puerto o aeropuerto de salida.";
+	if (!current.originCountry && current.departurePort && differentTerminals && !apply.has("departurePort")) defer("originCountry");
+	if ((apply.has("etd") || apply.has("eta")) && value("etd") && value("eta") && value("etd") > value("eta")) if (selected.has("etd") || selected.has("eta")) problem = "La ETA resultante es anterior a la ETD. Revisa la selección de fechas.";
+	else for (const key of dateTermKeys) defer(key);
+	return {
+		apply: [...apply],
+		preserved: conflicts.filter((key) => !selected.has(key)),
+		skipped,
+		problem,
+		dates: {
+			etd: value("etd"),
+			eta: value("eta")
 		}
 	};
+}
+function validExpected(expected, keys) {
+	return expected && typeof expected === "object" && !Array.isArray(expected) && Object.keys(expected).length === keys.length && keys.every((key) => typeof expected[key] === "string" && expected[key].length <= 200);
+}
+function validTransportLinkDecision(decision) {
+	const expected = decision?.expected;
+	if (Array.isArray(decision?.fields)) return Boolean(Object.keys(decision).length === 3 && typeof decision.preserveConfirmed === "boolean" && decision.fields.length <= fieldKeys.length && new Set(decision.fields).size === decision.fields.length && decision.fields.every((key) => fieldKeys.includes(key)) && validExpected(expected, fieldSnapshotKeys));
+	return Boolean(decision && ["offer", "keep"].includes(decision.dates) && Object.keys(decision).length === 2 && validExpected(expected, termKeys));
+}
+function applySelectedWinningTerms(state, exp, details, offer, decision) {
+	const preview = transportLinkFields(exp, details, offer);
+	ensure(validTransportLinkDecision(decision) && fieldSnapshotKeys.every((key) => preview.current[key] === decision.expected[key]), "Los datos del expediente cambiaron. Revisa la comparación antes de vincular.");
+	ensure(decision.fields.every((key) => preview.conflicts.includes(key)), "Revisa los datos seleccionados de la cotización.");
+	const selection = transportFieldSelection(preview, decision.fields);
+	ensure(!selection.preserved.length || decision.preserveConfirmed, "Confirma los datos que deseas conservar del expediente.");
+	ensure(!selection.problem, selection.problem);
+	if (!preview.applicable) return exp;
+	const { apply } = selection, previous = exp.importaciones || {}, shipment = { ...previous.shipment };
+	const cargo = cargoOptionsForTransport(state, details.mode).find((item) => sameBL(item, details.cargoType));
+	const proposed = preview.proposed;
+	if (apply.includes("cargoType")) {
+		ensure(cargo, "El tipo de carga de la solicitud ya no está disponible. Revisa la selección.");
+		shipment.cargoType = cargo;
+	}
+	if (apply.includes("packages")) shipment.packages = details.packages;
+	if (apply.includes("cbm")) shipment.cbm = Number(proposed.cbm);
+	if (apply.includes("originCountry")) shipment.originCountry = proposed.originCountry;
+	if (apply.includes("departurePort")) {
+		shipment.departurePort = proposed.departurePort;
+		shipment.departurePortId = proposed.departurePortId;
+	} else if (proposed.departurePortId && !shipment.departurePortId && sameBL(shipment.departurePort, proposed.departurePort) && sameBL(shipment.originCountry, proposed.originCountry)) shipment.departurePortId = proposed.departurePortId;
+	const transport = apply.includes("carrier") ? {
+		...previous.transport,
+		provider: proposed.carrier
+	} : previous.transport;
+	const updated = {
+		...exp,
+		importaciones: {
+			...previous,
+			shipment,
+			...transport && { transport }
+		}
+	};
+	const dates = getFollowupDates(updated);
+	if (!dateTermKeys.some((key) => dates[key] !== selection.dates[key])) return updated;
+	return syncExpedienteShipmentDates(updated, {
+		...dates,
+		...selection.dates
+	});
+}
+function applyWinningTerms(state, exp, details, offer, individual, decision) {
+	if (Array.isArray(decision?.fields)) return applySelectedWinningTerms(state, exp, details, offer, decision);
+	if (decision) {
+		const preview = transportLinkTerms(exp, details, offer);
+		ensure(individual && validTransportLinkDecision(decision) && termKeys.every((key) => preview.current[key] === decision.expected[key]), "Los datos del expediente cambiaron. Revisa la comparación antes de vincular.");
+		ensure(decision.dates !== "offer" || preview.canUseOfferDates, "La ETA de la oferta es anterior a la ETD. Conserva las fechas del expediente.");
+	}
+	if (details.mode && clean$8(exp.transportType || exp.importaciones?.shipment?.mode) && !sameBL(exp.transportType || exp.importaciones?.shipment?.mode, details.mode)) return exp;
+	const cargo = cargoOptionsForTransport(state, details.mode).find((item) => sameBL(item, details.cargoType));
+	const updated = matchingLogistics(exp, details, individual, offer.carrier, cargo, Boolean(decision));
+	const dates = getFollowupDates(updated);
+	const existingEtd = dates.etd, existingEta = dates.eta;
 	const etd = estimate(offer.departure), eta = estimate(offer.arrival);
-	if (!existingEtd && etd && (!(existingEta || eta) || etd <= (existingEta || eta))) dates.etd = etd;
-	if (!existingEta && eta && (!dates.etd || dates.etd <= eta)) dates.eta = eta;
+	if (decision?.dates === "offer") {
+		dates.etd = etd || existingEtd;
+		dates.eta = eta || existingEta;
+	} else if (!decision || !(etd && eta && etd > eta)) {
+		if (!existingEtd && etd && (!(existingEta || eta) || etd <= (existingEta || eta))) dates.etd = etd;
+		if (!existingEta && eta && (!dates.etd || dates.etd <= eta)) dates.eta = eta;
+	}
 	return dates.etd === existingEtd && dates.eta === existingEta ? updated : syncExpedienteShipmentDates(updated, dates);
 }
 var sameBL = (a, b) => clean$8(a).toUpperCase() === clean$8(b).toUpperCase();
 var mailAddress = (value) => /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(value);
-var checkReady = (details) => {
-	const issues = Object.values(requestIssues(details));
+var checkReady = (details, catalogState) => {
+	const issues = Object.values(requestIssues(details, catalogState));
 	ensure(!issues.length, issues.join(" "));
 };
 function shipmentScope(state, link) {
@@ -115748,7 +116048,7 @@ function withMailSchedule(body, schedule) {
 	return withoutDates.join("\n");
 }
 function tariffMessage(request, fields) {
-	const dated = withMailSchedule(request.details ? structuredBody(request.details, fields?.contact, Boolean(fields?.schedule)) : [
+	const dated = withMailSchedule(request.details ? structuredBody(request.details, fields?.contact, Boolean(fields?.schedule), { includeLegacyPallets: fields?.includeLegacyPallets !== false }) : [
 		request.summary,
 		fields.mode,
 		fields.route,
@@ -115757,16 +116057,22 @@ function tariffMessage(request, fields) {
 	return fields?.signature?.length ? [dated, ...fields.signature].join("\n") : dated;
 }
 var awardSubject = (request) => "Adjudicación de transporte · " + request.code;
-function awardMessage(request, offer, carrier) {
+var awardWeightFormat = new Intl.NumberFormat("es-NI", { maximumFractionDigits: 20 });
+function awardMessage(request, offer, carrier, actor) {
+	const personalized = actor !== void 0;
+	const weight = Number(request.details?.weight);
+	const formattedWeight = personalized && Number.isFinite(weight) && weight > 0 ? awardWeightFormat.format(weight) + " kg" : "";
+	const formatDate = (value) => personalized ? formatLocalDate(value, "") : value;
 	const contact = clean$8(offer.contact || offerContact(request, carrier));
 	const greeting = contact && !contact.includes("@") ? "Hola, " + contact + ":" : "Estimado equipo de " + offer.carrier + ":";
 	const terms = [
 		["Ruta", request.route],
 		["Alcance", offer.scope],
+		["Peso total", formattedWeight],
 		["Tarifa cotizada", offerMoney(offer)],
 		["Naviera", offer.line],
-		["ETD", offer.departure],
-		["ETA", offer.arrival]
+		["ETD", formatDate(offer.departure)],
+		["ETA", formatDate(offer.arrival)]
 	].filter(([, value]) => value).map(([label, value]) => label + ": " + value);
 	return [
 		greeting,
@@ -115778,7 +116084,7 @@ function awardMessage(request, offer, carrier) {
 		"Por favor, confirmen la disponibilidad e indíquennos los próximos pasos para coordinar el embarque.",
 		"",
 		"Saludos cordiales,",
-		"Equipo de Importaciones"
+		clean$8(actor) || "Equipo de Importaciones"
 	].join("\n");
 }
 function carrierRecord(state, id) {
@@ -115832,11 +116138,12 @@ function reduceTransport(state, action) {
 		next = saved.state;
 		return saved.documentId;
 	};
+	const captureCatalogState = action[REPLAY_TRANSPORT_LABELS] ? void 0 : state;
 	if (action.type === "TRANSPORT_CREATE") {
 		ensure(!request && clean$8(p.requestKey), "La solicitud ya existe o carece de identificador.");
 		if (!p.details) ensure(clean$8(p.origin) && clean$8(p.summary), "Indica el origen y los datos recibidos de la carga.");
 		const details = p.details && normalizeDetails(state, p.details, action[REPLAY_TRANSPORT_LABELS] ? p.details : void 0);
-		if (details && p.prepare) checkReady(details);
+		if (details && p.prepare) checkReady(details, captureCatalogState);
 		const year = String(action.at).slice(0, 4);
 		const count = (state[SCOPED_TRANSPORT_ANNUAL_COUNT] ?? requests.filter((item) => item.code.startsWith("CT-" + year + "-")).length) + 1;
 		request = {
@@ -115871,7 +116178,7 @@ function reduceTransport(state, action) {
 				ensure(isTransportDraft(request), "La solicitud ya inició su cotización o está cerrada.");
 				ensure(legacy || canEditTransportDraft(scopeState, request), "Puedes editar tus borradores antes de que Importaciones los gestione.");
 				const details = normalizeDetails(state, p.details || {}, action[REPLAY_TRANSPORT_LABELS] ? p.details : request.details);
-				if (p.prepare) checkReady(details);
+				if (p.prepare) checkReady(details, captureCatalogState);
 				request = {
 					...request,
 					details,
@@ -115982,8 +116289,8 @@ function reduceTransport(state, action) {
 					ensure(validateV18Date(terms.validUntil, "Vigencia"), "Indica la vigencia de la oferta.");
 					const scope = request.mode === "Aéreo" ? "Aeropuerto a aeropuerto" : "Puerto a puerto";
 					ensure(terms.scope === "Hasta destino final" || request.mode !== "Terrestre" && terms.scope === scope, "Selecciona el alcance de la oferta.");
-					const departure = validateV18Date(terms.departure, "ETD"), arrival = validateV18Date(terms.arrival, "ETA");
-					ensure(!departure || !arrival || departure <= arrival, "La ETA debe ser igual o posterior a la ETD.");
+					validateV18Date(terms.departure, "ETD");
+					validateV18Date(terms.arrival, "ETA");
 				}
 				const entry = {
 					...terms,
@@ -116005,7 +116312,7 @@ function reduceTransport(state, action) {
 				break;
 			}
 			case "TRANSPORT_SELECT":
-				ensure(!request.cancelledAt && !offer && request.offers.some((row) => row.id === p.offerId), "Selecciona una oferta vigente para cerrar.");
+				ensure(!request.cancelledAt && !offer && request.offers.some((row) => row.id === p.offerId), "Selecciona una oferta disponible para cerrar.");
 				request = {
 					...request,
 					selected: p.offerId,
@@ -116033,6 +116340,7 @@ function reduceTransport(state, action) {
 				const link = transportTarget(state, anchor), coverage = availableScope(scopeState, link);
 				ensure(sameBL(p.expectedBL, coverage.bl) && coverage.members.length === p.memberIds?.length && coverage.members.every((exp) => p.memberIds.includes(exp.id)), "El embarque cambió. Revisa sus expedientes antes de confirmar.");
 				ensure(!requests.some((other) => other.link && shipmentScope(state, other.link)?.members.some((exp) => coverage.members.some((member) => member.id === exp.id))), "La carga ya tiene una oferta de transporte vinculada.");
+				ensure(!p.linkDecision || request.details && coverage.members.length === 1, "La comparación corresponde a un expediente individual.");
 				request = {
 					...request,
 					link: {
@@ -116045,7 +116353,7 @@ function reduceTransport(state, action) {
 					const ids = new Set(coverage.members.map((member) => member.id));
 					next = {
 						...next,
-						expedientes: next.expedientes.map((exp) => ids.has(exp.id) ? applyWinningTerms(state, exp, request.details, offer, ids.size === 1) : exp)
+						expedientes: next.expedientes.map((exp) => ids.has(exp.id) ? applyWinningTerms(state, exp, request.details, offer, ids.size === 1, p.linkDecision) : exp)
 					};
 				}
 				break;
@@ -116167,6 +116475,7 @@ var AGENCY_TRANSLATION_HEADERS = [
 ];
 var AGENCY_OI_VALIDATION = "columnas-agencia-v1";
 var agencyTranslationYear = (at = (/* @__PURE__ */ new Date()).toISOString()) => localDateKey(at).slice(0, 4);
+var agencyOiRequired = "Registra el número de OI en el encabezado del expediente desde General > Editar información antes de cargar el detalle de JDE.";
 var agencyOiSupported = (source) => Boolean(source?.rows?.length && (source.sourceFormat === "jde-oi" || source.sourceFormat === "tabla" && source.rows.every((row) => row.article && row.line && Number.isFinite(row.quantity) && Number.isFinite(row.fob))));
 var invoiceArticleKey = (value) => clean$7(value).toUpperCase();
 function agencyInvoiceReferences(expediente) {
@@ -116409,11 +116718,7 @@ function reduceAgencyDocuments(state, action) {
 			id: invoiceId,
 			number,
 			incoterm,
-			...p.noCommercialValue === true && {
-				noCommercialValue: true,
-				requiresArticleDetail: false,
-				translationRequired: false
-			},
+			...p.noCommercialValue === true && { noCommercialValue: true },
 			date: "",
 			documentDate: "",
 			currency: exp.compras.currency || "USD",
@@ -116424,7 +116729,7 @@ function reduceAgencyDocuments(state, action) {
 			lines: [],
 			total: 0,
 			translations: [],
-			status: p.noCommercialValue ? "En proceso" : "Detalle pendiente",
+			status: "Detalle pendiente",
 			versions: [{
 				version: 1,
 				incoterm,
@@ -116451,6 +116756,8 @@ function reduceAgencyDocuments(state, action) {
 		let translationFile = p.file, oiSource = null, commercialSignature = null, completionValues = p.manualValues || {}, unitResolutions = [];
 		const unitRuleVersion = p.mode === "oi" && p.unitSource === "description" ? p.unitRuleVersion : void 0;
 		if (p.mode === "oi") {
+			if (!clean$6(exp.importaciones.oiNumber)) throw Error(agencyOiRequired);
+			if (clean$6(p.file.oiNumber) && clean$6(p.file.oiNumber) !== clean$6(exp.importaciones.oiNumber)) throw Error("La OI del expediente cambió. Vuelve a cargar el detalle de JDE.");
 			if (!agencyOiSupported(p.file)) throw Error("Carga el detalle de OI con sus líneas de artículos.");
 			if (p.oiValidation === "columnas-agencia-v1") validateAgencyOiColumns(p.file, exp);
 			const expected = assertGeneratedAgencyTranslation(p.generatedFile, p.file, {
@@ -116471,19 +116778,6 @@ function reduceAgencyDocuments(state, action) {
 			unitResolutions = expected.unitResolutions;
 			if (expected.pending.some((item) => item.field === "UNIDAD_MED")) throw Error(p.unitSource === "description" ? "Completa las unidades pendientes y sus referencias antes de guardar la traducción de Agencia." : "Verifica en el maestro JDE la unidad de los artículos pendientes antes de guardar la traducción de Agencia.");
 			if (p.brandSource !== "master" && expected.pending.some((item) => item.field === "MARCA")) throw Error("Completa la marca antes de guardar la traducción de Agencia.");
-			if (!exp.importaciones.oiNumber) {
-				const numbers = [...new Set(p.file.rows.map((row) => clean$6(row.oi)).filter(Boolean))];
-				if (numbers.length !== 1) throw Error("El detalle debe contener una única OI para este expediente.");
-				next = reduceImportaciones(next, {
-					...action,
-					id: `${action.id}:oi-register`,
-					type: "IMPORT_REGISTER_OI",
-					payload: {
-						expedienteId: exp.id,
-						number: numbers[0]
-					}
-				});
-			}
 			next = reduceImportFollowup(next, {
 				...action,
 				id: `${action.id}:oi`,
@@ -116770,7 +117064,7 @@ function releaseAccessProblem(state, exp) {
 		date: dates[item.key] || ""
 	}));
 	const missing = steps.find((item) => !item.date);
-	const message = awaitingPurchaseTranslation(state, exp) ? PURCHASE_TRANSLATION_PENDING : !exp.importaciones?.oiNumber ? "Registra la referencia OI en General para continuar." : missing ? `Registra «${missing.label}» antes de abrir Liberación. El requisito inmediato es Arribo NI, con sus fechas anteriores completas.` : "";
+	const message = awaitingPurchaseTranslation(state, exp) ? PURCHASE_TRANSLATION_PENDING : !exp.importaciones?.oiNumber ? "En Importaciones, abre General → Editar información y completa «Número OI» para continuar." : missing ? `Registra «${missing.label}» antes de abrir Liberación. El requisito inmediato es Arribo NI, con sus fechas anteriores completas.` : "";
 	return message ? {
 		message,
 		steps,
@@ -116928,7 +117222,7 @@ function finalArticleRows(review) {
 //#region src/modules/compras/proformaInvoiceLink.js
 /** The expediente advance remains a financial predecessor, never a second payable. */
 function linkDocumentaryProforma(state, exp, invoice) {
-	if (!exp.compras.proformaDocumentOnly || exp.compras.invoices.length) return state;
+	if (invoice.noCommercialValue || !exp.compras.proformaDocumentOnly || exp.compras.invoices.some((row) => !row.noCommercialValue)) return state;
 	if (supplierPaymentCondition(state, exp)?.documents === "proformas") {
 		const source = state.obligations.find((item) => item.id === `PROFORMA-${exp.id}`);
 		if (source && !sameProformaScope(source, exp, invoice)) return state;
@@ -118254,9 +118548,7 @@ function reduceCompras(state, action) {
 		if (proformas && !proformaDocumentOnly) throw new Error("Las proformas múltiples corresponden a la apertura documental por proforma.");
 		if (proformas && reference !== proformas[0].number) throw new Error("La referencia inicial debe coincidir con la primera proforma.");
 		const primaryFile = documentaryInvoices?.[0].file || proformas?.[0].file || p.file;
-		const supportOnly = type === "factura" && p.noCommercialValue === true;
-		if (supportOnly && p.lines?.length) throw Error("Una factura sin valor comercial no admite artículos.");
-		const lines = type === "aviso" || proformaDocumentOnly || invoiceDocumentOnly || supportOnly ? [] : validateLines(p.lines, {
+		const lines = type === "aviso" || proformaDocumentOnly || invoiceDocumentOnly ? [] : validateLines(p.lines, {
 			descriptions: type === "op" && p.designVersion !== "v18",
 			reviewed: p.captureMethod === "ocr"
 		});
@@ -118273,7 +118565,7 @@ function reduceCompras(state, action) {
 		}, action);
 		const id = identity?.id || p.newExpedienteId || state[SCOPED_LEGACY_OPENING_ID] || nextLegacyExpedienteId(state.expedientes.map((item) => item.id));
 		if (state.expedientes.some((item) => item.id === id)) throw new Error("El expediente ya existe; no se sobrescribió.");
-		const date = invoiceDate(p.documentDate ?? p.date), charges = normalizeInvoiceCharges(supportOnly ? {} : p.charges, lineTotal(lines)), total = invoiceFinancialTotal(lines, charges);
+		const date = invoiceDate(p.documentDate ?? p.date), charges = normalizeInvoiceCharges(p.charges, lineTotal(lines)), total = invoiceFinancialTotal(lines, charges);
 		const invoiceId = type === "factura" ? uniqueInvoiceId(state, id, reference) : null;
 		if (proformaDocumentOnly && p.proformaTotal !== void 0 && (!Number.isFinite(p.proformaTotal) || p.proformaTotal <= 0 || Math.round(p.proformaTotal * 100) / 100 !== p.proformaTotal)) throw new Error("Importe total de la proforma inválido.");
 		const compras = {
@@ -118294,18 +118586,14 @@ function reduceCompras(state, action) {
 			invoices: type === "factura" ? [{
 				id: invoiceId,
 				number: reference,
-				...supportOnly && {
-					noCommercialValue: true,
-					requiresArticleDetail: false,
-					translationRequired: false
-				},
+				...p.noCommercialValue === true && { noCommercialValue: true },
 				incoterm: validateIncoterm(state, p.incoterm),
 				date,
 				documentDate: date,
 				sourceOnly: state.ui?.dataProfile === "REAL_LOCAL",
 				lines,
 				total,
-				...!supportOnly && p.charges ? { charges } : {},
+				...p.charges ? { charges } : {},
 				translations: [],
 				status: "En proceso"
 			}] : [],
@@ -118328,19 +118616,15 @@ function reduceCompras(state, action) {
 		if (documentaryInvoices) compras.invoices = documentaryInvoices.map((header) => ({
 			id: uniqueInvoiceId(state, id, header.number),
 			number: header.number,
-			...header.noCommercialValue && {
-				noCommercialValue: true,
-				requiresArticleDetail: false,
-				translationRequired: false
-			},
+			...header.noCommercialValue && { noCommercialValue: true },
 			date: header.date,
 			documentDate: header.date,
 			incoterm: header.incoterm,
 			sourceOnly: state.ui?.dataProfile === "REAL_LOCAL",
 			lines: [],
-			total: header.noCommercialValue ? 0 : null,
+			total: null,
 			translations: [],
-			status: header.noCommercialValue ? "En proceso" : "Detalle pendiente"
+			status: "Detalle pendiente"
 		}));
 		const shipment = validatedOpeningShipment(state, p);
 		const exp = {
@@ -118768,9 +119052,7 @@ function reduceCompras(state, action) {
 	}
 	if (action.type === "COMPRA_ADD_INVOICE") {
 		assertPurchaseInvoiceAdditionAllowed(state, exp, action);
-		if (p.noCommercialValue === true && p.lines?.length) throw Error("Una factura sin valor comercial no admite artículos.");
-		const supportOnly = p.noCommercialValue === true;
-		const noDetail = supportOnly || p.requiresArticleDetail === false;
+		const noDetail = p.requiresArticleDetail === false;
 		const number = required(p.number, "Número de factura");
 		if (noDetail && p.lines?.length) throw Error("La factura sin detalle de artículos debe guardar únicamente cargos.");
 		const lines = noDetail ? [] : validateLines(p.lines);
@@ -118789,8 +119071,8 @@ function reduceCompras(state, action) {
 			metadata: purchaseOriginalMetadata(p.file)
 		}, action);
 		const date = invoiceDate(p.documentDate ?? p.date);
-		const charges = normalizeInvoiceCharges(supportOnly ? {} : p.charges, lineTotal(lines)), total = invoiceFinancialTotal(lines, charges);
-		if (noDetail && !supportOnly && ![
+		const charges = normalizeInvoiceCharges(p.charges, lineTotal(lines)), total = invoiceFinancialTotal(lines, charges);
+		if (noDetail && ![
 			"freight",
 			"insurance",
 			"otherExpenses"
@@ -118816,7 +119098,7 @@ function reduceCompras(state, action) {
 			lines,
 			total,
 			...detail,
-			...!supportOnly && p.charges ? {
+			...p.charges ? {
 				charges,
 				costeoChargeSource: true
 			} : {},
@@ -118833,7 +119115,7 @@ function reduceCompras(state, action) {
 				lines: copy$1(lines),
 				total,
 				...detail,
-				...!supportOnly && p.charges ? { charges: copy$1(charges) } : {},
+				...p.charges ? { charges: copy$1(charges) } : {},
 				at: action.at
 			}]
 		};
@@ -118862,9 +119144,8 @@ function reduceCompras(state, action) {
 		if (p.chargesOnly) {
 			const invoice = getInvoice(exp, p.invoiceId);
 			if (p.expectedVersion !== (invoice.versions?.at(-1)?.version || 1)) throw new Error("La factura cambió. Ábrela de nuevo antes de guardar los cargos.");
-			if (invoice.noCommercialValue) throw Error("Una factura sin valor comercial solo admite el adjunto.");
 			const charges = normalizeInvoiceCharges(p.charges, lineTotal(invoice.lines));
-			if (!invoice.noCommercialValue && invoice.requiresArticleDetail === false && ![
+			if (invoice.requiresArticleDetail === false && ![
 				"freight",
 				"insurance",
 				"otherExpenses"
@@ -118896,9 +119177,7 @@ function reduceCompras(state, action) {
 			} }, action, `Cargos de ${invoice.number} actualizados: ${reason}`, invoice.documentId);
 		}
 		const invoice = getInvoice(exp, p.invoiceId);
-		const supportOnly = p.noCommercialValue ?? invoice.noCommercialValue;
-		if (supportOnly && p.lines?.length) throw Error("Una factura sin valor comercial no admite artículos.");
-		const noDetail = supportOnly || invoice.requiresArticleDetail === false;
+		const noDetail = invoice.requiresArticleDetail === false;
 		if (noDetail && p.lines?.length) throw Error("La factura sin detalle de artículos debe guardar únicamente cargos.");
 		const lines = noDetail ? [] : validateLines(p.lines), reason = required(p.reason, "Observación del cambio");
 		if (p.orderSuggestion) {
@@ -118915,8 +119194,8 @@ function reduceCompras(state, action) {
 			company: exp.company,
 			supplier: exp.supplier
 		});
-		const charges = normalizeInvoiceCharges(supportOnly ? {} : p.charges ?? invoice.charges, lineTotal(lines));
-		if (noDetail && !supportOnly && ![
+		const charges = normalizeInvoiceCharges(p.charges ?? invoice.charges, lineTotal(lines));
+		if (noDetail && ![
 			"freight",
 			"insurance",
 			"otherExpenses"
@@ -118951,10 +119230,7 @@ function reduceCompras(state, action) {
 				date: invoiceDate(p.documentDate ?? p.date),
 				documentDate: invoiceDate(p.documentDate ?? p.date)
 			} : {},
-			...supportOnly ? {
-				charges: {},
-				costeoChargeSource: false
-			} : p.charges ? {
+			...p.charges ? {
 				charges,
 				costeoChargeSource: true
 			} : {}
@@ -119458,7 +119734,6 @@ function purchaseFobForCosteo(exp) {
 	if (exp.purchaseFobUSD != null) return exp.purchaseFobUSD;
 	let cents = 0;
 	for (const invoice of exp.compras?.invoices || []) {
-		if (invoice.noCommercialValue) continue;
 		const currency = invoice.currency || exp.compras.currency || "USD";
 		const invoiceCents = invoiceFobCents(invoice.lines || [], currency);
 		if (invoiceCents == null) return 0;
@@ -119483,7 +119758,7 @@ function sourceFob(exp, state) {
 	if (current(cost.followup)) return current(cost.followup).fob;
 	if (cost.followup?.draft) return cost.followup.draft.fob;
 	const invoice = exp.compras?.invoices?.find((row) => row.id === exp.compras?.selectedInvoiceId);
-	if (!invoice?.noCommercialValue && invoice?.lines?.length) return fromCents(invoice.lines.reduce((sum, row) => sum + toCents(Number(row.quantity || 0) * Number(row.unitCost || 0)), 0));
+	if (invoice?.lines?.length) return fromCents(invoice.lines.reduce((sum, row) => sum + toCents(Number(row.quantity || 0) * Number(row.unitCost || 0)), 0));
 	return cost.entryReady || cost.versions?.length ? Number(cost.draft?.fob || 0) : 0;
 }
 function sourceObligation(state, id) {
@@ -119829,7 +120104,7 @@ var purchaseChargeTypes = [
 function purchaseCharges(exp, registered = false) {
 	if (registered) {
 		const compras = exp?.compras || {};
-		return (compras.invoices || []).filter((invoice) => !invoice.noCommercialValue).flatMap((invoice) => purchaseChargeTypes.flatMap(({ key, ...type }) => {
+		return (compras.invoices || []).flatMap((invoice) => purchaseChargeTypes.flatMap(({ key, ...type }) => {
 			const value = netPurchaseCharge(invoice.charges, key);
 			if (!(value > 0)) return [];
 			return [{
@@ -119850,7 +120125,7 @@ function purchaseCharges(exp, registered = false) {
 	}
 	const delivery = exp?.costeo?.receivedPackage;
 	const invoice = exp?.compras?.invoices?.find((row) => row.id === delivery?.invoiceId);
-	if (invoice?.noCommercialValue || !invoice?.charges || !(invoice.costeoChargeSource || delivery?.documentIds?.includes(invoice.documentId))) return [];
+	if (!invoice?.charges || !(invoice.costeoChargeSource || delivery?.documentIds?.includes(invoice.documentId))) return [];
 	return purchaseChargeTypes.flatMap(({ key, ...type }) => {
 		const value = netPurchaseCharge(invoice.charges, key);
 		if (!(value > 0)) return [];
@@ -124213,7 +124488,7 @@ function reduceSession(state, action) {
 			...state.ui,
 			...action.payload
 		};
-		if (state.transportSeedPage && (ui.transportKey !== state.ui.transportKey || ui.transportNew !== state.ui.transportNew || ui.actor !== state.ui.actor || ui.role !== state.ui.role)) return {
+		if (state.transportSeedPage && (ui.transportKey !== state.ui.transportKey || ui.transportNew !== state.ui.transportNew || ui.transportCode !== state.ui.transportCode || ui.actor !== state.ui.actor || ui.role !== state.ui.role)) return {
 			...state,
 			ui,
 			transportSeedPage: null
@@ -125392,7 +125667,7 @@ async function transferPending(iterable, upload) {
 }
 //#endregion
 //#region src/adapters/web/startupRead.js
-var webCheckpointContract = "fe1327fc21befee5d723499b12b5a070c78ec93e3646b584ca4a2b0d5128e2d9";
+var webCheckpointContract = "099ea3d4beb33315de6503808d0be07390bd63a91d6d2bcdaaaa10dfc591e728";
 var webReaderContract = "operativas-6";
 var startupRequest;
 function stateReadPath(simple, contract, after, reader = "", page) {
@@ -126290,7 +126565,7 @@ var ADMIN_GROUPS = [
 		items: [
 			catalog("transportTypes", "Tipos de transporte"),
 			catalog("origins", "Procedencias"),
-			catalog("ports", "Puertos"),
+			catalog("ports", "Puertos y aeropuertos"),
 			catalog("carriers", "Transportistas"),
 			catalog("cargoTypes", "Tipos de carga"),
 			catalog("shipmentSizes", "Tamaños de embarque"),
@@ -126481,6 +126756,7 @@ var captureCatalogs = [
 	"importers",
 	"transportTypes",
 	"cargoTypes",
+	"shipmentSizes",
 	"incoterms",
 	"origins",
 	"ports",
@@ -126502,6 +126778,7 @@ var overviewFields = [
 	"importer",
 	"description",
 	"reference",
+	"shipmentSize",
 	"weight",
 	"packages",
 	"pallets",
@@ -126679,8 +126956,9 @@ function projectTransportLinkDirectory(state, active = state.expedientes.filter(
 		}
 	};
 }
-function projectTransportCatalogRows(rows) {
-	return rows.map((row) => pick$6(row, companyFields));
+function projectTransportCatalogRows(rows, catalog) {
+	const fields = catalog === "cargoTypes" ? [...companyFields, "transportTypes"] : companyFields;
+	return rows.map((row) => pick$6(row, fields));
 }
 var projectTransportSuppliers = (state) => merchandiseSuppliers(state).map((row) => pick$6(row, supplierFields$1));
 var projectTransportCarriers = (state) => carriers(state).map((row) => pick$6(row, carrierFields));
@@ -126696,7 +126974,7 @@ function projectTransportScreens(state, documentLookup, requestKey) {
 	const cases = new Map(active.map((exp) => [exp.id, transportCase(state, exp)]));
 	const carrierRows = projectTransportCarriers(state);
 	const capture = {
-		catalogs: Object.fromEntries(captureCatalogs.filter((key) => Array.isArray(state.catalogs?.[key])).map((key) => [key, projectTransportCatalogRows(state.catalogs[key])])),
+		catalogs: Object.fromEntries(captureCatalogs.filter((key) => Array.isArray(state.catalogs?.[key])).map((key) => [key, projectTransportCatalogRows(state.catalogs[key], key)])),
 		supplierMasters: projectTransportSuppliers(state)
 	};
 	const quotes = { catalogs: {
@@ -129313,7 +129591,7 @@ function importTabAccessProblem(state, exp, label, { summary = false, purchase }
 				label: "Documentos enviados a la agencia",
 				complete: agencySentForTariffs(exp)
 			}
-		], !data.oiNumber ? "Registra la referencia OI en General antes de abrir Aranceles." : !delivered ? `${TARIFF_PURCHASE_PENDING}${review.reason ? ` ${review.reason}` : ""}` : !agencySentForTariffs(exp) ? TARIFF_AGENCY_PENDING : PURCHASE_TRANSLATION_PENDING, !data.oiNumber ? general : !delivered ? compras : {
+		], !data.oiNumber ? "En Importaciones, abre General → Editar información y completa «Número OI» antes de abrir Aranceles." : !delivered ? `${TARIFF_PURCHASE_PENDING}${review.reason ? ` ${review.reason}` : ""}` : !agencySentForTariffs(exp) ? TARIFF_AGENCY_PENDING : PURCHASE_TRANSLATION_PENDING, !data.oiNumber ? general : !delivered ? compras : {
 			destination: "asignar-agencia",
 			destinationLabel: "Ir a Agencia"
 		});
@@ -129329,7 +129607,7 @@ function importTabAccessProblem(state, exp, label, { summary = false, purchase }
 				complete: data.release?.status === "liberado",
 				...date ? { detail: data.release?.status === "liberado" ? `Liberación: ${date.split("-").reverse().join("/")}` : "La fecha está capturada; falta confirmar el aviso de liberación." } : {}
 			}
-		], !data.oiNumber ? "Registra la referencia OI en General antes de abrir Programación." : awaiting ? PURCHASE_TRANSLATION_PENDING : "Registra y confirma el aviso de liberación antes de programar artículos.", !data.oiNumber ? general : awaiting ? compras : {
+		], !data.oiNumber ? "En Importaciones, abre General → Editar información y completa «Número OI» antes de abrir Programación." : awaiting ? PURCHASE_TRANSLATION_PENDING : "Registra y confirma el aviso de liberación antes de programar artículos.", !data.oiNumber ? general : awaiting ? compras : {
 			destination: "seguimiento-liberacion",
 			destinationLabel: "Ir a Liberación"
 		});
@@ -129590,6 +129868,7 @@ var editable$1 = [
 	"country",
 	"unLocode",
 	"aliases",
+	"type",
 	"transportTypes",
 	"nationalizedInId",
 	"location",
@@ -129627,7 +129906,9 @@ var projectAdminCatalogOptions = (rows) => rows.map((row) => pick$3(row, [
 	"country",
 	"origin",
 	"unLocode",
-	"aliases"
+	"aliases",
+	"type",
+	"nationalizedInId"
 ]));
 var catalogOptions = (state, keys) => Object.fromEntries(keys.map((key) => [key, projectAdminCatalogOptions(state.catalogs?.[key] || [])]));
 var permissions = (key) => roles.filter((role) => canConfigureCatalog({ ui: { role } }, key));
@@ -129649,20 +129930,28 @@ function projectGenericAdminCatalog(state, key) {
 		"country",
 		"origin",
 		"unLocode",
-		"aliases"
+		"aliases",
+		"type"
 	] : key === "agencies" ? ["contact", "email"] : key === "nationalizationPlaces" ? ["nationalizedInId"] : companies ? ["jdeCode"] : []];
 	return {
-		rows: rows.map((record, index) => rowEntry(companies ? {
-			...record,
-			jdeCode: companyJdeCode(record)
-		} : record, index, {
-			visible,
-			...companies && { fields: [
-				...editable$1,
-				"jdeCode",
-				"companyCode"
-			] }
-		})),
+		rows: rows.map((record, index) => {
+			const entry = rowEntry(companies ? {
+				...record,
+				jdeCode: companyJdeCode(record)
+			} : record, index, {
+				visible,
+				...companies && { fields: [
+					...editable$1,
+					"jdeCode",
+					"companyCode"
+				] }
+			});
+			if (key === "ports") {
+				entry.type = portType(record);
+				entry.row.type = entry.type;
+			}
+			return entry;
+		}),
 		context,
 		editor,
 		...directAdminCatalogs.includes(key) && { writeRows: ["incoterms", "revolvingConcepts"].includes(key) ? rows : state.catalogs[key] }
@@ -130210,7 +130499,7 @@ function projectImportGeneralCatalogs(state) {
 }
 function projectImportGeneralCatalogRows(rows) {
 	return rows.map((row) => {
-		const { id, label, active, transportTypes, country, origin, unLocode, aliases } = row;
+		const { id, label, active, transportTypes, country, origin, unLocode, aliases, type, mode } = row;
 		return {
 			id,
 			label,
@@ -130220,6 +130509,8 @@ function projectImportGeneralCatalogRows(rows) {
 			origin,
 			unLocode,
 			aliases,
+			type,
+			mode,
 			...Object.hasOwn(row, "nationalizedInId") && { nationalizedInId: row.nationalizedInId }
 		};
 	});
@@ -134192,7 +134483,12 @@ async function openWebDemo({ endpoint, alternateEndpoint, shared = false, storag
 		get checkpoint() {
 			return checkpoint;
 		},
-		openCheckpointAttachment: (value) => openDeferredAttachment(value, checkpointSizes),
+		openCheckpointAttachment: (value) => {
+			return openDeferredAttachment(!value?.[fileMarker] && typeof value?.path === "string" ? {
+				...value,
+				[fileMarker]: value.path
+			} : value, checkpointSizes);
+		},
 		restoreFullHistory,
 		idle: async () => {
 			await tail;
@@ -135100,7 +135396,7 @@ async function preparePrivateSession(dataset, options = {}) {
 	if (dataset.articleMaster) state.articleMaster = preparePrivateArticleMaster(dataset.articleMaster);
 	if (dataset.translationFormats) state.translationFormats = validateTranslationFormats(publicMetadata(dataset.translationFormats));
 	if (dataset.paymentExamples?.length) {
-		const [{ installPaymentExamples }, { generateFile }] = await Promise.all([import("./chunk-paymentExamples-Cn-YL_Ei.mjs"), Promise.resolve().then(() => files_exports)]);
+		const [{ installPaymentExamples }, { generateFile }] = await Promise.all([import("./chunk-paymentExamples-DLJWv3MD.mjs"), Promise.resolve().then(() => files_exports)]);
 		await installPaymentExamples(state, dataset.paymentExamples, generateFile);
 	}
 	return initializeTimeGoals(initializeExpedienteTimestamps(state));
@@ -135790,12 +136086,12 @@ async function preparePublishedReplayMaster() {
 	return master && preparePrivateArticleMaster(master);
 }
 async function installPublishedPaymentData(state, fetchImpl = globalThis.fetch) {
-	const response = await fetchImpl(`/demo-app-importaciones-cp/pagos/cuentas-revolventes-8794a3460f1d3655.json`);
+	const response = await fetchImpl(`/demo-app-importaciones-cp/pagos/cuentas-revolventes-cf7552784851e9fc.json`);
 	if (!response.ok) throw Error("No se pudieron cargar los datos publicados de Pagos.");
 	const { accounts, examples } = await response.json();
 	if (!Array.isArray(accounts) || !Array.isArray(examples)) throw Error("Los datos publicados de Pagos no son válidos.");
 	if (examples.length) {
-		const [{ installPaymentExamples }, { generateFile }] = await Promise.all([import("./chunk-paymentExamples-Cn-YL_Ei.mjs"), Promise.resolve().then(() => files_exports)]);
+		const [{ installPaymentExamples }, { generateFile }] = await Promise.all([import("./chunk-paymentExamples-DLJWv3MD.mjs"), Promise.resolve().then(() => files_exports)]);
 		await installPaymentExamples(state, examples, generateFile);
 	}
 	return {
@@ -135839,7 +136135,7 @@ async function prepareStartupSession({ mode = "auto", localEnabled = false, fetc
 			} : event)
 		};
 		if (local?.localPaymentOpenings) {
-			const { prepareRevolvingOpenings } = await import("./chunk-prepare-revolving-opening-Du-hCcBW.mjs");
+			const { prepareRevolvingOpenings } = await import("./chunk-prepare-revolving-opening-DposWtbh.mjs");
 			state = prepareRevolvingOpenings({
 				...state,
 				localPaymentDemo: true,
@@ -136297,7 +136593,7 @@ var filterSelectOptions = (options, query) => {
 };
 //#endregion
 //#region src/components/SearchableSelect.js
-function SearchableSelect({ children, id, className = "", style, disabled, readOnly, multiple, value, defaultValue, onChange, onInvalid, onFocus, onBlur, onKeyDown, optionIndicator, ...props }) {
+function SearchableSelect({ children, id, className = "", style, disabled, readOnly, multiple, value, defaultValue, onChange, onInvalid, onFocus, onBlur, onKeyDown, optionIndicator, onDisabledOptionAttempt, ...props }) {
 	const generated = useId(), inputId = id || `select-${generated}`, listId = `${inputId}-options`;
 	const [native, setNative] = useState(null), [input, setInput] = useState(null), [popup, setPopup] = useState(null);
 	const [open, setOpen] = useState(false), [query, setQuery] = useState(""), [active, setActive] = useState(-1), [position, setPosition] = useState({});
@@ -136319,7 +136615,14 @@ function SearchableSelect({ children, id, className = "", style, disabled, readO
 		}
 	}
 	function choose(option) {
-		if (locked || !option || option.disabled) return;
+		if (locked || !option) return;
+		if (option.disabled) {
+			if (onDisabledOptionAttempt) {
+				onDisabledOptionAttempt(option.value);
+				close();
+			}
+			return;
+		}
 		input?.setCustomValidity("");
 		const control = document.getElementById(`${inputId}-native`);
 		if (multiple) {
@@ -136356,6 +136659,7 @@ function SearchableSelect({ children, id, className = "", style, disabled, readO
 			event.preventDefault();
 			if (active >= 0) choose(enabled[active]);
 			else if (enabled.length === 1) choose(enabled[0]);
+			else if (onDisabledOptionAttempt && filtered.length === 1) choose(filtered[0]);
 		} else if (event.key === "Tab") close();
 	}
 	useEffect(() => {
@@ -136422,7 +136726,14 @@ function SearchableSelect({ children, id, className = "", style, disabled, readO
 		},
 		onInvalid: (event) => {
 			onInvalid?.(event);
+			const handled = event.defaultPrevented;
 			event.preventDefault();
+			if (handled) {
+				input?.setCustomValidity("");
+				input?.focus();
+				close();
+				return;
+			}
 			input?.focus();
 			input?.setCustomValidity(native.validationMessage);
 			input?.reportValidity();
@@ -136544,7 +136855,7 @@ function saveSupplierCatalogRecord(endpoint, api, catalog, expected, onSaved) {
 		return true;
 	};
 }
-lazy(() => import("./chunk-SupplierCatalog-CTzlZdEf.mjs"));
+lazy(() => import("./chunk-SupplierCatalog-BL-Ds8tV.mjs"));
 async function openServiceSupplierDialog(api, item, onSaved) {
 	if (!canConfigureCatalog(api.state, "serviceSuppliers")) return;
 	const endpoint = api.adminEndpoint || api.serviceCaptureEndpoint;
@@ -138378,6 +138689,8 @@ async function packPrivateCaseTrashPage(page, configuration, history) {
 		...compactCosteoReportWorkspace(full.workspace),
 		costingGroups: full.workspace.costingGroups
 	};
+	const original = full.workspace.expediente;
+	if (original.importaciones?.oiNumber && original.compras?.invoices) workspace.expediente.compras.invoices = original.compras.invoices;
 	const review = full.workspace.expediente.importaciones?.review;
 	if (review && (full.awaitingConfirmation || full.awaitingComparison)) {
 		const current = { ...review };
@@ -138538,7 +138851,7 @@ function createPublishedOperationalService(endpoint, readPublishedAsset) {
 }
 async function buildStartupCheckpoint(state, readPublishedAsset, { includeQueries = false, queryScope, canonicalContextIds, privatePurchaseResource = /\/atlas-demo-web-255\/?$/.test("https://qopqfmxfnhkrtzakdwbc.supabase.co/functions/v1/atlas-demo-web-256") ? PURCHASE_REFERENCE_CASE : void 0, privatePurchaseCaseIds } = {}) {
 	const prior = state.checkpoint;
-	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "fe1327fc21befee5d723499b12b5a070c78ec93e3646b584ca4a2b0d5128e2d9" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
+	if (!Number.isSafeInteger(state.revision) || state.revision < 1 || !Array.isArray(state.actions) || prior && prior.contract !== "099ea3d4beb33315de6503808d0be07390bd63a91d6d2bcdaaaa10dfc591e728" || (prior?.revision || 0) + state.actions.length !== state.revision) throw Error("No se puede consolidar una revisión incompleta.");
 	const [initial, journal] = await Promise.all([prepareStartupSession({
 		designVersion: "v18",
 		deferArticleMaster: true,
@@ -138613,4 +138926,4 @@ async function buildStartupCheckpoint(state, readPublishedAsset, { includeQuerie
 	};
 }
 //#endregion
-export { matchesSupplierFilters as A, addFinanceDocument as C, toCents as D, requireCondition as E, localDateKey as M, canConfigureCatalog as N, recordedOpeningImport as O, supplierPaymentCondition as S, paymentRecord as T, AVAILABLE_CREDIT_PROJECTION as _, useSharedPageQuery as a, storedSupplierConfig as b, buildStartupCheckpoint, readAdminCatalogEditor as c, checkpointAssetBase, checkpointProcessorContract, createPublishedOperationalService, usesVersionedDemoBackend as d, sessionReducer as f, supplierTypeLabels as g, supplierDirectory as h, SearchableSelect as i, isOfficialSupplierSource as j, requireStatementCompany as k, normalizeAdminText as l, openSupplierCatalogRecord as m, openServiceSupplierDialog as n, openSharedAdminParameters as o, roleOf as p, saveSupplierCatalogRecord as r, querySharedScreen as s, Pagination as t, demoBackendRelease as u, currentSupplierConfig as v, fromCents as w, validPaymentDate as x, sameStatementAccount as y };
+export { requireStatementCompany as A, supplierPaymentCondition as C, requireCondition as D, paymentRecord as E, isOfficialSupplierSource as M, localDateKey as N, toCents as O, canConfigureCatalog as P, validPaymentDate as S, fromCents as T, supplierTypeLabels as _, useSharedPageQuery as a, sameStatementAccount as b, buildStartupCheckpoint, readAdminCatalogEditor as c, checkpointAssetBase, checkpointProcessorContract, createPublishedOperationalService, usesVersionedDemoBackend as d, sessionReducer as f, supplierDirectory as g, openSupplierCatalogRecord as h, SearchableSelect as i, matchesSupplierFilters as j, recordedOpeningImport as k, normalizeAdminText as l, supplierPlaceOptions as m, openServiceSupplierDialog as n, openSharedAdminParameters as o, roleOf as p, saveSupplierCatalogRecord as r, querySharedScreen as s, Pagination as t, demoBackendRelease as u, AVAILABLE_CREDIT_PROJECTION as v, addFinanceDocument as w, storedSupplierConfig as x, currentSupplierConfig as y };
