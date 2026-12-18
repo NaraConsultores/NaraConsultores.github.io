@@ -1,0 +1,1 @@
+var e=`/demo_apex_casapellas/assets/worker.min-32WLk7pY.js`;export{e as default};

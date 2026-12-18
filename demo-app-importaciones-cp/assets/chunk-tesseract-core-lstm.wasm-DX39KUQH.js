@@ -1,0 +1,1 @@
+var e=`/demo_apex_casapellas/assets/tesseract-core-lstm.wasm-DhgzXyTR.js`;export{e as default};
