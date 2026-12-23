@@ -1,0 +1,1 @@
+var e=`/atlas/assets/ocr-CYZ2qwst/eng.traineddata.gz`;export{e as default};

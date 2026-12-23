@@ -1,0 +1,1 @@
+var e=`/atlas/assets/pdf.worker.min-Dswkl-cV.mjs`;export{e as default};
