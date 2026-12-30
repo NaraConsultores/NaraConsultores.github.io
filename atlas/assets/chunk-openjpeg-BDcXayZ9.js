@@ -1,0 +1,1 @@
+var e=`/atlas/assets/openjpeg-MeY6OQBn.wasm`;export{e as default};

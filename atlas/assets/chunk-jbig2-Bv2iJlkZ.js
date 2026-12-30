@@ -1,0 +1,1 @@
+var e=`/atlas/assets/jbig2-CNFLgX9F.wasm`;export{e as default};
